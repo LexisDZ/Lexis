@@ -1,0 +1,10 @@
+$ErrorActionPreference = "Stop"
+
+Write-Host "Start backend:"
+Write-Host "  uv run --project backend uvicorn --app-dir backend app.main:app --reload"
+Write-Host ""
+Write-Host "Start web:"
+Write-Host "  cd web; pnpm install; pnpm dev"
+Write-Host ""
+Write-Host "Android shell after web build:"
+Write-Host "  cd web; pnpm build; npx cap sync android; npx cap open android"

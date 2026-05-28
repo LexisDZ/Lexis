@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__google-scholar__search_google_scholar_key_words",
+      "mcp__search__brave_web_search",
+      "WebSearch",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:andymatuschak.org)",
+      "WebFetch(domain:blog.duolingo.com)",
+      "WebFetch(domain:www.speak.com)",
+      "WebFetch(domain:www.sciencedirect.com)",
+      "WebFetch(domain:expertium.github.io)",
+      "WebFetch(domain:numinous.productions)",
+      "mcp__google-scholar__search_google_scholar_advanced",
+      "WebFetch(domain:scholar.google.com)",
+      "WebFetch(domain:en.wikipedia.org)",
+      "WebFetch(domain:duckduckgo.com)",
+      "Bash(cd /d \"d:\\\\BaiduSyncdisk\\\\project\\\\英语\")",
+      "Bash(dir /a)"
+    ]
+  }
+}

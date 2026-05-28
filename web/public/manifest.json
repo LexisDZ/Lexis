@@ -1,0 +1,16 @@
+{
+  "name": "Lexis — AI English Coach",
+  "short_name": "Lexis",
+  "description": "AI Agent driven English learning for IELTS vocabulary, reading and mistakes.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#11100c",
+  "theme_color": "#c8ff5f",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+backend/.venv/
+
+# Runtime data generated locally
+backend/data/runtime/
+data/runtime/
+
+# Node / Next.js
+node_modules/
+web/node_modules/
+.next/
+web/.next/
+web/build/
+web/out/
+npm-debug.log*
+
+# Capacitor generated native projects
+web/android/
+web/ios/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
