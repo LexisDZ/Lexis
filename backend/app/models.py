@@ -5,11 +5,14 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+TaskType = Literal["meaning_to_form", "form_to_meaning", "collocation", "reading_retelling"]
+
 
 class WordCard(BaseModel):
     word: str
     phonetic: str
     cefr: str
+    # Kept only for seed-file compatibility. It is not used as word difficulty.
     ielts_band: float
     frequency_rank: int
     roots: list[str]
@@ -20,6 +23,8 @@ class WordCard(BaseModel):
     memory_hooks: list[str]
     topics: list[str]
     prerequisites: list[str] = Field(default_factory=list)
+    provenance: str = "legacy_seed_unverified"
+    quality_status: Literal["unverified", "candidate", "reviewed", "approved"] = "unverified"
 
 
 class WordProgress(BaseModel):
@@ -30,6 +35,12 @@ class WordProgress(BaseModel):
     reviews: int = 0
     lapses: int = 0
     last_rating: Literal["again", "hard", "good", "easy"] | None = None
+    recall_attempted: bool = False
+    recall_response: str | None = None
+    confidence: int | None = Field(default=None, ge=1, le=5)
+    hints_used: int = Field(default=0, ge=0, le=20)
+    last_task_type: TaskType = "meaning_to_form"
+    scheduler_version: str = "evidence-v1"
 
 
 class LearningQueueItem(BaseModel):
@@ -38,6 +49,9 @@ class LearningQueueItem(BaseModel):
     relation_to_previous: str | None = None
     priority: float
     status: Literal["new", "review"]
+    expected_reviews: int = Field(default=0, ge=0)
+    task_type: TaskType = "meaning_to_form"
+    learning_objective: str = "从意义中主动召回词形，并在新语境中使用。"
 
 
 class WordGenerationBatch(BaseModel):
@@ -65,17 +79,62 @@ class LearningQueue(BaseModel):
     items: list[LearningQueueItem]
     next_trigger: str
     generation_state: WordGenerationState
+    session_id: str = ""
+    learning_objective: str = "通过主动回忆、反馈、重建和变式任务形成可迁移证据。"
 
 
 class ReviewRequest(BaseModel):
     word: str
     rating: Literal["again", "hard", "good", "easy"]
+    task_type: TaskType = "meaning_to_form"
+    recall_attempted: bool = False
+    recall_response: str | None = Field(default=None, max_length=500)
+    confidence: int | None = Field(default=None, ge=1, le=5)
+    hints_used: int = Field(default=0, ge=0, le=20)
+    expected_reviews: int | None = Field(default=None, ge=0)
 
 
 class ReviewResult(BaseModel):
     progress: WordProgress
     next_interval_days: int
     reinforcement_task: str
+    evidence_id: str
+    correctness: Literal["unknown", "correct", "incorrect", "partial"]
+    evidence_quality: Literal["none", "self_report", "objective_attempt"]
+    next_task_type: TaskType
+
+
+class AttemptRequest(BaseModel):
+    word: str
+    task_type: TaskType = "meaning_to_form"
+    response: str | None = Field(default=None, max_length=500)
+    confidence: int | None = Field(default=None, ge=1, le=5)
+    hints_used: int = Field(default=0, ge=0, le=20)
+    latency_ms: int | None = Field(default=None, ge=0, le=86_400_000)
+
+
+class AttemptRecord(BaseModel):
+    id: str
+    target_id: str
+    word: str
+    task_type: TaskType
+    response: str | None = None
+    correctness: Literal["unknown", "correct", "incorrect", "partial"] = "unknown"
+    confidence: int | None = Field(default=None, ge=1, le=5)
+    hints_used: int = Field(default=0, ge=0, le=20)
+    latency_ms: int | None = Field(default=None, ge=0, le=86_400_000)
+    created_at: datetime
+    scheduler_version: str = "evidence-v1"
+
+
+class EvidenceSummary(BaseModel):
+    target_id: str
+    word: str
+    attempts: int
+    objective_attempts: int
+    correct_attempts: int
+    delayed_checks_due: list[str] = Field(default_factory=list)
+    last_attempt_at: datetime | None = None
 
 
 class ReadingPassage(BaseModel):
@@ -91,6 +150,12 @@ class ReadingQuestionRequest(BaseModel):
     passage_id: str
     selected_text: str
     question: str | None = None
+
+
+class ReadingRetellingRequest(BaseModel):
+    passage_id: str = Field(min_length=1, max_length=512)
+    selected_text: str = Field(min_length=1, max_length=12000)
+    response: str = Field(min_length=1, max_length=500)
 
 
 class ReadingAnswer(BaseModel):

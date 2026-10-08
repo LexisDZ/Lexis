@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import re
-
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -13,7 +12,7 @@ from app.services.storage import GENERATED_WORDS_PATH, WORDLIST_PATH, read_json,
 INITIAL_BATCH_SIZE = 8
 NEXT_BATCH_SIZE = 6
 LOW_WATERMARK = 3
-
+CEFR_DIFFICULTY = {"A1": 1.0, "A2": 2.0, "B1": 3.0, "B2": 4.0, "C1": 5.0, "C2": 6.0}
 JSON_ARRAY_RE = re.compile(r"\[[\s\S]*\]")
 
 
@@ -51,7 +50,7 @@ def score_source_candidate(card: WordCard, generated: set[str], theme: str) -> f
     prereq_score = 1.0 if prereq_ready else 0.15
     theme_score = 0.35 if theme.split("-")[0] in card.topics or "academic" in card.topics else 0.0
     frequency_score = 500 / max(card.frequency_rank, 1)
-    difficulty_penalty = card.ielts_band * 0.08
+    difficulty_penalty = CEFR_DIFFICULTY.get(card.cefr.upper(), 3.0) * 0.08
     generated_cards_for_bridge = [item for item in load_ielts_source() if item.word in generated]
     has_root_bridge = any(set(card.roots) & set(item.roots) for item in generated_cards_for_bridge)
     root_bridge = 0.15 if has_root_bridge else 0.0
@@ -65,25 +64,29 @@ def _build_word_selection_prompt(
     candidates: list[WordCard],
 ) -> str:
     candidate_lines = [
-        f"- {c.word} (CEFR {c.cefr}, Band {c.ielts_band}, freq #{c.frequency_rank}) "
+        f"- {c.word} (CEFR {c.cefr}, corpus-frequency-rank #{c.frequency_rank}) "
         f"roots=[{','.join(c.roots)}] topics=[{','.join(c.topics)}] "
         f"prereqs=[{','.join(c.prerequisites) or 'none'}]"
         for c in candidates[:60]
     ]
-    return (
-        f"你是一位 IELTS 词汇教学专家。请从以下候选词中选出恰好 {target_size} 个单词，"
-        f"组成下一段学习词表。\n\n"
-        f"主题方向：{theme}\n"
-        f"已学过/已生成的词：{', '.join(sorted(already_generated)) or '无'}\n\n"
-        f"选择原则：\n"
-        f"1. 优先选择与已学词有词根关系或同主题的词\n"
-        f"2. 确保先修词（prerequisites）已在前序批次中\n"
-        f"3. 按雅思频率从高到低，但不要忽略低频高分词\n"
-        f"4. B1→B2→C1 梯度递进，不跳跃\n\n"
-        f"候选词：\n" + "\n".join(candidate_lines) + "\n\n"
-        f"请仅输出一个 JSON 数组，包含 {target_size} 个单词字符串，不要其他文字。\n"
-        f'例如：["analyze", "evidence", "significant"]'
-    )
+    candidate_text = "\n".join(candidate_lines)
+    header = f"你是一位英语词汇教学专家。请从以下候选词中选出恰好 {target_size} 个单词，"
+    return f"""{header}组成下一段学习词表。
+
+主题方向：{theme}
+已学过/已生成的词：{", ".join(sorted(already_generated)) or "无"}
+
+选择原则：
+1. 优先选择与已学词有词根关系或同主题的词
+2. 确保先修词（prerequisites）已在前序批次中
+3. 按来源标注的语料频率排序，同时保留主题和先修关系
+4. B1→B2→C1 梯度递进，但不得把考试 band 当作词的固有难度
+
+候选词：
+{candidate_text}
+
+请仅输出一个 JSON 数组，包含 {target_size} 个单词字符串，不要其他文字。
+例如：["analyze", "evidence", "significant"]"""
 
 
 def _parse_word_list(text: str) -> list[str]:
@@ -143,7 +146,12 @@ def _select_via_scoring(
     return [c.word for c in candidates[:target_size]]
 
 
-def _persist_batch(theme: str, target_size: int, trigger_reason: str, words: list[str]) -> WordGenerationBatch:
+def _persist_batch(
+    theme: str,
+    target_size: int,
+    trigger_reason: str,
+    words: list[str],
+) -> WordGenerationBatch:
     batch = WordGenerationBatch(
         id=str(uuid4()),
         created_at=datetime.now(UTC),
@@ -159,7 +167,11 @@ def _persist_batch(theme: str, target_size: int, trigger_reason: str, words: lis
     return batch
 
 
-async def _generate_batch_async(theme: str, target_size: int, trigger_reason: str) -> WordGenerationBatch:
+async def _generate_batch_async(
+    theme: str,
+    target_size: int,
+    trigger_reason: str,
+) -> WordGenerationBatch:
     source = load_ielts_source()
     already_generated = set(generated_words())
     client = get_ai_client()
@@ -176,9 +188,11 @@ async def _generate_batch_async(theme: str, target_size: int, trigger_reason: st
     return _persist_batch(theme, target_size, trigger_reason, words)
 
 
-# Synchronous entry point — runs the async function in a blocking manner
-# since the rest of the codebase is synchronous.
-def ai_generate_word_batch(theme: str, target_size: int, trigger_reason: str) -> WordGenerationBatch:
+def ai_generate_word_batch(
+    theme: str,
+    target_size: int,
+    trigger_reason: str,
+) -> WordGenerationBatch:
     source = load_ielts_source()
     already_generated = set(generated_words())
     words = _select_via_scoring(theme, target_size, already_generated, source)
@@ -191,7 +205,7 @@ def ensure_initial_batch(theme: str) -> WordGenerationBatch | None:
     return ai_generate_word_batch(
         theme=theme,
         target_size=INITIAL_BATCH_SIZE,
-        trigger_reason="首次启动：AI 只生成第一段 IELTS 学习词表。",
+        trigger_reason="首次启动：只生成第一段有来源的学习词表。",
     )
 
 
@@ -212,5 +226,7 @@ def word_generation_state(available_new_words: int, theme: str) -> WordGeneratio
         generated_words=generated_words(),
         available_new_words=available_new_words,
         should_generate_next=available_new_words <= LOW_WATERMARK,
-        next_trigger=f"待背新词 ≤ {LOW_WATERMARK} 个时，AI Wordlist Agent 再生成下一批。当前剩余 {available_new_words} 个。",
+        next_trigger=(
+            f"待背新词 ≤ {LOW_WATERMARK} 个时再生成下一批。当前剩余 {available_new_words} 个。"
+        ),
     )

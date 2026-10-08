@@ -12,6 +12,7 @@ PROGRESS_PATH = RUNTIME_DIR / "progress.json"
 MISTAKES_PATH = RUNTIME_DIR / "mistakes.json"
 VECTOR_MEMORY_PATH = RUNTIME_DIR / "vector_memory.json"
 GENERATED_WORDS_PATH = RUNTIME_DIR / "generated_words.json"
+EVIDENCE_PATH = RUNTIME_DIR / "evidence.json"
 
 
 def ensure_runtime() -> None:

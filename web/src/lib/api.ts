@@ -1,11 +1,14 @@
 import type {
   AgentPlan,
+  AttemptRecord,
+  EvidenceSummary,
   LearningQueue,
   MistakeRecord,
   Rating,
   ReadingAnswer,
   ReadingPassage,
   ReviewResult,
+  TaskType,
 } from './types';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? 'http://127.0.0.1:8000';
@@ -20,7 +23,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
 
   if (!response.ok) {
-    throw new Error(`Request failed: ${response.status}`);
+    const body = await response.text().catch(() => '');
+    throw new Error(body || `Request failed: ${response.status}`);
   }
 
   const payload = (await response.json()) as { data: T };
@@ -31,10 +35,37 @@ export function getLearningQueue(durationMinutes: number): Promise<LearningQueue
   return request<LearningQueue>(`/api/v1/learning/queue?duration_minutes=${durationMinutes}`);
 }
 
-export function reviewWord(word: string, rating: Rating): Promise<ReviewResult> {
+export interface ReviewOptions {
+  task_type?: TaskType;
+  recall_attempted?: boolean;
+  recall_response?: string;
+  confidence?: number;
+  hints_used?: number;
+  expected_reviews?: number;
+}
+
+export function reviewWord(word: string, rating: Rating, options: ReviewOptions = {}): Promise<ReviewResult> {
   return request<ReviewResult>('/api/v1/learning/reviews', {
     method: 'POST',
-    body: JSON.stringify({ word, rating }),
+    body: JSON.stringify({ word, rating, ...options }),
+  });
+}
+
+export function getEvidence(): Promise<EvidenceSummary[]> {
+  return request<EvidenceSummary[]>('/api/v1/learning/evidence');
+}
+
+export function recordAttempt(payload: {
+  word: string;
+  task_type?: TaskType;
+  response?: string;
+  confidence?: number;
+  hints_used?: number;
+  latency_ms?: number;
+}): Promise<AttemptRecord> {
+  return request<AttemptRecord>('/api/v1/learning/attempts', {
+    method: 'POST',
+    body: JSON.stringify(payload),
   });
 }
 
@@ -50,6 +81,17 @@ export function explainReadingSelection(
   return request<ReadingAnswer>('/api/v1/reading/explain', {
     method: 'POST',
     body: JSON.stringify({ passage_id: passageId, selected_text: selectedText, question }),
+  });
+}
+
+export function submitReadingRetelling(payload: {
+  passage_id: string;
+  selected_text: string;
+  response: string;
+}): Promise<AttemptRecord> {
+  return request<AttemptRecord>('/api/v1/reading/retell', {
+    method: 'POST',
+    body: JSON.stringify(payload),
   });
 }
 

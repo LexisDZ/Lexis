@@ -13,7 +13,6 @@ Each provider reformats as needed internally.
 
 from __future__ import annotations
 
-import json
 import os
 from dataclasses import dataclass, field
 from typing import Any, Literal
@@ -73,6 +72,7 @@ class AsyncAiClient:
     def _build_http(self):
         try:
             import httpx
+
             return httpx.AsyncClient(timeout=60.0)
         except ImportError:
             return None
@@ -186,7 +186,9 @@ class AsyncAiClient:
         resp = await self._http.post(url, json=payload, headers=headers)
         if resp.status_code >= 400:
             body = (await resp.aread()).decode(errors="replace")[:800]
-            raise RuntimeError(f"AI provider {self._sync.provider} returned {resp.status_code}: {body}")
+            raise RuntimeError(
+                f"AI provider {self._sync.provider} returned {resp.status_code}: {body}"
+            )
 
         data = resp.json()
 

@@ -3,8 +3,8 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
+from collections.abc import Iterable
 from datetime import UTC, datetime
-from typing import Iterable
 
 from app.models import MistakeRecord, WordCard
 from app.services.storage import VECTOR_MEMORY_PATH, read_json, write_json

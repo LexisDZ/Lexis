@@ -2,72 +2,60 @@ from __future__ import annotations
 
 from app.models import AgentPlan, AgentRole
 
+# These are tool boundaries, not autonomous agents that can mutate learning state.
 ROLE_SPECS = [
     (
-        "Orchestrator Agent",
-        "统一调度今日学习队列、阅读任务、错题复盘和复习触发条件。",
-        ["学习目标", "当前队列", "复习压力", "最近错题"],
-        "今日学习计划与下一次生成新词的触发条件。",
+        "Content Compiler",
+        "生成候选例句、语境变式和练习材料，但不能修改词义、频率或学习进度。",
+        ["词条 provenance", "目标技能", "已批准语料", "质量规则"],
+        "带来源和质量状态的候选学习材料。",
     ),
     (
-        "IELTS Wordlist Agent",
-        "按雅思标准、CEFR 难度、频率、词根词族、主题链和先修关系排序单词。",
-        ["已背单词", "待背候选", "词根/词族图", "主题覆盖"],
-        "一段时间内要背的新词和复习词，不一次性生成完整列表。",
+        "Feedback Interpreter",
+        "根据活动契约解释答案差异，并明确区分事实、推断和不确定性。",
+        ["原始回答", "标准答案", "评分规则", "证据跨度"],
+        "最小反馈、修复任务和置信度，不直接写入掌握状态。",
     ),
     (
-        "Memory Hook Agent",
-        "为单词生成例句、搭配、词源、词根、谐音或场景钩子。",
-        ["用户偏好的记忆形式", "已有效的记忆钩子", "混淆词"],
-        "多形式记忆卡片。",
+        "Conversation Tutor",
+        "围绕一个明确的语言目标进行互动、改写和迁移练习。",
+        ["session 目标", "语境", "目标搭配", "隐私模式"],
+        "一次可测的受限产出或迁移任务。",
     ),
     (
-        "Vector Memory MCP Agent",
-        "把单词、错题、阅读片段写入向量记忆，并按语义召回相关内容。",
-        ["word vectors", "mistake vectors", "reading vectors"],
-        "相关词、相似错题、前后呼应的学习材料。",
-    ),
-    (
-        "Reading Companion Agent",
-        "在阅读时解释用户点击的片段，允许追问并生成复述任务。",
-        ["文章难度", "用户点击记录", "不懂的句子", "焦点词"],
-        "中文解释、简化英文、句型提示和追问任务。",
-    ),
-    (
-        "AI Mistake Notebook Agent",
-        "把错题自动归因，生成微练习，安排复盘。",
-        ["错误类型", "复发率", "纠正记录", "下次复习日"],
-        "AI 错题本与周复盘。",
+        "Research Analyst",
+        "汇总匿名化的保持、迁移和负担指标，不参与单次评分和调度。",
+        ["Attempt 事件", "延迟复测", "实验版本", "同意状态"],
+        "实验报告和待验证假设。",
     ),
 ]
 
 WORKFLOW = [
-    "用户打开软件后，Orchestrator 检查复习到期词和队列剩余量。",
-    "IELTS Wordlist Agent 只生成下一段时间的词，不提前铺满全部词表。",
-    "Memory Hook Agent 为每个新词补足例句、搭配、词根、词源或谐音等钩子。",
-    "Vector Memory MCP Agent 把新词和错题写入本地向量记忆，后续按语义召回。",
-    "Reading Companion Agent 在用户阅读点击时解释，不打断连续阅读。",
-    "Mistake Notebook Agent 将错误转成微练习，并交给 Orchestrator 安排复盘。",
+    "确定性 Session Planner 根据到期的 SkillTarget 和学习目标选择任务。",
+    "Activity Engine 生成可校验的回忆、重建、变式和产出活动。",
+    "Tutor Adapter 只负责候选内容和反馈；所有输出经过 schema、来源和质量校验。",
+    "Scoring Engine 保存原始回答、提示依赖、置信度和评分版本。",
+    "Scheduler 根据结构化 Attempt 与延迟复测安排下一次任务。",
+    "Research Analyst 只读取获得同意的匿名化证据，不能改变学习状态。",
 ]
 
 VECTOR_MEMORY_POLICY = [
-    "单词、搭配、例句、词根、主题和记忆钩子共同组成向量文档。",
-    "背过的词和待背候选词都能被语义检索，但每日队列只取短时间窗口。",
-    "错题向量与单词向量分 kind 存储，复盘时混合召回相似错误和相关词。",
-    "MVP 使用本地 JSON 模拟 MCP 向量服务，后续可替换为 Chroma/Qdrant MCP。",
+    "向量检索只提供候选上下文，不直接决定 due date 或掌握状态。",
+    "词条、错题、阅读片段按 kind 分开，并保留来源和版本。",
+    "低置信度或没有 provenance 的模型内容不能自动进入学习队列。",
 ]
 
 
 def build_roles() -> list[AgentRole]:
     return [
-        AgentRole(name=name, responsibility=responsibility, memory_scope=memory_scope, output=output)
+        AgentRole(
+            name=name, responsibility=responsibility, memory_scope=memory_scope, output=output
+        )
         for name, responsibility, memory_scope, output in ROLE_SPECS
     ]
 
 
 def get_agent_plan() -> AgentPlan:
     return AgentPlan(
-        roles=build_roles(),
-        workflow=WORKFLOW,
-        vector_memory_policy=VECTOR_MEMORY_POLICY,
+        roles=build_roles(), workflow=WORKFLOW, vector_memory_policy=VECTOR_MEMORY_POLICY
     )

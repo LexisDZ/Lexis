@@ -84,7 +84,11 @@ def weekly_review() -> dict:
         "total": len(mistakes),
         "error_type_counts": counts,
         "focus": focus,
-        "agent_summary": "本周复盘优先把高频错误转成小练习，而不是继续堆新材料。" if mistakes else "还没有错题，先完成一次阅读或单词输出任务。",
+        "agent_summary": (
+            "本周复盘优先把高频错误转成小练习，而不是继续堆新材料。"
+            if mistakes
+            else "还没有错题，先完成一次阅读或单词输出任务。"
+        ),
         "next_actions": [
             "重做最近 3 条错题，不看答案先主动回忆。",
             "把最高频错误写成 3 个新句子。",

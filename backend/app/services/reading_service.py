@@ -14,7 +14,8 @@ PASSAGES = [
             "Artificial intelligence is creating a new paradigm in language learning. "
             "Instead of following a fixed word list, learners can now receive materials "
             "that match their current level, goals, and mistakes.",
-            "However, evidence from cognitive science suggests that technology alone is not enough. "
+            "However, evidence from cognitive science suggests that technology alone "
+            "is not enough. "
             "Effective learning requires retrieval practice, spaced review, meaningful input, "
             "and opportunities to produce language.",
             "A coherent learning system should analyze learner performance, interpret mistakes, "
@@ -48,6 +49,15 @@ def get_passage(passage_id: str) -> ReadingPassage:
         if passage.id == passage_id:
             return passage
     raise KeyError(passage_id)
+
+
+def validate_selection(passage: ReadingPassage, selected_text: str) -> str:
+    quote = " ".join(selected_text.split()).strip()
+    if not quote or not any(
+        quote in " ".join(paragraph.split()) for paragraph in passage.paragraphs
+    ):
+        raise ValueError("Selection must belong to the requested passage")
+    return quote
 
 
 def matched_cards(selected_lower: str) -> list[WordCard]:
