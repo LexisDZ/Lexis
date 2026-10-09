@@ -1,80 +1,59 @@
-# CLAUDE.md
+# Lexis repository handoff
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Updated 2026-10-09. The shipped Android candidate is 0.2.0-offline. Follow current code and docs/ARCHITECTURE.md for implementation status; docs/FRONTIER_REDESIGN_PROPOSAL.md is a target, not a completion checklist already satisfied.
 
-## Build, Test, and Dev Commands
+## Commands
 
-```bash
-# Backend — start dev server
-uv run --project backend uvicorn --app-dir backend app.main:app --reload
+Web uses npm and package-lock.json; Python uses uv with its environment under backend/.
 
-# Backend — run all tests
-uv run --project backend --extra dev pytest
-
-# Backend — run a single test file or test by name
-uv run --project backend --extra dev pytest backend/tests/test_api.py -k "test_learning_queue"
-
-# Web — install deps and start dev server
-cd web && npm install && npm run dev
-
-# Web — typecheck
-npm run typecheck --prefix web
-
-# Web — production static build (also what Capacitor Android consumes)
-npm run build --prefix web
-
-# Quality / security gates
-node "C:/Users/GAO/.claude/skills/ccg/run_skill.js" verify-quality "D:/BaiduSyncdisk/project/英语/backend/app"
-node "C:/Users/GAO/.claude/skills/ccg/run_skill.js" verify-security "D:/BaiduSyncdisk/project/英语/backend/app"
+```powershell
+npm.cmd ci --prefix web
+npm.cmd run dev --prefix web
+npm.cmd run lint --prefix web
+npm.cmd run build --prefix web
+npm.cmd run test:browser --prefix web
+npm.cmd run build:android --prefix web
 ```
 
-Python package manager is **uv** (pip-compatible but `.venv` and lock live inside `backend/`). Web uses **npm** (pnpm not available in this environment). After `npm install`, Next.js writes `.next/` and may modify `tsconfig.json`/`next-env.d.ts` — this is expected and the changes are already reflected.
+lint = TypeScript + 12 offline runtime tests. Browser smoke needs Edge or LEXIS_BROWSER_EXE and a production build. Android build needs JDK 21+, SDK platform 36, Build Tools and JAVA_HOME/ANDROID_HOME; see android/README.md. Android smoke uses an isolated emulator only and adds test records.
 
-## Architecture
+Optional backend checks:
 
-**Lexis** is an AI-driven English learning system for IELTS vocabulary, reading, and mistakes. PC + Android via Capacitor PWA.
-
-### Data flow
-```
-web/ (Next.js static export → PWA, PC)  ── REST ──►  backend/ (FastAPI)
-                                                       ├── services/ (pure logic, no DB today)
-                                                       ├── api/routes.py (all endpoints)
-                                                       └── mcp_servers/ (local vector memory)
-data/ (wordlists, runtime JSON state)
+```powershell
+$env:PYTHONPATH='backend'
+.\backend\.venv\Scripts\python.exe -m pytest backend/tests -q --basetemp .pytest-local-temp/current-run
+.\backend\.venv\Scripts\python.exe -m ruff check backend/app backend/tests
 ```
 
-### Backend (`backend/app/`)
-- **`models.py`** — all Pydantic models: WordCard, LearningQueue, WordGenerationBatch, MistakeRecord, AgentPlan, etc.
-- **`services/ai_client.py`** — multi-provider AI adapter. Configurable via env vars (`LEXIS_AI_PROVIDER`, `LEXIS_AI_BASE_URL`, `LEXIS_AI_API_KEY`, `LEXIS_AI_MODEL`). Supports `mock` (default, zero-dependency), `openai` (OpenAI-compatible), `anthropic`, `ollama`. Exposes sync `AiClient` and async `AsyncAiClient` with a single `chat(messages) -> str` method. Install `httpx` (`[ai]` extra) to use non-mock providers.
-- **`services/ai_word_generator.py`** — batches IELTS words from a seed source (ielts_seed.json), persists generated batches to `data/runtime/generated_words.json`. When a real AI provider is configured, uses LLM to select the next batch; falls back to deterministic scoring otherwise.
-- **`services/word_service.py`** — "AI sorting" of learning queue: due reviews first, then new-word candidates sorted by prerequisite readiness, frequency, root/topic continuity. `load_cards()` now delegates to `generated_cards()` (not the raw seed).
-- **`services/vector_memory.py`** — local bag-of-words vector index stored as JSON. Search by cosine similarity. Used for word recall and mistake recall.
-- **`services/reading_service.py`** — interactive reading: select text, get Chinese explanation, simplified English, pattern hints, follow-up task.
-- **`services/mistake_service.py`** — mistake classifier, auto-tagging (error_type / root_cause), weekly review aggregation.
-- **`services/agent_service.py`** — static Agent Team plan (roles, workflow, vector memory policy). Returned by `/api/v1/agents/plan`.
-- **`services/storage.py`** — JSON file I/O helpers. All runtime state lives under `data/runtime/`.
-- **`.env.example`** — reference for AI provider env vars.
+Do not run learning tests against the user's data/runtime. No user-specific external quality/security scripts are required.
 
-### Web (`web/src/`)
-- **`components/LexisApp.tsx`** — single-page app shell with tabs: Dashboard, Words, Reading, Mistakes, Agents. All state lives here; no router.
-- **`lib/api.ts`** — typed fetch wrappers, base points to `http://127.0.0.1:8000`.
-- **`lib/types.ts`** — TypeScript mirrors of backend Pydantic models.
-- Static export (`next.config.ts`: `output: 'export'`) — no SSR, Capacitor-friendly.
+## Runtime
 
-### Android
-- Capacitor config in `web/capacitor.config.ts`, `webDir: 'build'`.
-- Run `npm run build` then `npx cap sync android` to prepare native project.
+The React UI calls lib/api.ts, which delegates to local-runtime.ts. The mobile app makes no REST calls and requires no FastAPI/desktop process. All static files and demo content are bundled.
 
-### Data
-- `data/wordlists/ielts_seed.json` — the source corpus (not directly exposed to learners).
-- `data/runtime/generated_words.json` — batches emitted by AI Wordlist Agent.
-- `data/runtime/progress.json` — per-word review state (stability, difficulty, due date).
-- `data/runtime/mistakes.json` — mistake records.
-- `data/runtime/vector_memory.json` — local vector index.
+- local-content.ts: 12 seed words, one passage, task IDs, masking and deterministic scoring.
+- local-runtime.ts: queue/reviews/attempts/evidence/reading/mistakes/backup.
+- local-scheduler.ts: versioned evidence-v1 heuristic, not upstream FSRS.
+- local-store.ts: IndexedDB lexis-offline-v1, learning store, state key, schema 1.
+- backup-files.ts / DataBackupPanel: browser files or Android LearningFiles native plugin.
+- LexisApp.tsx: session coordination, reveal freeze, stale result guards, mandatory reconstruction.
+- android/offline/: current tracked lightweight Capacitor project; MainActivity registers LearningFilesPlugin.
+- backend/: independent retained FastAPI service using JSON state. It is not the mobile database or an automatic sync service.
 
-### Key design decisions
-- **Words are never all generated at once.** Initial batch = 8, subsequent = 6, triggers when available new words ≤ 3.
-- **No database yet.** All persistence is local JSON. The README envisions SQLite + Chroma later.
-- **AI provider is pluggable.** Default `mock` provider needs zero deps. Set `LEXIS_AI_PROVIDER=openai|anthropic|ollama` + `LEXIS_AI_API_KEY` to switch; install `uv run --project backend pip install httpx` first. Word generator calls LLM for batch selection when a real provider is active, falls back to deterministic scoring otherwise.
-- **Review algorithm** is simplified SRS (stability × rating factor), not FSRS-6. README references FSRS as the long-term target.
-- **Vector memory** is bag-of-words cosine similarity on the local filesystem — no embedding model. Designed to be swapped for Chroma/Qdrant later.
+Next uses static export to web/build. The browser has no Service Worker offline cache. Android serves bundled assets at the local secure origin https://localhost.
+
+## Data contracts and evidence
+
+Keep progress and review Attempt in the same synchronous IndexedDB transaction. Preserve expected_reviews and expected_epoch conflicts; restore changes restoreEpoch. Refuse unknown/corrupt schemas instead of silently replacing them.
+
+Progress is keyed by word + task type. Study, retrieval, reconstruction and reading_retelling are distinct stages. Reconstruction does not count as correct retrieval and does not schedule another skill. Reading answers retain source_quote and correctness unknown. Target-word presence is not a grammar/collocation score; never claim mastery from review counts.
+
+Backup format is lexis.offline-backup.v1, max 20 MiB. Restore replaces current records only after UI confirmation; no backend JSON import or multi-device merge. A corrupt current state currently blocks normal restore too; explicit recovery is pending.
+
+## Build and commit boundaries
+
+Use web/scripts/build-android.mjs and android/offline. Do not cap sync the historical ignored web/android project; it contains large experimental model files. Keep _next assets in aapt packaging and verify APK references before delivery.
+
+Commit source, tests, docs, lockfiles and Gradle wrapper. Do not commit SDK/JDK, local.properties, generated assets/build, APKs, signing keys, user/runtime data or test artifacts. Restore tracked tsconfig.tsbuildinfo noise after validation. next-env.d.ts is generated by the installed Next version.
+
+The current APK is debug-signed. Production signing, physical-device compatibility, sourced content expansion, delayed checks, audio and sync remain pending. Keep README, architecture, verification and roadmap aligned with actual behavior.

@@ -28,3 +28,9 @@ web/ios/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local Android SDK and distributable artifacts
+.android-sdk/
+.build-tools/
+dist/
+.test-artifacts/

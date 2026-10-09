@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Lexis — AI English Coach',
-  description: 'AI Agent driven scientific English learning for IELTS vocabulary, reading and mistakes.',
+  title: 'Lexis — 离线英语练习',
+  description: '在本机完成词汇回忆、阅读复述与间隔复习。',
   manifest: '/manifest.json',
 };
 

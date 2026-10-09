@@ -1,47 +1,70 @@
-# Lexis 验证记录
+# Lexis 验证与交付记录
 
-## 本轮范围（2026-10-08）
+记录日期：2026-10-09。验证对象为本轮离线 App 工作树与最终 APK，设备日志的 UTC 时间可能显示 2026-10-08（北京时间已为 10 月 9 日）。
 
-- Web TypeScript：`npm.cmd run typecheck --prefix web`。
-- Web production build：`npm.cmd run build --prefix web`。
-- Backend pytest：23 项通过；包含评分、schema v1→v2 迁移、目标级版本冲突、重复评分、并发追加和阅读复述测试。
-- Backend Ruff：`backend/app` 与 `backend/tests` 全量运行。
-- Python 模块编译：`backend/app` 全量运行。
-- `git diff --check`：检查空白错误。
+## 通过的检查
 
-上述结果来自当前工作树的独立命令复验；不代表 Android 真机或学习效果验证。
+| 检查 | 结果与范围 |
+| --- | --- |
+| Web TypeScript | 通过 |
+| 离线运行时 | 12 项 Node tests 通过；禁止网络，使用 fake-indexeddb |
+| Next production build | 静态导出通过 |
+| Edge 移动尺寸测试 | 390×844；禁 fetch/XHR/WebSocket；断网后学习通过；零 API/外网请求，零页面异常，无横向溢出 |
+| Android 安装与运行 | 最终 APK 安装成功；Android 16/API 36 模拟器，Wi-Fi 和移动数据均关闭 |
+| Android 持久化 | 评分、重建、阅读复述保存；force-stop 后重启保留 Attempt 与 progress |
+| Android 原生备份 | 系统保存选择器导出 JSON；系统打开选择器导入；确认恢复后 Attempt/progress 一致，restoreEpoch 更新 |
+| Backend pytest | 23 项通过，使用隔离测试运行时 |
+| Backend Ruff | app/tests 通过 |
+| npm audit | 本轮锁文件审计 0 vulnerabilities |
+| APK 签名 | apksigner verify 通过，APK Signature Scheme v2 |
 
-## 已覆盖的行为
+npm audit 是本轮检查结果，依赖安全状态可能随公告变化；安装仍以 package-lock 为准。
 
-- 主动回忆、目标词形与精确义项评分。
-- 客户端伪造正确性不影响后端评分。
-- 客观错误覆盖 easy 自评并缩短间隔。
-- 新句重建的目标词检查。
-- 旧 progress/evidence JSON 到单一学习状态文件的迁移。
-- 复习 Attempt 和进度投影同一原子提交。
-- stale review 冲突与并发 Attempt 追加。
-- 未知学习状态 schema 不被覆盖。
-- 测试运行时 JSON 与真实 `data/runtime/` 隔离；不会改写用户学习进度。
-- 同一单词的不同技能目标进度独立；重复队列版本提交返回 409。
-- 完成意义到词形后，队列会提供该词尚未建立证据的形式到意义与搭配目标。
-- 阅读片段须属于文章；阅读复述作为 `unknown` 正确性的产出 Attempt 保存。
+## 已覆盖行为
 
-## 尚未证明
+12 项运行时测试覆盖无网络初始化与重启、目标独立进度、评分与 Attempt 原子保存、并发重复评分冲突、非法输入回滚、客观错误覆盖 easy、自评与重建证据区分、原文引用、备份恢复和旧队列失效、损坏/未知 schema 拒绝覆盖、遮蔽屈折变化且拒绝派生词替代，以及 seed 副本一致。
 
-- 没有真实学习者数据，不能声称保持、迁移或考试分数提升。
-- 没有真机 Android 数据库、录音、听辨或语音可懂度验证。
-- 新句目标词出现不等于搭配自然、句法正确或真实迁移。
-- 当前是后端原子 JSON 仓库，不是目标 IndexedDB/SQLite 事件库。
-- 前端仍依赖 FastAPI，Android 离线学习和跨设备同步尚未实现。
-- 旧词库没有可核查的外部语料/词典来源与人工审核记录，默认 `unverified`。
+浏览器集成测试通过真实界面完成评分→重建→返回已评分卡→阅读复述→错题→备份下载→刷新→选择文件恢复。返回已完成卡后可直接进入下一项，不需重新输入，也不会重复保存重建。首次静态资源由本地测试服务器加载；学习操作禁用网络。刷新阶段重新允许静态资源加载，但仍禁止应用网络请求；这不是浏览器 Service Worker 缓存测试。
 
-## 命令
+Android 测试针对专用 emulator-5554，WebView 使用本地安全来源 `https://localhost`。原生导出/导入另经系统 DocumentsUI 操作验证，导出文件可读，恢复完整保存记录。模拟器网络禁用后重启仍能加载 APK 自带 JS/CSS；本轮修复了 aapt 忽略 `_next` 造成的缺资源问题。
+
+后端 23 项测试覆盖 JSON 迁移、评分、目标版本冲突、重复评分、并发追加和阅读复述。后端通过不替代手机测试；手机不读取后端测试数据。
+
+## 最终 APK
+
+- 路径：`dist/Lexis-0.2.0-offline-debug.apk`
+- 大小：4,355,484 字节，约 4.15 MiB
+- 包名：`com.lexis.ai`
+- versionName：`0.2.0-offline`，versionCode：2
+- 最低 Android：7.0 / API 24，target：36
+- 签名证书：`CN=Android Debug, O=Android, C=US`
+- 证书 SHA256：`83c06dbb8ee2dc28e81070c5094d9ab1a9214e433177df2f1227f72cafee482a`
+- APK SHA256：`4018a6d78f3d2d9ce2f8e692c275763bd1fcb100da6f08a9b117588acf32886d`
+
+此 hash 标识本次交付文件；重新构建可能产生不同文件 hash。当前为 debug 签名，尚未配置正式发行密钥。构建脚本核对首页引用的 Next 资源，最终包另通过安装运行验证。
+
+## 重现命令
 
 ```powershell
-npm.cmd run typecheck --prefix web
+npm.cmd ci --prefix web
+npm.cmd run lint --prefix web
 npm.cmd run build --prefix web
-$env:PYTHONPATH='backend'; .\backend\.venv\Scripts\python.exe -m pytest backend/tests -q --basetemp .pytest-local-temp/current-run
-$env:PYTHONPATH='backend'; .\backend\.venv\Scripts\python.exe -m ruff check backend/app backend/tests
-$env:PYTHONPATH='backend'; .\backend\.venv\Scripts\python.exe -m compileall -q backend/app
+npm.cmd run test:browser --prefix web
+npm.cmd audit --prefix web
+$env:PYTHONPATH='backend'
+.\backend\.venv\Scripts\python.exe -m pytest backend/tests -q --basetemp .pytest-local-temp/current-run
+.\backend\.venv\Scripts\python.exe -m ruff check backend/app backend/tests
 git diff --check
 ```
+
+Android 构建环境和命令见 [android/README](../android/README.md)。已有专用模拟器并安装 APK 后，可运行 `npm.cmd run test:android --prefix web`；仅允许 emulator- 序列号，测试会禁用模拟器网络并新增学习记录。原生文件选择器验证目前为本轮人工/辅助脚本验证，不在自动 smoke test 内。
+
+测试截图、备份和设备记录位于忽略目录 `.test-artifacts/`，包括 `offline-mobile.png`、`android-offline.png`、`android-verification.json`、`android-native-verification.json`、`native-backup.json`。最终导航修复重新打包并复验；此前同一原生插件的系统文件往返记录单独保留为 android-native-verification.json。这些包含测试数据，不提交 Git。
+
+## 验证边界
+
+尚未进行物理 Android 真机或全部 Android 版本兼容测试。最低 SDK 声明不等于已逐版本验证；实际设备需支持当前 WebView 功能。
+
+未验证真实学习效果、完整词库质量、开放产出评分、听力/口语、长期调度收益或多设备同步。当前 12 个演示词、1 篇文章，本地解释和目标词匹配不能证明语义、句法正确或真实迁移。
+
+损坏状态已有拒绝覆盖测试；独立修复入口、超大长期数据性能、存储配额耗尽和正式签名升级仍待专门验证。

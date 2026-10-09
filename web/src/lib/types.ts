@@ -27,6 +27,7 @@ export interface LearningQueueItem {
   priority: number;
   status: 'new' | 'review';
   expected_reviews: number;
+  expected_epoch?: string;
   task_type: TaskType;
   learning_objective: string;
 }
@@ -98,6 +99,8 @@ export interface AttemptRecord {
   latency_ms: number | null;
   created_at: string;
   scheduler_version: string;
+  phase?: 'retrieval' | 'study' | 'reconstruction' | 'reading_retelling';
+  source_quote?: string;
 }
 
 export interface EvidenceSummary {

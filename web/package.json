@@ -6,21 +6,27 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "lint": "npm run typecheck && npm run test:offline",
+    "typecheck": "tsc --noEmit",
+    "test:offline": "node --test tests/offline-runtime.test.mjs",
+    "test:browser": "node tests/offline-browser.test.mjs",
+    "test:android": "node tests/android-offline.test.mjs",
+    "build:android": "node scripts/build-android.mjs"
   },
   "dependencies": {
-    "@capacitor/android": "latest",
-    "@capacitor/cli": "latest",
-    "@capacitor/core": "latest",
-    "next": "latest",
-    "react": "latest",
-    "react-dom": "latest"
+    "@capacitor/android": "8.5.3",
+    "@capacitor/core": "8.5.3",
+    "next": "16.4.0",
+    "react": "19.2.6",
+    "react-dom": "19.2.6"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.4.3",
     "@types/node": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",
+    "fake-indexeddb": "^6.2.5",
+    "playwright-core": "^1.64.0",
     "typescript": "latest"
   },
   "overrides": {

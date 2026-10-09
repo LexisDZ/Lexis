@@ -14,6 +14,8 @@ import {
   reviewWord,
   submitReadingRetelling,
 } from '@/lib/api';
+import { maskAnswer } from '@/lib/local-content';
+import { DataBackupPanel } from './DataBackupPanel';
 import type {
   AgentPlan,
   EvidenceSummary,
@@ -27,7 +29,7 @@ import type {
   TaskType,
 } from '@/lib/types';
 
-type View = 'dashboard' | 'words' | 'reading' | 'mistakes' | 'agents';
+type View = 'dashboard' | 'words' | 'reading' | 'mistakes' | 'agents' | 'data';
 
 const tabs: Array<{ id: View; label: string }> = [
   { id: 'dashboard', label: '今日档案' },
@@ -35,6 +37,7 @@ const tabs: Array<{ id: View; label: string }> = [
   { id: 'reading', label: '交互阅读' },
   { id: 'mistakes', label: '错题修复' },
   { id: 'agents', label: '学习工具' },
+  { id: 'data', label: '数据备份' },
 ];
 
 function formatDate(value: string) {
@@ -73,8 +76,14 @@ export function LexisApp() {
   const activeTaskRef = useRef('');
   const reviewRequestRef = useRef(false);
   const reconstructionRequestRef = useRef(false);
+  const queueRequestRef = useRef(0);
+  const readingRequestRef = useRef(0);
+  const readingSaveRef = useRef(false);
+  const [savedReviews, setSavedReviews] = useState<Record<string, ReviewResult>>({});
+  const [completedTasks, setCompletedTasks] = useState<Set<string>>(new Set());
 
   useEffect(() => {
+    const request = ++queueRequestRef.current;
     startTransition(() => {
       Promise.all([
         getLearningQueue(30),
@@ -85,6 +94,7 @@ export function LexisApp() {
         getEvidence(),
       ])
         .then(([nextQueue, nextPassages, nextMistakes, nextReview, nextPlan, nextEvidence]) => {
+          if (request !== queueRequestRef.current) return;
           setQueue(nextQueue);
           setPassages(nextPassages);
           setMistakes(nextMistakes);
@@ -93,8 +103,9 @@ export function LexisApp() {
           setEvidence(nextEvidence);
           setError(null);
         })
-        .catch(() => setError('无法连接后端。请先启动 backend 的 FastAPI 服务。'));
+        .catch((reason) => setError(reason instanceof Error ? reason.message : '读取本机学习数据失败，请重试。'));
     });
+    return () => { queueRequestRef.current += 1; };
   }, []);
 
   const currentItem = queue?.items[selectedIndex] ?? null;
@@ -106,12 +117,12 @@ export function LexisApp() {
   const objectiveCount = evidence.reduce((sum, item) => sum + item.objective_attempts, 0);
 
   useEffect(() => {
-    setRevealed(false);
+    setRevealed(Boolean(savedReviews[taskKey]));
     setRecallResponse('');
     setReconstructionResponse('');
     setConfidence(3);
-    setReviewResult(null);
-    setCompletedReconstruction(null);
+    setReviewResult(savedReviews[taskKey] ?? null);
+    setCompletedReconstruction(completedTasks.has(taskKey) ? taskKey : null);
     setFrozenRecall(null);
     setFrozenConfidence(null);
   }, [taskKey]);
@@ -123,14 +134,16 @@ export function LexisApp() {
 
   function refreshQueue(duration: number) {
     if (reviewRequestRef.current || reconstructionRequestRef.current) return;
+    const request = ++queueRequestRef.current;
     startTransition(() => {
       getLearningQueue(duration)
         .then((nextQueue) => {
+          if (request !== queueRequestRef.current) return;
           setQueue(nextQueue);
           setSelectedIndex(0);
           setError(null);
         })
-        .catch(() => setError('生成学习队列失败，请确认后端正在运行。'));
+        .catch((reason) => setError(reason instanceof Error ? reason.message : '读取本机队列失败。'));
     });
   }
 
@@ -145,12 +158,12 @@ export function LexisApp() {
     reviewWord(item.card.word, rating, {
         task_type: item.task_type,
         expected_reviews: item.expected_reviews,
-        recall_attempted: Boolean(answer),
+        expected_epoch: item.expected_epoch,
         recall_response: answer || undefined,
         confidence: confidenceAtReveal,
-        hints_used: 0,
       })
         .then((result) => {
+          setSavedReviews((saved) => ({ ...saved, [owner]: result }));
           if (activeTaskRef.current === owner) setReviewResult(result);
           return getEvidence();
         })
@@ -163,11 +176,12 @@ export function LexisApp() {
   }
 
   async function continueAfterReconstruction() {
-    if (!currentItem || !reviewResult || !reconstructionResponse.trim() || reconstructionRequestRef.current) return;
+    if (!currentItem || !reviewResult || reconstructionRequestRef.current) return;
     if (completedReconstruction === taskKey) {
-      setSelectedIndex((index) => Math.min(index + 1, (queue?.items.length ?? 1) - 1));
+      setSelectedIndex((index) => index + 1);
       return;
     }
+    if (!reconstructionResponse.trim()) return;
     reconstructionRequestRef.current = true;
     setReconstructionPending(true);
     const owner = taskKey;
@@ -176,10 +190,12 @@ export function LexisApp() {
         word: currentItem.card.word,
         task_type: "collocation",
         response: reconstructionResponse.trim(),
+        phase: 'reconstruction',
       });
       setCompletedReconstruction(owner);
+      setCompletedTasks((tasks) => new Set(tasks).add(owner));
       if (activeTaskRef.current === owner) {
-        setSelectedIndex((index) => Math.min(index + 1, (queue?.items.length ?? 1) - 1));
+        setSelectedIndex((index) => index + 1);
       }
       setEvidence(await getEvidence());
     } catch (reason) {
@@ -190,21 +206,23 @@ export function LexisApp() {
     }
   }
   function explainSelection(text: string) {
-    if (!activePassage) return;
+    if (!activePassage || readingSaveRef.current) return;
     const selected = text.trim();
     if (!selected) return;
     setReadingRetelling('');
     setReadingRetellingSaved(false);
     setReadingAnswer(null);
+    const request = ++readingRequestRef.current;
     startTransition(() => {
       explainReadingSelection(activePassage.id, selected, '请解释这段，并给出一个需要主动复述的迁移任务。')
-        .then(setReadingAnswer)
+        .then((answer) => { if (request === readingRequestRef.current) setReadingAnswer(answer); })
         .catch(() => setError('阅读解释失败。'));
     });
   }
 
   async function saveReadingRetelling() {
-    if (!activePassage || !readingAnswer || !readingRetelling.trim() || readingRetellingPending || readingRetellingSaved) return;
+    if (!activePassage || !readingAnswer || !readingRetelling.trim() || readingSaveRef.current || readingRetellingSaved) return;
+    readingSaveRef.current = true;
     setReadingRetellingPending(true);
     try {
       await submitReadingRetelling({
@@ -217,6 +235,7 @@ export function LexisApp() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '保存复述失败。');
     } finally {
+      readingSaveRef.current = false;
       setReadingRetellingPending(false);
     }
   }
@@ -244,9 +263,9 @@ export function LexisApp() {
       <section className="hero">
         <div className="hero-card">
           <span className="kicker">Evidence-centred English Lab</span>
-          <h1>不是翻卡，而是让英语能力在新语境中出现。</h1>
+          <h1>每天回忆，在新语境中练英语。</h1>
           <p className="hero-copy">
-            Lexis 现在把主动回忆、最小反馈、重建、变式和延迟证据放进同一个学习循环。AI 只提供受约束的内容和反馈，不替你宣布掌握。
+            词汇、阅读、复述和学习记录都在手机里。无需连接电脑，飞行模式下也能继续练习。
           </p>
         </div>
         <aside className="agent-rail" aria-label="learning tool overview">
@@ -317,6 +336,7 @@ export function LexisApp() {
       {view === 'reading' ? <ReadingLab passage={activePassage} answer={readingAnswer} onExplain={explainSelection} retelling={readingRetelling} onRetelling={setReadingRetelling} retellingSaved={readingRetellingSaved} retellingPending={readingRetellingPending} onSaveRetelling={saveReadingRetelling} /> : null}
       {view === 'mistakes' ? <MistakeNotebook mistakes={sortedMistakes} weeklyReview={weeklyReview} onAddDemoMistake={addDemoMistake} /> : null}
       {view === 'agents' ? <AgentTools plan={agentPlan} /> : null}
+      {view === 'data' ? <DataBackupPanel disabled={reviewPending || reconstructionPending || readingRetellingPending} onRestore={() => window.location.reload()} /> : null}
     </main>
   );
 }
@@ -340,7 +360,7 @@ function Dashboard(props: {
         <div className="metric-grid">
           <div className="metric"><strong>{props.dueCount}</strong><span>到期任务</span></div>
           <div className="metric"><strong>{props.newCount}</strong><span>新目标</span></div>
-          <div className="metric"><strong>{props.evidenceCount}</strong><span>客观尝试</span></div>
+          <div className="metric"><strong>{props.evidenceCount}</strong><span>练习记录</span></div>
           <div className="metric"><strong>{props.mistakeCount}</strong><span>待修复错误</span></div>
         </div>
         <div className="rating-row">
@@ -383,7 +403,7 @@ function WordLab(props: {
 }) {
   const card = props.currentItem?.card;
   const taskType = props.currentItem?.task_type ?? "meaning_to_form";
-  const prompt = card?.example.replace(new RegExp(`\\b${card.word}\\b`, "ig"), "_____");
+  const prompt = card ? maskAnswer(card) : "";
   const taskPrompt = taskType === "meaning_to_form"
     ? "根据中文意义和句内语境，主动回忆目标词形。"
     : taskType === "form_to_meaning"
@@ -396,7 +416,7 @@ function WordLab(props: {
     <section className="word-lab">
       <aside className="panel stack">
         <h2>技能目标队列</h2>
-        <p>先尝试，再显示答案。IELTS band 只保留为旧种子字段，不作为单词难度。</p>
+        <p>先尝试，再显示答案。每种技能分别复习，学习记录自动保存在本机。</p>
         <div className="badge-row">
           {[15, 30, 60].map((duration) => <button className="secondary-button" key={duration} onClick={() => props.onRefresh(duration)}>{duration} 分钟</button>)}
         </div>
@@ -404,7 +424,7 @@ function WordLab(props: {
         <div className="queue-list">
           {props.queue?.items.map((item, index) => (
             <button className={`queue-item ${index === props.selectedIndex ? 'active' : ''}`} key={`${item.card.word}-${index}`} disabled={props.reviewPending || props.reconstructionPending} onClick={() => props.onSelect(index)}>
-              <strong>{item.task_type === "form_to_meaning" ? item.card.word : `目标 ${index + 1}`}</strong><br />
+              <strong>{`目标 ${index + 1}`}</strong><br />
               <small>{item.status === 'review' ? '复习' : '新目标'} · CEFR {item.card.cefr} · {taskLabel(item.task_type)}</small>
             </button>
           ))}
@@ -429,13 +449,13 @@ function WordLab(props: {
                 <p><strong>目标形式：</strong>{card.word} · {card.phonetic}</p><p><strong>参考词义：</strong>{card.meaning_zh}</p>
                 <p><strong>例句：</strong>{card.example}</p>
                 <div><strong>固定搭配</strong><div className="badge-row">{card.collocations.map((item) => <span className="badge" key={item}>{item}</span>)}</div></div>
-                <div><strong>内容状态：</strong>{card.provenance ?? 'legacy_seed_unverified'} / {card.quality_status ?? 'unverified'}</div>
+                <details><summary>词条说明</summary><p>内置演示词库，释义和例句尚未独立审核。</p></details>
                 {!props.reviewResult ? <div className="rating-row">{(["again", "hard", "good", "easy"] as Rating[]).map((rating) => <button className="rating-button" disabled={props.reviewPending} key={rating} onClick={() => props.onReview(rating)}>{rating}</button>)}</div> : null}
               </>
             ) : <p>答案尚未显示；当前只有主动回忆尝试，不产生掌握结论。</p>}
-            {props.reviewResult ? <div className="hook-box"><strong>反馈：{props.reviewResult.correctness === "correct" ? "确定性校验正确" : props.reviewResult.correctness === "incorrect" ? "确定性校验未通过" : "保留为未判定证据"}</strong><p>证据类型：{props.reviewResult.evidence_quality}。下次间隔：{props.reviewResult.next_interval_days} 天。</p><p>{props.reviewResult.reinforcement_task}</p><label><strong>完成重建后再继续</strong><textarea value={props.reconstructionResponse} onChange={(event) => props.onReconstructionResponse(event.target.value.slice(0, 500))} placeholder="用目标词和搭配写一个不同于原例句的新句子…" rows={3} /></label><button className="primary-button" disabled={!props.reconstructionResponse.trim()} onClick={props.onNext}>保存重建并进入下一项</button></div> : null}
+            {props.reviewResult ? <div className="hook-box"><strong>反馈：{props.reviewResult.correctness === "correct" ? "本次校验通过" : props.reviewResult.correctness === "incorrect" ? "请对照参考答案再练习" : "保留为未判定证据"}</strong><p>本次回答已保存。下次复习：{props.reviewResult.next_interval_days} 天后。</p><p>{props.reviewResult.reinforcement_task}</p><label><strong>完成重建后再继续</strong><textarea value={props.reconstructionResponse} onChange={(event) => props.onReconstructionResponse(event.target.value.slice(0, 500))} placeholder="用目标词和搭配写一个不同于原例句的新句子…" rows={3} /></label><button className="primary-button" disabled={props.reconstructionPending || (!props.completedReconstruction && !props.reconstructionResponse.trim())} onClick={props.onNext}>保存重建并进入下一项</button></div> : null}
           </>
-        ) : <p>队列为空，请重新生成。</p>}
+        ) : <div className="stack"><h2>本次任务已完成</h2><p>学习记录已经保存，可以阅读或刷新队列查看其他目标。</p><button className="primary-button" onClick={() => props.onRefresh(30)}>查看下一批任务</button></div>}
       </article>
     </section>
   );
@@ -443,7 +463,7 @@ function WordLab(props: {
 
 function ReadingLab(props: { passage: ReadingPassage | null; answer: ReadingAnswer | null; onExplain: (text: string) => void; retelling: string; onRetelling: (value: string) => void; retellingSaved: boolean; retellingPending: boolean; onSaveRetelling: () => void }) {
   if (!props.passage) return <section className="panel">暂无阅读材料。</section>;
-  return <section className="reader-layout"><article className="reader-card reader-text"><span className="kicker">Comprehensible input + transfer</span><h2>{props.passage.title}</h2><p>先连续阅读，再点击少量句子进行精读；解释之后必须完成复述或迁移。</p>{props.passage.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph.split('. ').map((sentence) => <span key={sentence} onClick={() => props.onExplain(sentence)}>{sentence}. </span>)}</p>)}</article><aside className="panel stack"><h3>阅读陪练</h3>{props.answer ? <><p><strong>选中：</strong>{props.answer.selected_text}</p><p>{props.answer.explanation_zh}</p><div className="hook-box">Simpler English: {props.answer.simpler_english}</div><div className="badge-row">{props.answer.useful_patterns.map((pattern) => <span className="badge" key={pattern}>{pattern}</span>)}</div><p><strong>迁移任务：</strong>{props.answer.follow_up_task}</p><label><strong>用自己的英语复述</strong><textarea rows={4} maxLength={500} disabled={props.retellingSaved || props.retellingPending} value={props.retelling} onChange={(event) => props.onRetelling(event.target.value)} /></label><button className="primary-button" disabled={!props.retelling.trim() || props.retellingSaved || props.retellingPending} onClick={props.onSaveRetelling}>{props.retellingSaved ? '复述已保存' : props.retellingPending ? '保存中' : '保存复述'}</button></> : <p>点击少量句子开始精读。</p>}</aside></section>;
+  return <section className="reader-layout"><article className="reader-card reader-text"><span className="kicker">Comprehensible input + transfer</span><h2>{props.passage.title}</h2><p>先连续阅读，再点击少量句子进行精读；解释之后必须完成复述或迁移。</p>{props.passage.paragraphs.map((paragraph) => <p key={paragraph}>{(paragraph.match(/[^.!?]+[.!?]?/g) ?? []).map((sentence) => <span key={sentence} onClick={() => props.onExplain(sentence.trim())}>{sentence} </span>)}</p>)}</article><aside className="panel stack"><h3>阅读陪练</h3>{props.answer ? <><p><strong>选中：</strong>{props.answer.selected_text}</p><p>{props.answer.explanation_zh}</p><div className="hook-box">Simpler English: {props.answer.simpler_english}</div><div className="badge-row">{props.answer.useful_patterns.map((pattern) => <span className="badge" key={pattern}>{pattern}</span>)}</div><p><strong>迁移任务：</strong>{props.answer.follow_up_task}</p><label><strong>用自己的英语复述</strong><textarea rows={4} maxLength={500} disabled={props.retellingSaved || props.retellingPending} value={props.retelling} onChange={(event) => props.onRetelling(event.target.value)} /></label><button className="primary-button" disabled={!props.retelling.trim() || props.retellingSaved || props.retellingPending} onClick={props.onSaveRetelling}>{props.retellingSaved ? '复述已保存' : props.retellingPending ? '保存中' : '保存复述'}</button></> : <p>点击少量句子开始精读。</p>}</aside></section>;
 }
 
 function MistakeNotebook(props: { mistakes: MistakeRecord[]; weeklyReview: Awaited<ReturnType<typeof getWeeklyReview>> | null; onAddDemoMistake: () => void }) {
@@ -451,5 +471,5 @@ function MistakeNotebook(props: { mistakes: MistakeRecord[]; weeklyReview: Await
 }
 
 function AgentTools({ plan }: { plan: AgentPlan | null }) {
-  return <section className="grid"><div className="panel full"><span className="kicker">Constrained tutor tools</span><h2>确定性学习引擎负责状态，AI 只负责候选内容、反馈和研究分析。</h2></div>{plan?.roles.map((role) => <article className="panel side" key={role.name}><h3>{role.name}</h3><p>{role.responsibility}</p><div className="badge-row">{role.memory_scope.map((item) => <span className="badge" key={item}>{item}</span>)}</div><p><strong>输出：</strong>{role.output}</p></article>)}<div className="panel large"><h3>工作流</h3><ol>{plan?.workflow.map((item) => <li key={item}>{item}</li>)}</ol></div><div className="panel side"><h3>边界</h3><ul>{plan?.vector_memory_policy.map((item) => <li key={item}>{item}</li>)}</ul></div></section>;
+  return <section className="grid"><div className="panel full"><span className="kicker">Constrained tutor tools</span><h2>词汇、阅读和练习记录都在本机。</h2></div>{plan?.roles.map((role) => <article className="panel side" key={role.name}><h3>{role.name}</h3><p>{role.responsibility}</p><div className="badge-row">{role.memory_scope.map((item) => <span className="badge" key={item}>{item}</span>)}</div><p><strong>输出：</strong>{role.output}</p></article>)}<div className="panel large"><h3>工作流</h3><ol>{plan?.workflow.map((item) => <li key={item}>{item}</li>)}</ol></div><div className="panel side"><h3>边界</h3><ul>{plan?.vector_memory_policy.map((item) => <li key={item}>{item}</li>)}</ul></div></section>;
 }
