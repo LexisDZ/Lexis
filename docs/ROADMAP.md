@@ -10,8 +10,10 @@
 - IndexedDB 单记录事务保存；Attempt 与 progress 原子更新；目标版本和恢复 epoch 冲突保护。
 - 手机无需电脑/FastAPI；词汇、阅读、错题和备份全部本地运行，移除在线字体。
 - 系统文件选择器导出/恢复，恢复前确认替换；Web 同样支持 JSON 备份。
-- 轻量 Android 工程和构建脚本，静态资源完整性检查，0.2.0-offline debug APK。
-- 12 项离线测试、Edge 集成、Android 模拟器断网/重启/原生备份验证；保留后端 23 项测试通过。
+- 轻量 Android 工程和构建脚本，静态资源完整性检查，0.3.0-model-routing debug APK。
+- 最多 10 个模型，八类 Agent 独立路由，五种 API 格式，专用模型失败自动转主模型。
+- Android Keystore 加密配置，原生 HTTP；浏览器会话内存配置，密钥不进入学习备份。
+- 12 项离线测试、8 项路由测试、Edge 集成、Android 模拟器断网/重启/原生模型网关及备份验证；保留后端 23 项测试通过。
 
 当前只有 12 个演示词和 1 篇文章；研究提案尚未全部完成。
 
@@ -36,8 +38,8 @@
 
 - 听辨、录音、shadowing、语音可懂度；先明确权限、设备支持和评价依据。
 - 可选通知与浏览器 Service Worker 缓存。
-- 可选内容下载/AI feedback adapter；网络或 Provider 失败不影响本机记录。
-- 如启用 Provider secret，使用 Android 安全存储；不要嵌入 APK。
+- 可选内容包下载、AI 产出的质量门与审核；已有手动 AI feedback adapter，模型结果不能自动进入已审核内容。
+- 真机扩展验证 Provider secret 的 Keystore 行为和各厂商账号兼容；当前已加密保存，不嵌入 APK。
 - 可选账号与事件同步：先设计身份、内容版本、冲突、删除和电脑 JSON 迁移。当前没有自动同步。
 
 ## P3：真实学习实验

@@ -6,11 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "npm run typecheck && npm run test:offline",
+    "lint": "npm run typecheck && npm run test:offline && npm run test:models",
     "typecheck": "tsc --noEmit",
     "test:offline": "node --test tests/offline-runtime.test.mjs",
+    "test:models": "node --test tests/model-router.test.mjs",
     "test:browser": "node tests/offline-browser.test.mjs",
     "test:android": "node tests/android-offline.test.mjs",
+    "test:android:models": "node tests/android-model-routing.test.mjs",
     "build:android": "node scripts/build-android.mjs"
   },
   "dependencies": {

@@ -1,6 +1,6 @@
 # Lexis 当前架构与交接说明
 
-更新日期：2026-10-09。当前手机发布候选为 0.2.0-offline，已移除电脑后端运行依赖。
+更新日期：2026-10-09。当前手机发布候选为 0.3.0-model-routing，学习无需电脑后端，联网 AI 可选。
 
 ## 运行时边界
 
@@ -13,13 +13,15 @@ Android APK
         local-scheduler.ts：目标级调度
         local-store.ts：IndexedDB 原子事务
     LearningFilesPlugin：系统文件导入导出
+    ModelGatewayPlugin：Keystore 加密配置与原生 HTTP
+      model-router.ts：八类 Agent、五 API 格式、专用模型→主模型
 
 独立电脑工具
   FastAPI → data/runtime/ JSON
   不参与手机启动、评分、记录或备份
 ```
 
-`https://localhost` 是 Capacitor 在设备内提供的应用来源，不是电脑地址。App 自带 HTML、JS、CSS 和词库；学习运行时没有 fetch、XHR、WebSocket 或在线字体请求。浏览器也使用本地运行时，但没有 Service Worker，首次访问/刷新仍需加载静态资源。
+`https://localhost` 是 Capacitor 在设备内提供的应用来源，不是电脑地址。App 自带 HTML、JS、CSS 和词库；本地学习运行时不请求网络。仅手动启用并运行 AI 时，model-connection 发出请求（Android 原生 HTTP / 浏览器 fetch）；没有在线字体或后台自动上传。浏览器也使用本地运行时，但没有 Service Worker，首次访问/刷新仍需加载静态资源。
 
 ## 前端模块
 
@@ -70,7 +72,7 @@ Android APK
 
 ## 内容与工具能力
 
-内置 12 个旧演示词和 1 篇文章；词库 provenance/quality 为 unverified。CEFR、频率和先修字段用于启发式排序，但来源尚未核实。阅读解释仅提供本地词汇和理解提示，`simpler_english` 保留原句。工具页是职责说明，不启动自主 Agent；手机没有离线 LLM、远程生成、向量检索或录音。
+内置 12 个旧演示词和 1 篇文章；词库 provenance/quality 为 unverified。CEFR、频率和先修字段用于启发式排序，但来源尚未核实。阅读解释仅提供本地词汇和理解提示，`simpler_english` 保留原句。工具页不启动自主 Agent。可选 AI 陪练提供八类有明确任务说明的工具，用户手动触发，按模型配置执行。手机没有离线 LLM、向量检索或录音；模型生成结果只展示为候选文本，不能直接进入已审核词库或改写学习进度。
 
 ## 备份与恢复
 
@@ -82,11 +84,17 @@ Android 使用 `LearningFilesPlugin` 的 ACTION_CREATE_DOCUMENT / ACTION_OPEN_DO
 
 ## Android 工程与构建
 
-`android/offline/` 是受版本控制的轻量工程。包名 `com.lexis.ai`，minSdk 24、target/compileSdk 36，Java 21；Gradle 8.14.3、AGP 8.13.0。MainActivity 注册 LearningFilesPlugin。
+`android/offline/` 是受版本控制的轻量工程。包名 `com.lexis.ai`，minSdk 24、target/compileSdk 36，Java 21；Gradle 8.14.3、AGP 8.13.0。MainActivity 注册 LearningFilesPlugin 和 ModelGatewayPlugin。模型配置由 Keystore AES-GCM 加密保存在独立 SharedPreferences，不进入 IndexedDB 学习备份。为显式启用的无密钥 HTTP 服务允许 cleartext；网关拒绝带密钥的 HTTP、URL 内凭据和重定向。
 
 `web/scripts/build-android.mjs` 检查 JDK/SDK，把静态产物复制至原生 assets/public，写本地 Capacitor 配置，执行 assembleDebug，检查首页引用的所有 Next JS/CSS 确实包含在 APK，再输出 APK 与 SHA256。aapt 显式保留 `_next`，防止 Android 默认忽略下划线路径造成空白页。
 
 旧 `web/android/` 是忽略的历史工程，含大模型实验文件，不参与本次打包；不要用 `cap sync` 覆盖当前轻量工程。SDK/JDK、assets、build、local.properties、密钥、APK 和测试数据不提交。
+
+## 可选模型层
+
+[MODEL_ROUTING](MODEL_ROUTING.md) 记录具体格式和配置。最多 10 个模型，每 Agent 选择独立 profile，专用模型失败自动转主模型一次，主模型失败不循环重试。网络错误、超时、空回答、异常 JSON、Provider 拒绝或未完成状态会触发回退；不能保证检测语义错误。
+
+请求只包含本次手动输入和 Agent 说明；模型不直接更改评分、调度和学习数据库。Android 密钥不回传到 WebView；浏览器配置只在当前页面内存。保留后端的 Provider 配置独立，不参与手机路由。
 
 ## 保留后端与未来迁移
 

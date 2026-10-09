@@ -16,6 +16,8 @@ import {
 } from '@/lib/api';
 import { maskAnswer } from '@/lib/local-content';
 import { DataBackupPanel } from './DataBackupPanel';
+import { ModelSettingsPanel } from './ModelSettingsPanel';
+import { AiAssistantPanel } from './AiAssistantPanel';
 import type {
   AgentPlan,
   EvidenceSummary,
@@ -29,7 +31,7 @@ import type {
   TaskType,
 } from '@/lib/types';
 
-type View = 'dashboard' | 'words' | 'reading' | 'mistakes' | 'agents' | 'data';
+type View = 'dashboard' | 'words' | 'reading' | 'mistakes' | 'agents' | 'data' | 'models';
 
 const tabs: Array<{ id: View; label: string }> = [
   { id: 'dashboard', label: '今日档案' },
@@ -38,6 +40,7 @@ const tabs: Array<{ id: View; label: string }> = [
   { id: 'mistakes', label: '错题修复' },
   { id: 'agents', label: '学习工具' },
   { id: 'data', label: '数据备份' },
+  { id: 'models', label: 'AI 模型' },
 ];
 
 function formatDate(value: string) {
@@ -336,6 +339,7 @@ export function LexisApp() {
       {view === 'reading' ? <ReadingLab passage={activePassage} answer={readingAnswer} onExplain={explainSelection} retelling={readingRetelling} onRetelling={setReadingRetelling} retellingSaved={readingRetellingSaved} retellingPending={readingRetellingPending} onSaveRetelling={saveReadingRetelling} /> : null}
       {view === 'mistakes' ? <MistakeNotebook mistakes={sortedMistakes} weeklyReview={weeklyReview} onAddDemoMistake={addDemoMistake} /> : null}
       {view === 'agents' ? <AgentTools plan={agentPlan} /> : null}
+      {view === 'models' ? <ModelSettingsPanel /> : null}
       {view === 'data' ? <DataBackupPanel disabled={reviewPending || reconstructionPending || readingRetellingPending} onRestore={() => window.location.reload()} /> : null}
     </main>
   );
@@ -463,7 +467,7 @@ function WordLab(props: {
 
 function ReadingLab(props: { passage: ReadingPassage | null; answer: ReadingAnswer | null; onExplain: (text: string) => void; retelling: string; onRetelling: (value: string) => void; retellingSaved: boolean; retellingPending: boolean; onSaveRetelling: () => void }) {
   if (!props.passage) return <section className="panel">暂无阅读材料。</section>;
-  return <section className="reader-layout"><article className="reader-card reader-text"><span className="kicker">Comprehensible input + transfer</span><h2>{props.passage.title}</h2><p>先连续阅读，再点击少量句子进行精读；解释之后必须完成复述或迁移。</p>{props.passage.paragraphs.map((paragraph) => <p key={paragraph}>{(paragraph.match(/[^.!?]+[.!?]?/g) ?? []).map((sentence) => <span key={sentence} onClick={() => props.onExplain(sentence.trim())}>{sentence} </span>)}</p>)}</article><aside className="panel stack"><h3>阅读陪练</h3>{props.answer ? <><p><strong>选中：</strong>{props.answer.selected_text}</p><p>{props.answer.explanation_zh}</p><div className="hook-box">Simpler English: {props.answer.simpler_english}</div><div className="badge-row">{props.answer.useful_patterns.map((pattern) => <span className="badge" key={pattern}>{pattern}</span>)}</div><p><strong>迁移任务：</strong>{props.answer.follow_up_task}</p><label><strong>用自己的英语复述</strong><textarea rows={4} maxLength={500} disabled={props.retellingSaved || props.retellingPending} value={props.retelling} onChange={(event) => props.onRetelling(event.target.value)} /></label><button className="primary-button" disabled={!props.retelling.trim() || props.retellingSaved || props.retellingPending} onClick={props.onSaveRetelling}>{props.retellingSaved ? '复述已保存' : props.retellingPending ? '保存中' : '保存复述'}</button></> : <p>点击少量句子开始精读。</p>}</aside></section>;
+  return <section className="reader-layout"><article className="reader-card reader-text"><span className="kicker">Comprehensible input + transfer</span><h2>{props.passage.title}</h2><p>先连续阅读，再点击少量句子进行精读；解释之后必须完成复述或迁移。</p>{props.passage.paragraphs.map((paragraph) => <p key={paragraph}>{(paragraph.match(/[^.!?]+[.!?]?/g) ?? []).map((sentence) => <span key={sentence} onClick={() => props.onExplain(sentence.trim())}>{sentence} </span>)}</p>)}</article><aside className="panel stack"><h3>阅读陪练</h3>{props.answer ? <><p><strong>选中：</strong>{props.answer.selected_text}</p><p>{props.answer.explanation_zh}</p><div className="hook-box">Simpler English: {props.answer.simpler_english}</div><div className="badge-row">{props.answer.useful_patterns.map((pattern) => <span className="badge" key={pattern}>{pattern}</span>)}</div><p><strong>迁移任务：</strong>{props.answer.follow_up_task}</p><label><strong>用自己的英语复述</strong><textarea rows={4} maxLength={500} disabled={props.retellingSaved || props.retellingPending} value={props.retelling} onChange={(event) => props.onRetelling(event.target.value)} /></label><button className="primary-button" disabled={!props.retelling.trim() || props.retellingSaved || props.retellingPending} onClick={props.onSaveRetelling}>{props.retellingSaved ? '复述已保存' : props.retellingPending ? '保存中' : '保存复述'}</button></> : <p>点击少量句子开始精读。</p>}</aside>{props.answer ? <AiAssistantPanel key={props.answer.selected_text} selectedText={props.answer.selected_text} /> : null}</section>;
 }
 
 function MistakeNotebook(props: { mistakes: MistakeRecord[]; weeklyReview: Awaited<ReturnType<typeof getWeeklyReview>> | null; onAddDemoMistake: () => void }) {

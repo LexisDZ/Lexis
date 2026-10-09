@@ -37,7 +37,7 @@ if (!references.length || references.some((path) => !archiveFiles.has('assets/pu
 }
 const output = join(root, 'dist');
 mkdirSync(output, { recursive: true });
-const name = 'Lexis-0.2.0-offline-debug.apk';
+const name = 'Lexis-0.3.0-model-routing-debug.apk';
 cpSync(apk, join(output, name));
 const hash = createHash('sha256').update(readFileSync(apk)).digest('hex');
 writeFileSync(join(output, name + '.sha256'), hash + '  ' + name + '\n');

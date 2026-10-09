@@ -7,8 +7,8 @@ android {
         applicationId 'com.lexis.ai'
         minSdk rootProject.ext.minSdkVersion
         targetSdk rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName '0.2.0-offline'
+        versionCode 3
+        versionName '0.3.0-model-routing'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_21

@@ -8,10 +8,12 @@
 | --- | --- |
 | Web TypeScript | 通过 |
 | 离线运行时 | 12 项 Node tests 通过；禁止网络，使用 fake-indexeddb |
+| 模型路由 | 8 项测试通过；五 API 格式、专用/主模型、失败回退、超时、禁用与配置校验 |
 | Next production build | 静态导出通过 |
 | Edge 移动尺寸测试 | 390×844；禁 fetch/XHR/WebSocket；断网后学习通过；零 API/外网请求，零页面异常，无横向溢出 |
 | Android 安装与运行 | 最终 APK 安装成功；Android 16/API 36 模拟器，Wi-Fi 和移动数据均关闭 |
 | Android 持久化 | 评分、重建、阅读复述保存；force-stop 后重启保留 Attempt 与 progress |
+| Android 模型网关 | 五格式本地 HTTP fixture、真实 UI 的 Chat 429→Responses 主模型、Keystore 加密、重启、脱敏和改地址清除旧密钥通过 |
 | Android 原生备份 | 系统保存选择器导出 JSON；系统打开选择器导入；确认恢复后 Attempt/progress 一致，restoreEpoch 更新 |
 | Backend pytest | 23 项通过，使用隔离测试运行时 |
 | Backend Ruff | app/tests 通过 |
@@ -32,14 +34,14 @@ Android 测试针对专用 emulator-5554，WebView 使用本地安全来源 `htt
 
 ## 最终 APK
 
-- 路径：`dist/Lexis-0.2.0-offline-debug.apk`
-- 大小：4,355,484 字节，约 4.15 MiB
+- 路径：`dist/Lexis-0.3.0-model-routing-debug.apk`
+- 大小：4,152,278 字节，约 3.96 MiB
 - 包名：`com.lexis.ai`
-- versionName：`0.2.0-offline`，versionCode：2
+- versionName：`0.3.0-model-routing`，versionCode：3
 - 最低 Android：7.0 / API 24，target：36
 - 签名证书：`CN=Android Debug, O=Android, C=US`
 - 证书 SHA256：`83c06dbb8ee2dc28e81070c5094d9ab1a9214e433177df2f1227f72cafee482a`
-- APK SHA256：`4018a6d78f3d2d9ce2f8e692c275763bd1fcb100da6f08a9b117588acf32886d`
+- APK SHA256：`a7ce95f8079fa46c830c3757e3147292145f69274df7934f1260710141c8db06`
 
 此 hash 标识本次交付文件；重新构建可能产生不同文件 hash。当前为 debug 签名，尚未配置正式发行密钥。构建脚本核对首页引用的 Next 资源，最终包另通过安装运行验证。
 
@@ -58,6 +60,10 @@ git diff --check
 ```
 
 Android 构建环境和命令见 [android/README](../android/README.md)。已有专用模拟器并安装 APK 后，可运行 `npm.cmd run test:android --prefix web`；仅允许 emulator- 序列号，测试会禁用模拟器网络并新增学习记录。原生文件选择器验证目前为本轮人工/辅助脚本验证，不在自动 smoke test 内。
+
+多模型测试命令为 `npm.cmd run test:models --prefix web` 和 `npm.cmd run test:android:models --prefix web`。后者在专用模拟器配置模拟密钥/模型，用本机假 API 与 adb reverse 验证实际原生 HTTP；结束时清除测试模型设置。不要对正常使用的模拟器运行。结果在 `.test-artifacts/android-model-routing.json`。
+
+本次 0.3.0 没有使用任何真实云端账号或付费调用；已验证格式与回退契约，实际厂商账号、配额、模型可用性和浏览器 CORS 需配置后检查。后端本次未修改，表内 23 项 pytest/Ruff 记录来自此前同日验证。系统文件备份验证沿用未修改的 LearningFilesPlugin 记录。
 
 测试截图、备份和设备记录位于忽略目录 `.test-artifacts/`，包括 `offline-mobile.png`、`android-offline.png`、`android-verification.json`、`android-native-verification.json`、`native-backup.json`。最终导航修复重新打包并复验；此前同一原生插件的系统文件往返记录单独保留为 android-native-verification.json。这些包含测试数据，不提交 Git。
 
