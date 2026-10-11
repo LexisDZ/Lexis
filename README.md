@@ -1,11 +1,12 @@
 # Lexis — 手机英语学习
 
-当前版本：0.4.0-mobile（versionCode 4）。本地学习不需要电脑；联网 AI 为可选功能，不包含内置大模型。
+当前版本：0.5.0-learning-agents（versionCode 6）。本地学习不需要电脑；联网 AI 为可选功能，不包含内置大模型。
 
 ## 使用入口
 
 底部导航为今日、练习、阅读、错题、我的。支持浅色、深色和跟随系统，设置在“我的 → 外观”。
 
+- AI 新闭环：目标选词生成并入库 → 核对 → 背词规划 Agent 排列 → 阅读创作 Agent 生成文章与理解/迁移任务 → 点词/点句底部解释。详见 [LEARNING_AGENTS](docs/LEARNING_AGENTS.md)。
 - 练习：词形/词义回忆、提示计数、信心、反馈、新句重建和间隔复习。
 - 词书与记忆：12 个初始演示词，可离线加载 ECDICT 常见词 1000 候选包；也可导入带来源、许可和版本的 JSON 词书。候选词须逐条确认后进入学习。
 - 多技能练习：听写、写作/改写、跟读录音、阅读输入、起点检查、练习反思和到期 1/7/30 日复测。
@@ -19,7 +20,7 @@
 
 ## 安装
 
-APK：`dist/Lexis-0.4.0-mobile-debug.apk`，Android 7+，建议更新 WebView。使用本机 debug 签名，尚不是正式商店发布包。校验值见同目录 .sha256 与 [VERIFICATION](docs/VERIFICATION.md)。
+APK：`dist/Lexis-0.5.0-learning-agents-debug.apk`，Android 7+，建议更新 WebView。使用本机 debug 签名，尚不是正式商店发布包。校验值见同目录 .sha256 与 [VERIFICATION](docs/VERIFICATION.md)。
 
 覆盖安装前建议导出备份。旧 0.2/0.3 学习备份仍可导入；新增录音会增加备份大小，当前上限 20 MiB。模型密钥不在学习备份中。
 

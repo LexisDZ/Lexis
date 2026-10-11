@@ -53,7 +53,7 @@ function newWordScore(card: WordCard, introduced: Set<string>): number {
   const ready = card.prerequisites.length ? card.prerequisites.filter((word) => introduced.has(word)).length / card.prerequisites.length : 1;
   const cefr = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].indexOf(card.cefr) + 1 || 3;
   const sourced = card.quality_status === 'reviewed' || card.quality_status === 'approved';
-  return ready * 3 + (sourced && card.frequency_rank > 0 ? 450 / card.frequency_rank - cefr * 0.08 : 0);
+  return ready * 3 + (sourced ? 0.25 : 0) + (sourced && card.frequency_rank > 0 ? 450 / card.frequency_rank - cefr * 0.08 : 0);
 }
 function demonstratedWords(state: LocalState): Set<string> {
   return new Set(state.attempts.filter(a => a.correctness === 'correct' && a.hints_used === 0 && a.phase !== 'reconstruction' && a.task_type === 'meaning_to_form').map(a => a.word));

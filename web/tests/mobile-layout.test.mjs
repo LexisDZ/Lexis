@@ -71,7 +71,7 @@ try{
   await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});
   await page.getByRole('button',{name:'开始主动回忆'}).waitFor();
   await context.setOffline(false);
-  await page.getByRole('button',{name:'阅读',exact:true}).click();await page.locator('.reader-sentence').first().click();
+  await page.getByRole('button',{name:'阅读',exact:true}).click();await page.getByRole('button',{name:'内置文章',exact:true}).click();await page.getByText('离线选句与复述',{exact:true}).click();await page.locator('.reader-sentence').first().click();
   await page.getByRole('button',{name:'← 返回文章',exact:true}).click();
   assert.ok(await page.locator('.reader-card').isVisible());
   for(const button of await page.locator('.bottom-nav button').all()){const box=await button.boundingBox();assert.ok(box.width>=44&&box.height>=44);}

@@ -7,6 +7,7 @@ import { saveBackupFile } from '@/lib/backup-files';
 import { AiAssistantPanel } from './AiAssistantPanel';
 import { nativeAudio, hasNativeAudio } from '@/lib/learning-audio';
 import bundledPack from '@/lib/ecdict-common.json';
+import { AiVocabularyPanel } from './AiVocabularyPanel';
 type Hub = Awaited<ReturnType<typeof getLearningHub>>;
 type Mode = 'library'|'plan'|'practice'|'evidence';
 const labels: Record<string,string>={delayed:'延迟复测',writing:'写作与改写',listening:'听写',speaking:'跟读与重录',reading:'阅读输入',mistake:'错题重做',diagnostic:'起点检查',reflection:'练习感受'};
@@ -62,10 +63,11 @@ export function LearningHub({ mode, onChanged }: { mode: Mode; onChanged:()=>voi
  {mode==='library'?<>
  <div className="panel stack"><h2>词书与个人记忆</h2><p>{hub.words.length} 个可练习词 · {hub.extension.catalog.filter(x=>!x.reviewed).length} 个待核对词</p>
  <label>搜索单词<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="英文或中文"/></label>
+ <AiVocabularyPanel profile={profile} onSaved={async()=>{setQuery('');await refresh();onChanged();}} />
  <button className="secondary-button" disabled={busy} onClick={()=>action(async()=>{const count=await importCatalog(JSON.stringify(bundledPack));setMessage('已加载 '+count+' 个候选词，请逐词核对后加入学习。');})}>加载 ECDICT 常见词 1000</button><small>开源词典聚合数据，非人工审核课程；保留原释义和版本，未虚构例句与 CEFR。</small>
  <details className="fold"><summary>导入有来源的词书</summary><div className="stack"><p>JSON 格式 lexis.content-pack.v1。导入后先核对释义、例句、来源和许可，再逐词确认进入学习。</p><input type="file" accept=".json,application/json" aria-label="导入词书" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)action(async()=>{if(file.size>10*1024*1024)throw Error('文件过大。');const count=await importCatalog(await file.text());setMessage('已导入 '+count+' 个候选词。');});}}/>
  <button className="secondary-button" onClick={()=>action(()=>saveBackupFile(JSON.stringify({format:'lexis.content-pack.v1',source_url:'https://example.org/your-licensed-source',license:'填写真实许可',version:'1',words:[{word:'example',meaning_zh:'例子',example:'This is an example.',collocations:['an example of'],topics:['daily']}]} ,null,2)))}>下载词书格式模板</button></div></details></div>
- {hub.extension.catalog.filter(x=>!x.reviewed&&(!query||x.word.includes(query)||x.meaning_zh.includes(query))).slice(0,30).map(x=><article className="panel stack" key={x.word}><h3>{x.word} · 待核对</h3><p>{x.meaning_zh}</p><p>{x.example}</p><small>来源：{x.source_url}<br/>许可：{x.license} · 版本 {x.content_version}</small><button className="secondary-button" disabled={busy} onClick={()=>action(()=>approveWord(x.word))}>我已核对此词，加入学习</button></article>)}
+ {hub.extension.catalog.filter(x=>!x.reviewed&&(!query||x.word.includes(query)||x.meaning_zh.includes(query))).slice(0,30).map(x=><article className="panel stack" key={x.word}><h3>{x.word} · {x.generation?'AI 生成，待核对':'待核对'}</h3><p>{x.meaning_zh}</p><p>{x.example}</p>{x.generation?<div className="hook-box"><p>选词理由：{x.generation.reason}</p><p>搭配：{x.collocations.join(' · ')}</p><p>记忆场景：{x.memory_hooks.join('；')}</p><small>模型：{x.generation.model} · {x.generation.prompt_version}</small></div>:null}<small>来源：{x.source_url}<br/>许可：{x.license} · 版本 {x.content_version}</small><button className="secondary-button" disabled={busy} onClick={()=>action(()=>approveWord(x.word))}>我已核对此词，加入学习</button></article>)}
  {hub.words.filter(x=>!query||x.word.includes(query.toLowerCase())||x.meaning_zh.includes(query)).slice(0,50).map(x=><details className="fold" key={x.word}><summary>{x.word}<span>{x.meaning_zh}</span></summary><div className="stack"><p>{x.example}</p><p>搭配：{x.collocations.join(' · ')||'暂缺'}</p><p>词族：{x.family.join(' · ')||'暂缺'}</p><p>词根提示：{x.roots.join(' · ')||'暂缺'}（需核对来源）</p><p>{x.memory_hooks.join('；')}</p><small>{x.provenance??'来源未核实'}</small><label>属于你的联想<textarea maxLength={2000} defaultValue={hub.extension.hooks[x.word]??''} onBlur={e=>action(()=>savePersonalHook(x.word,e.target.value))} placeholder="一个画面、一段经历、一个容易混淆的词…"/></label><button className="secondary-button" onClick={()=>speak(x.word)}>听发音</button></div></details>)}
  </>:null}
  {mode==='practice'?<>

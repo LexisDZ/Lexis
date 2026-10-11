@@ -92,7 +92,7 @@ try {
   await fill('.word-card .hook-box textarea', 'Today I use ' + word + ' in a different sentence.');
   await click('保存重建并进入下一项');
   await until('document.querySelector(".queue-item.active")?.textContent.includes("目标 2")');
-  await click('阅读');
+  await click('阅读');await until('document.body.innerText.includes("内置文章")');await click('内置文章');await until('!!document.querySelector(".reader-text")');
   await evaluate('document.querySelector(".reader-text .reader-sentence").click()');
   await until('!!document.querySelector(".reader-layout textarea")');
   await fill('.reader-layout textarea', 'Technology can help people, but learners still need practice.');

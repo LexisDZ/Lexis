@@ -19,6 +19,7 @@ let hub;
 let merge;
 let tutor;
 let scheduler;
+let vocabulary;
 
 function loadModules() {
   const cache = new Map();
@@ -44,6 +45,7 @@ function loadModules() {
   merge = load(join(lib, 'backup-merge.ts'));
   tutor = load(join(lib, 'tutor-feedback.ts'));
   scheduler = load(join(lib, 'local-scheduler.ts'));
+  vocabulary = load(join(lib, 'ai-vocabulary.ts'));
 }
 beforeEach(() => { idb = new IDBFactory(); loadModules(); });
 
@@ -265,4 +267,28 @@ test('version 1 database upgrades existing attempts to the journal without losin
  await new Promise((resolve,reject)=>{const open=idb.open(store.LOCAL_DB,1);open.onupgradeneeded=()=>open.result.createObjectStore('learning');open.onsuccess=()=>{const db=open.result,tx=db.transaction('learning','readwrite');tx.objectStore('learning').put(sample,'state');tx.oncomplete=()=>{db.close();resolve();};};open.onerror=()=>reject(open.error);});
  const item=(await runtime.getLearningQueue(30)).items[0];await runtime.reviewWord(item.card.word,'good',{recall_response:item.card.word});
  assert.equal((await store.readLocalState()).attempts.length,1);
+});
+
+function aiFixture(){return ['journey','ticket','luggage'].map(word=>({word,meaning_zh:'旅行相关释义',example:'We discuss '+word+' today.',collocations:['my '+word],memory_hook:'想象一次出行。',reason:'符合旅行交流目标。'}));}
+test('AI vocabulary saves as provenance-tagged candidates, deduplicates, approves and survives backup',async()=>{
+ const request={goal:'旅行交流',topic:'机场',level:'初学',count:3},words=vocabulary.parseGeneratedWords(JSON.stringify({words:aiFixture()}),3);
+ const entries=vocabulary.generatedCatalog(words,request,{modelId:'main',model:'fixture-v1',apiFormat:'openai_chat'});
+ assert.equal((await vocabulary.saveGeneratedCatalog(entries,'')).added,3);
+ assert.equal((await vocabulary.saveGeneratedCatalog(entries,'')).duplicates,3);
+ assert.equal((await hub.getLearningHub()).words.some(x=>x.word==='journey'),false);
+ await hub.approveWord('journey');
+ assert.ok((await runtime.getLearningQueue(30)).items.some(x=>x.card.word==='journey'));
+ const backup=await runtime.exportLearningBackup();await runtime.restoreLearningBackup(backup);
+ const loaded=await hub.getLearningHub();assert.equal(loaded.extension.catalog[0].generation.model,'fixture-v1');assert.equal(loaded.extension.catalog[0].source_url.startsWith('urn:lexis:ai:'),true);
+ assert.ok(loaded.words.some(x=>x.word==='journey'));
+ await assert.rejects(vocabulary.saveGeneratedCatalog(entries,''),/恢复或合并/);
+});
+test('AI vocabulary rejects malformed content without mutation and ignores fabricated authority fields',async()=>{
+ const before=await store.readLocalState(),fixture=aiFixture();
+ for(const words of [[fixture[0]], [fixture[0],fixture[0],fixture[2]], fixture.map(x=>({...x,example:'No target here.'})),fixture.map(x=>({...x,collocations:[]}))])assert.throws(()=>vocabulary.parseGeneratedWords(JSON.stringify({words}),3));
+ assert.throws(()=>vocabulary.vocabularyPrompt({goal:'a',topic:'b',level:'c',count:99},[]));
+ const clean=vocabulary.parseGeneratedWords(JSON.stringify({words:fixture.map(x=>({...x,source_url:'https://invented.invalid',cefr:'C2',frequency_rank:1}))}),3);
+ const entries=vocabulary.generatedCatalog(clean,{goal:'a',topic:'b',level:'c',count:3},{modelId:'main',model:'test',apiFormat:'gemini'});
+ assert.ok(entries.every(x=>x.cefr==='未标注'&&x.frequency_rank===0&&!x.source_url.includes('invented')));
+ assert.deepEqual(await store.readLocalState(),before);
 });

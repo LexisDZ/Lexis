@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { defaultRoutingConfig, routeTask, validateConfig, type AgentId, type RoutingConfig, type ModelTransport } from './model-router';
+import { defaultRoutingConfig, routeTask, validateConfig, upgradeAgentRoutes, type AgentId, type RoutingConfig, type ModelTransport } from './model-router';
 const native = registerPlugin<{
   load(): Promise<{ config: RoutingConfig | null }>;
   save(options: { config: RoutingConfig }): Promise<void>;
@@ -11,11 +11,11 @@ function publicConfig(config: RoutingConfig): RoutingConfig {
   return { ...structuredClone(config), models: config.models.map(({ apiKey, ...model }) => ({ ...model, hasKey: !!apiKey })) };
 }
 export async function loadModelConfig(): Promise<RoutingConfig> {
-  if (Capacitor.isNativePlatform()) return (await native.load()).config ?? defaultRoutingConfig();
-  return publicConfig(sessionConfig);
+  if (Capacitor.isNativePlatform()) return upgradeAgentRoutes((await native.load()).config ?? defaultRoutingConfig());
+  return upgradeAgentRoutes(publicConfig(sessionConfig));
 }
 export async function saveModelConfig(config: RoutingConfig): Promise<void> {
-  validateConfig(config);
+  config = validateConfig(config);
   if (Capacitor.isNativePlatform()) { await native.save({ config }); return; }
   sessionConfig = { ...structuredClone(config), models: config.models.map((model) => {
     const previous = sessionConfig.models.find((item) => item.id === model.id);

@@ -1,8 +1,10 @@
 # Lexis handoff
 
-Current source targets 0.4.0-mobile / versionCode 4. Read docs/ARCHITECTURE.md and docs/FEATURE_ACCEPTANCE.md; the research proposal is not fully implemented.
+Read docs/LEARNING_AGENTS.md for actual planner/author/generation contracts and context reading UI. Legacy routing configs upgrade new agents to main; never delete old mappings.
 
-Web: npm ci --prefix web; npm run lint --prefix web (22 runtime + 8 model tests); npm run build --prefix web; npm run test:browser --prefix web; npm run test:mobile --prefix web.
+Current source targets 0.5.0-learning-agents / versionCode 6. Read docs/ARCHITECTURE.md and docs/FEATURE_ACCEPTANCE.md; the research proposal is not fully implemented.
+
+Web: npm ci --prefix web; npm run lint --prefix web (24 runtime + 9 model + 3 learning-agent tests); npm run build --prefix web; npm run test:browser --prefix web; npm run test:mobile --prefix web.
 Android: JDK21 + SDK36, npm run build:android --prefix web. Use tracked android/offline; do not cap sync historical web/android.
 Tests only on dedicated emulator: test:android, test:android:models, test:android:audio; node web/tests/android-reminder.test.mjs. Model test replaces/clears model configs; audio test records emulator audio. Never run these against a user's real phone.
 

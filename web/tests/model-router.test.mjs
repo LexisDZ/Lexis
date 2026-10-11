@@ -76,5 +76,13 @@ test('configuration rejects invalid routes, duplicate profiles, credentials in U
   ]) { const value = config(); change(value); assert.throws(() => validateConfig(value)); }
   const value = config(); value.models[0].baseUrl = 'http://127.0.0.1:11434'; value.models[0].allowInsecure = true;
   assert.equal(validateConfig(value).models.length, 2);
-  assert.equal(AGENTS.length, 8);
+  assert.equal(AGENTS.length, 10);
+});
+
+test('legacy eight-agent configurations default the new planner and author to main',()=>{
+ const value=config();delete value.routes.vocabulary_planner;delete value.routes.reading_author;
+ const upgraded=validateConfig(value);
+ assert.equal(upgraded.routes.vocabulary_planner,value.mainModelId);
+ assert.equal(upgraded.routes.reading_author,value.mainModelId);
+ assert.equal(value.routes.vocabulary_planner,undefined);
 });

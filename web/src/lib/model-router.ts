@@ -1,6 +1,8 @@
 export const API_FORMATS = ['openai_chat', 'openai_responses', 'anthropic', 'gemini', 'ollama'] as const;
 export type ApiFormat = typeof API_FORMATS[number];
 export const AGENTS = [
+  { id: 'vocabulary_planner', name: '背词规划', light: false, instruction: 'Order supplied activities using learner evidence and the research-grounded policy. Return requested JSON only. Never invent morphology or change due dates or grades.' },
+  { id: 'reading_author', name: '阅读创作', light: false, instruction: 'Create original learner-appropriate English reading material and evidence-based tasks. Follow the JSON contract. Never claim a published source, validated level or proven learning effect.' },
   { id: 'translation', name: '翻译', light: true, instruction: 'Translate the supplied English into natural Chinese. Return only the translation.' },
   { id: 'vocabulary_hint', name: '词汇提示', light: true, instruction: 'Explain the supplied vocabulary briefly in Chinese with one English example. Mark uncertainty.' },
   { id: 'sentence_simplifier', name: '句子简化', light: true, instruction: 'Rewrite the supplied English in simpler English, preserving meaning. Return only the rewrite.' },
@@ -26,6 +28,7 @@ export function defaultRoutingConfig(): RoutingConfig {
   ], routes: Object.fromEntries(AGENTS.map((agent) => [agent.id, agent.light ? 'light' : 'main'])) as Record<AgentId, string> };
 }
 export function validateConfig(value: RoutingConfig): RoutingConfig {
+  value = upgradeAgentRoutes(value);
   if (value.schema !== 1 || typeof value.enabled !== 'boolean' || !Array.isArray(value.models) || value.models.length < 1 || value.models.length > 10) throw Error('模型配置格式无效。');
   const ids = new Set<string>();
   for (const model of value.models) {
@@ -40,6 +43,10 @@ export function validateConfig(value: RoutingConfig): RoutingConfig {
   const main = value.models.find((model) => model.id === value.mainModelId)!;
   if (value.enabled && (!main.baseUrl || !main.model.trim())) throw Error('启用 AI 前，请填写主模型地址和模型名。');
   return structuredClone(value);
+}
+export function upgradeAgentRoutes(value: RoutingConfig): RoutingConfig {
+  if(!value || !value.routes) return value;
+  return {...value,routes:{...value.routes,vocabulary_planner:value.routes.vocabulary_planner??value.mainModelId,reading_author:value.routes.reading_author??value.mainModelId}};
 }
 export function endpoint(profile: ModelProfile): string {
   let base = profile.baseUrl.replace(/\/+$/, '');
@@ -108,9 +115,9 @@ export function responseText(format: ApiFormat, raw: unknown): string {
   if (typeof text !== 'string' || !text.trim() || text.length > 50000) throw Error('模型返回空白或异常文本。');
   return text.trim();
 }
-export interface RoutedResult { text: string; modelId: string; modelName: string; usedFallback: boolean; }
+export interface RoutedResult { text: string; modelId: string; modelName: string; usedFallback: boolean; model?:string; apiFormat?:string; }
 export async function routeTask(config: RoutingConfig, agentId: AgentId, input: string, transport: ModelTransport, timeoutMs = 40000, check: (text: string) => boolean = () => true): Promise<RoutedResult> {
-  validateConfig(config);
+  config = validateConfig(config);
   const agent = AGENTS.find((item) => item.id === agentId);
   if (!agent || !input.trim() || input.length > 12000) throw Error('请选择任务并输入不超过 12000 字的文本。');
   if (!config.enabled) throw Error('AI 未启用；本地练习仍然可用。');
@@ -126,7 +133,7 @@ export async function routeTask(config: RoutingConfig, agentId: AgentId, input: 
       const raw = await Promise.race([transport(profile, request, controller.signal), timeout]);
       const text = responseText(profile.format, raw);
       if (!check(text)) throw Error('回答未通过任务格式检查。');
-      return { text, modelId: profile.id, modelName: profile.name, usedFallback: index > 0 };
+      return { text, modelId: profile.id, modelName: profile.name, usedFallback: index > 0, model:profile.model, apiFormat:profile.format };
     } catch {
       if (index === ids.length - 1) throw Error('AI 暂不可用，请检查网络、额度或模型设置。本机学习记录不受影响。');
     } finally { if (timer) clearTimeout(timer); }

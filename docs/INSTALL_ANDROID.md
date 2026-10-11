@@ -1,6 +1,6 @@
-# 安装 Lexis 0.4.0-mobile
+# 安装 Lexis 0.5.0-learning-agents
 
-安装文件：dist/Lexis-0.4.0-mobile-debug.apk。最低 Android 7，建议更新系统 WebView。包名 com.lexis.ai，versionCode 4。当前 debug 签名，校验值见 VERIFICATION 和 APK 旁 .sha256。
+安装文件：dist/Lexis-0.5.0-learning-agents-debug.apk。最低 Android 7，建议更新系统 WebView。包名 com.lexis.ai，versionCode 6。当前 debug 签名，校验值见 VERIFICATION 和 APK 旁 .sha256。
 
 1. 手机打开 APK，按系统提示允许该来源安装。
 2. 覆盖安装前在旧 App 导出学习备份。签名冲突时不要直接卸载丢失记录。
@@ -11,6 +11,10 @@
 7. 首次录音需麦克风权限；英语朗读需系统语音引擎及英语语音包。录音最长 60 秒，保存练习后可在证据页回放。
 8. “我的 → 下次学习提醒”设置一次性通知，Android 13+需通知权限；系统省电可能延迟。
 9. AI 在“AI 模型”配置，详细协议见 MODEL_ROUTING；默认关闭，不含内置模型。
+
+## AI 选词、排序与阅读
+
+“词书与记忆”可按目标生成候选词并保存，核对后入队；启用AI后进入练习自动调用背词规划Agent。“阅读 → 我的材料”默认提供AI文章生成；文章内点词/点句直接出现解释底部面板，关闭留在原处。生成文章及题目离线保存，解释和新生成需要网络。旧八Agent配置自动补齐背词规划/阅读创作，默认主模型。
 
 ## 备份、恢复与合并
 

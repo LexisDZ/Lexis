@@ -1,5 +1,7 @@
 # 模型与 Agent 路由
 
+0.5.0 更新：增加背词规划 vocabulary_planner、阅读创作 reading_author，现共10个任务Agent，旧配置自动补齐到主模型。启用AI后进入练习会自动请求队列编排；词书生成、阅读创作与阅读点词/点句已经直接接入页面和本机记录。发送内容、JSON校验与失败策略见 LEARNING_AGENTS.md。
+
 0.4.0 更新：入口改为“我的 → AI 模型”（顶部设置也可进入），模型和任务分配折叠显示。阅读讲解/回答反馈要求结构化 JSON：feedback、evidence_quote、uncertainty、next_task，引用必须来自输入，格式不符会触发主模型回退。其余 Agent 仍是文本任务。输出、模型 ID、提示版本和原输入保存为 candidate，可标记可疑反馈；学习备份包含这些个人记录，模型密钥仍不包含。
 
 更新日期：2026-10-09；版本 0.3.0-model-routing。

@@ -88,7 +88,9 @@ try {
   await page.waitForFunction(() => document.querySelector('.queue-item.active')?.textContent?.includes('目标 2'));
   assert.equal((await rawState()).attempts.length, 2, 'Returning to a completed card must not save reconstruction twice');
   await page.getByRole('button', { name: '阅读', exact: true }).click();
+  await page.getByRole('button', { name: '内置文章', exact: true }).click();
   await page.screenshot({path:resolve(web, '../.test-artifacts/mobile-reading.png')});
+  await page.getByText('离线选句与复述',{exact:true}).click();
   await page.locator('.reader-text .reader-sentence').last().click();
   await page.locator('.reader-layout textarea').fill('Learners need to use language and practise later.');
   await page.getByRole('button', { name: '保存复述', exact: true }).click();

@@ -17,7 +17,7 @@ export function importCatalog(input:string):Promise<number> {
  const incoming:CatalogEntry[]=raw.words.map((card:Partial<CatalogEntry>)=>({
   word:card.word,meaning_zh:card.meaning_zh,example:card.example??'',phonetic:card.phonetic??'',cefr:card.cefr??'未标注',ielts_band:0,frequency_rank:card.frequency_rank??0,
   roots:card.roots??[],family:card.family??[],collocations:card.collocations??[],memory_hooks:card.memory_hooks??[],topics:card.topics??[],prerequisites:card.prerequisites??[],
-  source_url:card.source_url??raw.source_url,license:card.license??raw.license,content_version:card.content_version??raw.version,reviewed:false,quality_status:'candidate'
+  source_url:card.source_url??raw.source_url,license:card.license??raw.license,content_version:card.content_version??raw.version,reviewed:false,quality_status:'candidate',...(card.generation?{generation:card.generation}:{})
  }));
  const test=emptyExtension();test.catalog=incoming;validateExtension(test);
  return localTransaction(true,state=>{
@@ -25,7 +25,7 @@ export function importCatalog(input:string):Promise<number> {
   const fresh=incoming.filter(x=>!existing.has(x.word)); e.catalog.push(...fresh);validateExtension(e);state.extension=e;return fresh.length;
  });
 }
-export function approveWord(word:string) { return localTransaction(true,state=>{ const e=state.extension??emptyExtension(); const card=e.catalog.find(x=>x.word===word);if(!card)throw Error('词条不存在。');card.reviewed=true;card.quality_status='reviewed';state.extension=e;activateCatalog(e.catalog);}); }
+export function approveWord(word:string) { return localTransaction(true,state=>{ const e=state.extension??emptyExtension(); const card=e.catalog.find(x=>x.word===word);if(!card)throw Error('词条不存在。');card.reviewed=true;card.quality_status='reviewed';state.extension=e;activateCatalog(e.catalog);if(!state.batches.some(batch=>batch.words.includes(word)))state.batches.push({id:crypto.randomUUID(),created_at:new Date().toISOString(),theme:card.topics[0]??'personal',target_size:1,trigger_reason:'用户核对后加入学习',words:[word],exhausted:false});}); }
 export function savePractice(event:Omit<PracticeEvent,'id'|'created_at'|'scoring_version'>):Promise<PracticeEvent> {
  return localTransaction(true,state=>{
   const e=state.extension??emptyExtension(); const saved:PracticeEvent={...event,id:crypto.randomUUID(),created_at:new Date().toISOString(),scoring_version:'practice-v1'};

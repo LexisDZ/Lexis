@@ -26,6 +26,9 @@ import { ReadingCollection } from './ReadingCollection';
 import { getLearningHub } from '@/lib/learning-hub';
 import { OfflineWebControl } from './OfflineWebControl';
 import { ReminderControl } from './ReminderControl';
+import { InteractiveReading } from './InteractiveReading';
+import { planVocabulary } from '@/lib/learning-agents';
+import { loadModelConfig } from '@/lib/model-connection';
 import type {
   AgentPlan,
   EvidenceSummary,
@@ -60,7 +63,10 @@ function taskLabel(task: TaskType) {
 
 export function LexisApp() {
   const [view, setView] = useState<View>('dashboard');
-  const [readingMode, setReadingMode] = useState<'built-in'|'personal'>('built-in');
+  const [readingMode, setReadingMode] = useState<'built-in'|'personal'>('personal');
+  const [planning, setPlanning] = useState(false);
+  const [planningMessage, setPlanningMessage] = useState('');
+  const plannedSessions = useRef(new Set<string>());
   const [queue, setQueue] = useState<LearningQueue | null>(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [passages, setPassages] = useState<ReadingPassage[]>([]);
@@ -151,6 +157,19 @@ export function LexisApp() {
   const dueCount = queue?.items.filter((item) => item.status === 'review').length ?? 0;
   const newCount = queue?.items.filter((item) => item.status === 'new').length ?? 0;
   const objectiveCount = evidence.reduce((sum, item) => sum + item.objective_attempts, 0);
+  useEffect(() => {
+    if(view!=='words'||!queue||!queue.items.length||plannedSessions.current.has(queue.session_id))return;
+    const current=queue;plannedSessions.current.add(current.session_id);let cancelled=false;
+    setPlanning(true);setPlanningMessage('正在检查背词规划…');
+    (async()=>{try{const config=await loadModelConfig();if(cancelled)return;
+      if(!config.enabled){setPlanningMessage('AI 未启用：当前使用离线备用顺序。开启 AI 后可重新规划。');return;}
+      setPlanningMessage('背词规划 Agent 正在结合词族、主题与回忆记录编排…');
+      const next=await planVocabulary(current);if(cancelled)return;
+      plannedSessions.current.add(next.session_id);setQueue(next);setSelectedIndex(0);setPlanningMessage(next.next_trigger);
+    }catch(e){if(!cancelled)setPlanningMessage('Agent 规划暂不可用，保留离线顺序。'+(e instanceof Error?e.message:''));}
+    finally{if(!cancelled)setPlanning(false);}})();
+    return()=>{cancelled=true;setPlanning(false);};
+  },[view,queue?.session_id]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -313,7 +332,9 @@ export function LexisApp() {
 
       {view === 'words' ? <div className="practice-links"><button className="text-button" onClick={() => navigate('library')}>词书与记忆 ↗</button><button className="text-button" onClick={() => navigate('practice')}>听写 / 写作 / 复测 ↗</button></div> : null}
       {view === 'words' && queueLoading ? <p className="loading" role="status">正在准备练习…</p> : null}
-      {view === 'words' && !queueLoading ? (
+      {view === 'words' && planningMessage ? <details className="fold planning-status"><summary>{planning?'Agent 正在编排…':planningMessage.startsWith('Agent 已编排')?'Agent 已安排顺序':'当前使用离线备用顺序'}</summary><div><p>{planningMessage}</p>{!planning?<button className="text-button" onClick={()=>{if(queue){plannedSessions.current.delete(queue.session_id);setQueue({...queue,session_id:crypto.randomUUID()});}}}>重新让 Agent 规划</button>:null}</div></details> : null}
+      {view === 'words' && planning ? <p className="loading">正在准备学习顺序…</p> : null}
+      {view === 'words' && !queueLoading && !planning ? (
         <WordLab
           queue={queue}
           currentItem={currentItem}
@@ -383,7 +404,7 @@ function Dashboard(props: {
     </div>
     <div className="metric-grid"><div className="metric"><strong>{props.dueCount}</strong><span>本轮待复习</span></div><div className="metric"><strong>{props.newCount}</strong><span>本轮新目标</span></div><div className="metric"><strong>{props.evidenceCount}</strong><span>累计练习记录</span></div></div>
     <div className="section-head"><h2>换个语境，读一读</h2><button className="text-button" onClick={props.onStartReading}>去阅读 ↗</button></div>
-    <button className="reading-preview" aria-label="进入迁移阅读" onClick={props.onStartReading}><span className="book-art"><AppIcon name="book" size={32} /></span><span><span className="eyebrow">TECHNOLOGY · 英文阅读</span><h3>A New Paradigm for<br />Language Learning</h3><small>3 个段落 · 选句精读 · 练习复述</small></span><AppIcon name="chevron" size={17} /></button>
+    <button className="reading-preview" aria-label="进入迁移阅读" onClick={props.onStartReading}><span className="book-art"><AppIcon name="book" size={32} /></span><span><span className="eyebrow">AI READING · 主题阅读</span><h3>用正在学的词，<br />读一篇新故事</h3><small>Agent 创作 · 点词解释 · 理解与迁移</small></span><AppIcon name="chevron" size={17} /></button>
     <div className="content-note"><AppIcon name="shield" size={16} /><span>本地练习可离线使用 · 内容仍为演示词库</span></div>
   </section>;
 }
@@ -433,6 +454,7 @@ function WordLab(props: {
       </> : <div className="empty-state"><AppIcon name="check" /><h2>本轮练习完成</h2><p>记录已保存。休息一下，<br />或继续探索新的目标。</p><button className="primary-button" onClick={() => props.onRefresh(30)}>查看下一批任务</button></div>}
     </article>
     <details className="fold"><summary>本轮练习与时长<span>{total} 项</span></summary><div><div className="duration-options">{[15, 30, 60].map((duration) => <button className="secondary-button" key={duration} disabled={props.reviewPending || props.reconstructionPending} onClick={() => props.onRefresh(duration)}>{duration} 分钟</button>)}</div><div className="queue-list">{props.queue?.items.map((item, index) => <button className={`queue-item ${index === props.selectedIndex ? 'active' : ''}`} key={index} disabled={props.reviewPending || props.reconstructionPending} onClick={() => props.onSelect(index)}><strong>目标 {index + 1}</strong><br /><small>{taskLabel(item.task_type)}</small></button>)}</div></div></details>
+    {props.currentItem?<details className="fold"><summary>为什么现在练这个词？</summary><div className="stack"><p>{props.currentItem.reason}</p><p>{props.currentItem.relation_to_previous}</p></div></details>:null}
     <p className="task-instruction">内置演示内容尚未独立审核；参考反馈不代表掌握程度。</p>
   </section>;
 }
@@ -445,7 +467,7 @@ function ReadingLab(props: { passage: ReadingPassage | null; answer: ReadingAnsw
     <div className="panel stack"><h2>换成你自己的表达</h2><p>保留原意，试着用自己的英语复述。</p><label>你的复述<textarea rows={4} maxLength={500} disabled={props.retellingSaved || props.retellingPending} value={props.retelling} onChange={(event) => props.onRetelling(event.target.value)} placeholder="In my own words…" /></label><button className="primary-button" disabled={!props.retelling.trim() || props.retellingSaved || props.retellingPending} onClick={props.onSaveRetelling}>{props.retellingSaved ? '复述已保存' : props.retellingPending ? '保存中' : '保存复述'}</button></div>
     <details className="fold"><summary>需要翻译或 AI 帮助？</summary><div><AiAssistantPanel key={props.answer.selected_text} selectedText={props.answer.selected_text} /></div></details>
   </section>;
-  return <section className="reader-layout"><article className="reader-card reader-text"><span className="eyebrow">TECHNOLOGY · 阅读练习</span><h2>{props.passage.title}</h2><div className="reader-meta"><span>{props.passage.paragraphs.length} 个段落</span><span>点击句子，进入精读</span></div>{props.passage.paragraphs.map((paragraph) => <p key={paragraph}>{(paragraph.match(/[^.!?]+[.!?]?/g) ?? []).map((sentence) => <button className="reader-sentence" key={sentence} onClick={() => props.onExplain(sentence.trim())}>{sentence} </button>)}</p>)}</article><p className="content-note">先完整读一遍，再挑一句练习复述。</p></section>;
+  return <section className="reader-layout"><article className="reader-card reader-text"><span className="eyebrow">TECHNOLOGY · 阅读练习</span><h2>{props.passage.title}</h2><div className="reader-meta"><span>{props.passage.paragraphs.length} 个段落</span><span>点词或点句，结合语境解释</span></div><InteractiveReading text={props.passage.paragraphs.join("\n\n")} /><details className="fold"><summary>离线选句与复述</summary><div>{props.passage.paragraphs.map((paragraph) => <p key={paragraph}>{(paragraph.match(/[^.!?]+[.!?]?/g) ?? []).map((sentence) => <button className="reader-sentence" key={sentence} onClick={() => props.onExplain(sentence.trim())}>{sentence} </button>)}</p>)}</div></details></article><p className="content-note">先完整读一遍，再挑一句练习复述。</p></section>;
 }
 
 function AgentTools({ plan }: { plan: AgentPlan | null }) {
