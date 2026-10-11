@@ -1,6 +1,7 @@
 import { getWord, localDate, PASSAGES, scoreResponse, selectedQuote, targetId, VOCABULARY_TASKS, WORDS, type VocabularyTask } from './local-content';
-import { emptyState, localTransaction, LocalStateConflictError, MAX_STATE_BYTES, readLocalState, validateState, type LocalState } from './local-store';
+import { localTransaction, LocalStateConflictError, MAX_STATE_BYTES, readLocalState, validateState, type LocalState } from './local-store';
 import { schedule, SCHEDULER_VERSION } from './local-scheduler';
+import { replaceLocalState } from './local-store';
 import type { AgentPlan, AttemptRecord, EvidenceSummary, LearningQueue, LearningQueueItem, MistakeRecord, Rating, ReadingAnswer, ReadingPassage, ReviewResult, TaskType, WordCard } from './types';
 
 export interface ReviewOptions {
@@ -51,14 +52,18 @@ function makeAttempt(word: string, task: TaskType, response: string | undefined,
 function newWordScore(card: WordCard, introduced: Set<string>): number {
   const ready = card.prerequisites.length ? card.prerequisites.filter((word) => introduced.has(word)).length / card.prerequisites.length : 1;
   const cefr = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].indexOf(card.cefr) + 1 || 3;
-  return ready * 3 + 450 / Math.max(card.frequency_rank, 1) - cefr * 0.08;
+  const sourced = card.quality_status === 'reviewed' || card.quality_status === 'approved';
+  return ready * 3 + (sourced && card.frequency_rank > 0 ? 450 / card.frequency_rank - cefr * 0.08 : 0);
+}
+function demonstratedWords(state: LocalState): Set<string> {
+  return new Set(state.attempts.filter(a => a.correctness === 'correct' && a.hints_used === 0 && a.phase !== 'reconstruction' && a.task_type === 'meaning_to_form').map(a => a.word));
 }
 function supply(state: LocalState): void {
   const generated = new Set(state.batches.flatMap((batch) => batch.words));
   const introduced = new Set(Object.values(state.progress).map((progress) => progress.word));
   if (state.batches.length && [...generated].filter((word) => !introduced.has(word)).length > 3) return;
   const words = WORDS.filter((word) => !generated.has(word.word))
-    .sort((a, b) => newWordScore(b, generated) - newWordScore(a, generated))
+    .sort((a, b) => newWordScore(b, demonstratedWords(state)) - newWordScore(a, demonstratedWords(state)))
     .slice(0, state.batches.length ? 6 : 8).map((word) => word.word);
   if (!words.length) return;
   state.batches.push({ id: crypto.randomUUID(), created_at: new Date().toISOString(), theme: 'academic', target_size: words.length, trigger_reason: '内置词库补充', words, exhausted: words.length < 6 });
@@ -73,7 +78,7 @@ function queueItem(card: WordCard, task: VocabularyTask, state: LocalState): Lea
   return { card: structuredClone(card), task_type: task, status: previous ? 'review' : 'new',
     expected_reviews: previous?.reviews ?? 0, expected_epoch: state.restoreEpoch ?? '',
     priority: previous ? 10 + previous.lapses - previous.stability : 1,
-    reason: previous ? '这个技能目标到了复习时间。' : '开始这个技能目标。',
+    reason: previous ? '到期复习优先；同日优先练习曾遗忘的目标。' : '优先已无提示回忆过先修词的目标；仅有审核来源时参考词频与等级。同分沿用词书顺序。',
     relation_to_previous: null, learning_objective: objectives[task] };
 }
 export function getLearningQueue(minutes: number): Promise<LearningQueue> {
@@ -97,10 +102,14 @@ export function getLearningQueue(minutes: number): Promise<LearningQueue> {
       }
     }
     const candidates = generated.filter((word) => !introduced.has(word)).map(getWord)
-      .sort((a, b) => newWordScore(b, introduced) - newWordScore(a, introduced));
+      .sort((a, b) => newWordScore(b, demonstratedWords(state)) - newWordScore(a, demonstratedWords(state)));
+    const todayNew = new Set(state.attempts.filter(a => a.phase !== 'reconstruction' && a.task_type === 'meaning_to_form' && localDate(new Date(a.created_at)) === localDate()).map(a => a.word));
+    const newBudget = Math.max(0, (state.extension?.profile.newLimit ?? 30) - todayNew.size);
+    let newAdded = 0;
     for (const word of candidates) {
-      if (items.length >= limit) break;
+      if (items.length >= limit || newAdded >= newBudget) break;
       items.push(queueItem(word, 'meaning_to_form', state));
+      newAdded++;
     }
     const selected = new Set(items.map((item) => item.card.word));
     const available = generated.filter((word) => !introduced.has(word) && !selected.has(word)).length;
@@ -124,7 +133,7 @@ export function reviewWord(word: string, rating: Rating, options: ReviewOptions 
     const response = responseText(options.recall_response);
     const correctness = scoreResponse(card, task, response ?? '');
     const attempt = makeAttempt(word, task, response, correctness, { ...options, phase: response ? 'retrieval' : 'study' });
-    const next = schedule(previous, rating, correctness);
+    const next = schedule(previous, rating, options.hints_used && correctness === 'correct' ? 'partial' : correctness);
     const progress = {
       word, stability: next.stability, difficulty: next.difficulty, due_at: next.due_at,
       reviews: (previous?.reviews ?? 0) + 1, lapses: next.lapses, last_rating: rating,
@@ -154,7 +163,7 @@ export function getEvidence(): Promise<EvidenceSummary[]> {
     for (const attempt of state.attempts) { const items = groups.get(attempt.target_id) ?? []; items.push(attempt); groups.set(attempt.target_id, items); }
     return [...groups].map(([id, attempts]) => ({ target_id: id, word: attempts[0].word, attempts: attempts.length,
       objective_attempts: attempts.filter((attempt) => !!attempt.response).length,
-      correct_attempts: attempts.filter((attempt) => attempt.correctness === 'correct' && attempt.phase !== 'reconstruction').length,
+      correct_attempts: attempts.filter((attempt) => attempt.correctness === 'correct' && attempt.phase !== 'reconstruction' && attempt.hints_used === 0).length,
       delayed_checks_due: [1, 7, 30].map((days) => { const date = new Date(attempts[0].created_at); date.setDate(date.getDate() + days); return localDate(date); }),
       last_attempt_at: attempts.at(-1)?.created_at ?? null }));
   });
@@ -193,8 +202,9 @@ export function getMistakes(): Promise<MistakeRecord[]> { return localTransactio
 export function getWeeklyReview(): Promise<{ total: number; error_type_counts: Record<string, number>; focus: string; agent_summary: string; next_actions: string[] }> {
   return localTransaction(false, (state) => {
     const counts: Record<string, number> = {};
-    for (const mistake of state.mistakes) counts[mistake.error_type] = (counts[mistake.error_type] ?? 0) + 1;
-    return { total: state.mistakes.length, error_type_counts: counts, focus: state.mistakes.length ? '重做最近记录' : '暂无错题',
+    const recent = state.mistakes.filter(m => Date.now() - Date.parse(m.created_at) >= 0 && Date.now() - Date.parse(m.created_at) < 7 * 86400000);
+    for (const mistake of recent) counts[mistake.error_type] = (counts[mistake.error_type] ?? 0) + 1;
+    return { total: recent.length, error_type_counts: counts, focus: recent.length ? '重做最近记录' : '暂无错题',
       agent_summary: '对照自己的原回答，先重做，再确认原因。', next_actions: ['遮住参考答案重做', '在新语境中表达'] };
   });
 }
@@ -210,7 +220,5 @@ export function restoreLearningBackup(input: string): Promise<void> {
   const envelope = JSON.parse(input) as { format?: string; state?: unknown };
   if (envelope.format !== 'lexis.offline-backup.v1') return Promise.reject(new Error('请选择本 App 导出的学习备份。'));
   const replacement = structuredClone(validateState(envelope.state));
-  return localTransaction(true, (state) => {
-    Object.assign(state, emptyState(), replacement, { restoreEpoch: crypto.randomUUID() });
-  });
+  return replaceLocalState(replacement);
 }

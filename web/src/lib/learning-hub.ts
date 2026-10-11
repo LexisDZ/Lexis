@@ -1,0 +1,58 @@
+import { localTransaction, readLocalState } from './local-store';
+import { emptyExtension, validateExtension, type LearnerProfile, type CatalogEntry, type PracticeEvent, type ReadingMaterial, type TutorRecord } from './learning-extension';
+import { WORDS, activateCatalog, localDate } from './local-content';
+
+export async function getLearningHub() {
+ const state=await readLocalState(); return { extension: structuredClone(state.extension ?? emptyExtension()), attempts:state.attempts, words:structuredClone(WORDS), progress:state.progress };
+}
+export function saveProfile(profile: LearnerProfile) { return localTransaction(true,state=>{ const extension=state.extension??emptyExtension(); extension.profile=structuredClone(profile);validateExtension(extension);state.extension=extension; }); }
+export function savePersonalHook(word:string,text:string) { return localTransaction(true,state=>{const e=state.extension??emptyExtension();e.hooks[word]=text.trim();validateExtension(e);state.extension=e;}); }
+export function saveReading(draft:Omit<ReadingMaterial,'id'|'created_at'>){return localTransaction(true,state=>{const e=state.extension??emptyExtension();const material={...draft,id:crypto.randomUUID(),created_at:new Date().toISOString()};e.readings??=[];e.readings.push(material);validateExtension(e);state.extension=e;return material;});}
+export function saveTutor(draft:Omit<TutorRecord,'id'|'created_at'|'quality'>){return localTransaction(true,state=>{const e=state.extension??emptyExtension();const item={...draft,id:crypto.randomUUID(),created_at:new Date().toISOString(),quality:'candidate' as const};e.tutor??=[];e.tutor.push(item);validateExtension(e);state.extension=e;return item;});}
+export function flagTutor(id:string){return localTransaction(true,state=>{const record=state.extension?.tutor?.find(x=>x.id===id);if(!record)throw Error('反馈不存在。');record.flagged=true;});}
+export function importCatalog(input:string):Promise<number> {
+ if(new TextEncoder().encode(input).length>10*1024*1024)throw Error('词库文件不能超过 10 MiB。');
+ const raw=JSON.parse(input);
+ if(raw.format!=='lexis.content-pack.v1'||!Array.isArray(raw.words)||!raw.words.length)throw Error('请选择 lexis.content-pack.v1 词库。');
+ const incoming:CatalogEntry[]=raw.words.map((card:Partial<CatalogEntry>)=>({
+  word:card.word,meaning_zh:card.meaning_zh,example:card.example??'',phonetic:card.phonetic??'',cefr:card.cefr??'未标注',ielts_band:0,frequency_rank:card.frequency_rank??0,
+  roots:card.roots??[],family:card.family??[],collocations:card.collocations??[],memory_hooks:card.memory_hooks??[],topics:card.topics??[],prerequisites:card.prerequisites??[],
+  source_url:card.source_url??raw.source_url,license:card.license??raw.license,content_version:card.content_version??raw.version,reviewed:false,quality_status:'candidate'
+ }));
+ const test=emptyExtension();test.catalog=incoming;validateExtension(test);
+ return localTransaction(true,state=>{
+  const e=state.extension??emptyExtension();const existing=new Set([...WORDS.map(x=>x.word),...e.catalog.map(x=>x.word)]);
+  const fresh=incoming.filter(x=>!existing.has(x.word)); e.catalog.push(...fresh);validateExtension(e);state.extension=e;return fresh.length;
+ });
+}
+export function approveWord(word:string) { return localTransaction(true,state=>{ const e=state.extension??emptyExtension(); const card=e.catalog.find(x=>x.word===word);if(!card)throw Error('词条不存在。');card.reviewed=true;card.quality_status='reviewed';state.extension=e;activateCatalog(e.catalog);}); }
+export function savePractice(event:Omit<PracticeEvent,'id'|'created_at'|'scoring_version'>):Promise<PracticeEvent> {
+ return localTransaction(true,state=>{
+  const e=state.extension??emptyExtension(); const saved:PracticeEvent={...event,id:crypto.randomUUID(),created_at:new Date().toISOString(),scoring_version:'practice-v1'};
+  if (['listening','diagnostic'].includes(saved.activity)) {
+    if (!WORDS.some(x=>x.word===saved.target)) throw Error('目标词不存在。');
+    saved.correctness=saved.response.trim().toLowerCase()===saved.target.toLowerCase()?'correct':'incorrect';
+  } else if (saved.activity!=='delayed') saved.correctness='unknown';
+  if(saved.activity==='delayed') {
+   const source=state.attempts.find(x=>x.id===saved.source_attempt && x.word===saved.target && x.task_type==='meaning_to_form' && !!x.response);
+   if(!source||![1,7,30].includes(saved.delay_days??0))throw Error('复测来源无效。');
+   const due=new Date(source.created_at);due.setDate(due.getDate()+saved.delay_days!);
+   if(localDate(due)>localDate())throw Error('这次复测尚未到期。');
+   if(e.events.some(x=>x.activity==='delayed'&&x.target===saved.target&&x.delay_days===saved.delay_days))throw Error('该阶段复测已保存。');
+   saved.correctness=saved.response.trim().toLowerCase()===saved.target.toLowerCase()?'correct':'incorrect';
+  }
+  e.events.push(saved);validateExtension(e);state.extension=e;return saved;
+ });
+}
+export async function delayedTasks() {
+ const hub=await getLearningHub();const first=new Map<string,typeof hub.attempts[number]>();
+ for(const a of hub.attempts)if(a.task_type==='meaning_to_form'&&a.response&&a.phase!=='reconstruction'&&!first.has(a.word))first.set(a.word,a);
+ return [...first.values()].flatMap(source=>[1,7,30].map(days=>{
+  const due=new Date(source.created_at);due.setDate(due.getDate()+days);
+  return {word:source.word,source:source.id,days,due:localDate(due),done:hub.extension.events.some(e=>e.activity==='delayed'&&e.target===source.word&&e.delay_days===days)};
+ })).filter(x=>!x.done).sort((a,b)=>a.due.localeCompare(b.due));
+}
+export async function exportResearch():Promise<string> {
+ const hub=await getLearningHub();if(!hub.extension.profile.researchConsent)throw Error('先在学习计划中同意导出匿名指标。');
+ return JSON.stringify({format:'lexis.research-metrics.v1',created_at:new Date().toISOString(),events:hub.extension.events.map(({activity,strand,correctness,hints,duration_ms,delay_days,rubric})=>({activity,strand,correctness,hints,duration_ms,delay_days,rubric}))},null,2);
+}

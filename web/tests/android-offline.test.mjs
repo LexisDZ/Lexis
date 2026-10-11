@@ -63,12 +63,12 @@ async function until(expression) {
   throw new Error('Timed out: ' + expression + '\n' + await evaluate('document.body.innerText'));
 }
 async function click(label) {
-  await evaluate('(() => { const button=[...document.querySelectorAll("button")].find(x=>x.textContent.trim()===' + JSON.stringify(label) + '); if(!button||button.disabled)throw Error("Unavailable button: " + ' + JSON.stringify(label) + '); button.click(); })()');
+  await evaluate('(() => { const button=[...document.querySelectorAll("button")].find(x=>(x.getAttribute("aria-label") || x.textContent.trim())===' + JSON.stringify(label) + '); if(!button||button.disabled)throw Error("Unavailable button: " + ' + JSON.stringify(label) + '); button.click(); })()');
 }
 async function fill(selector, value) {
   await evaluate('(() => {const input=document.querySelector(' + JSON.stringify(selector) + '); if(!input)throw Error("Missing input"); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value").set.call(input,' + JSON.stringify(value) + '); input.dispatchEvent(new Event("input",{bubbles:true}));})()');
 }
-const state = () => evaluate('(async()=>new Promise((resolve,reject)=>{const open=indexedDB.open("lexis-offline-v1",1);open.onerror=()=>reject(open.error);open.onsuccess=()=>{const db=open.result,tx=db.transaction("learning","readonly"),get=tx.objectStore("learning").get("state");get.onsuccess=()=>resolve(get.result);tx.oncomplete=()=>db.close();};}))()');
+const state = () => evaluate('(async()=>new Promise((resolve,reject)=>{const open=indexedDB.open("lexis-offline-v1",2);open.onerror=()=>reject(open.error);open.onsuccess=()=>{const db=open.result,tx=db.transaction("learning","readonly"),get=tx.objectStore("learning").get("state");get.onsuccess=()=>resolve(get.result);tx.oncomplete=()=>db.close();};}))()');
 
 try {
   adb('shell', 'svc', 'wifi', 'disable'); adb('shell', 'svc', 'data', 'disable');
@@ -76,6 +76,7 @@ try {
   adb('shell', 'am', 'start', '-n', 'com.lexis.ai/.MainActivity');
   await connect();
   await until('!!document.querySelector(".metric strong") && !document.body.innerText.includes("加载学习目标中")');
+  await until("!!document.querySelector('[aria-label=\"开始主动回忆\"]') && !document.querySelector('[aria-label=\"开始主动回忆\"]').disabled");
   assert.equal(await evaluate('isSecureContext && !!indexedDB && !!crypto.randomUUID && location.origin==="https://localhost"'), true);
   await evaluate('window.fetch=()=>{throw Error("Network forbidden")}; window.XMLHttpRequest=class {constructor(){throw Error("XHR forbidden")}}');
   await click('开始主动回忆');
@@ -84,15 +85,15 @@ try {
   const word = before.batches[0].words[0];
   await fill('.word-card textarea', word);
   await click('显示答案并进入反馈');
-  await click('good');
+  await click('还算顺利');
   await until('document.querySelector(".word-card")?.innerText.includes("本次回答已保存")');
   const saved = await state();
   assert.equal(saved.attempts.length, before.attempts.length + 1);
   await fill('.word-card .hook-box textarea', 'Today I use ' + word + ' in a different sentence.');
   await click('保存重建并进入下一项');
-  await until('document.querySelector(".queue-item.active")?.innerText.includes("目标 2")');
-  await click('交互阅读');
-  await evaluate('document.querySelector(".reader-text p span").click()');
+  await until('document.querySelector(".queue-item.active")?.textContent.includes("目标 2")');
+  await click('阅读');
+  await evaluate('document.querySelector(".reader-text .reader-sentence").click()');
   await until('!!document.querySelector(".reader-layout textarea")');
   await fill('.reader-layout textarea', 'Technology can help people, but learners still need practice.');
   await click('保存复述');

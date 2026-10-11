@@ -1,9 +1,11 @@
-import { PASSAGES, VOCABULARY_TASKS, WORD_MAP, targetId } from './local-content';
+import { PASSAGES, VOCABULARY_TASKS, WORD_MAP, targetId, activateCatalog } from './local-content';
+import { validateExtension, type LearningExtension } from './learning-extension';
 import type { AttemptRecord, MistakeRecord, WordGenerationBatch, WordProgress } from './types';
 
 export const LOCAL_DB = 'lexis-offline-v1';
 export const LOCAL_STORE = 'learning';
 export const LOCAL_KEY = 'state';
+export const LOCAL_DB_VERSION = 2;
 export const MAX_STATE_BYTES = 20 * 1024 * 1024;
 export type LocalState = {
   schema: 1;
@@ -12,6 +14,7 @@ export type LocalState = {
   attempts: AttemptRecord[];
   mistakes: MistakeRecord[];
   restoreEpoch?: string;
+  extension?: LearningExtension;
 };
 
 export class LocalDataError extends Error {}
@@ -41,6 +44,8 @@ const outcomes = new Set(['unknown', 'correct', 'incorrect', 'partial']);
 export function validateState(raw: unknown): LocalState {
   requireValue(record(raw) && raw.schema === 1 && Array.isArray(raw.batches) && record(raw.progress) && Array.isArray(raw.attempts) && Array.isArray(raw.mistakes));
   requireValue(raw.restoreEpoch === undefined || text(raw.restoreEpoch, 100));
+  if (raw.extension !== undefined) validateExtension(raw.extension);
+  activateCatalog(raw.extension ? (raw.extension as LearningExtension).catalog : []);
   requireValue(raw.batches.length <= WORD_MAP.size && raw.attempts.length <= 100000 && raw.mistakes.length <= 10000);
   const batchIds = new Set<string>();
   const supplied = new Set<string>();
@@ -57,6 +62,7 @@ export function validateState(raw: unknown): LocalState {
   for (const attempt of raw.attempts) {
     requireValue(record(attempt) && text(attempt.id, 100) && !attemptIds.has(attempt.id) && text(attempt.word, 200) && (attempt.task_type === 'reading_retelling' ? PASSAGES.some((passage) => passage.id === attempt.word) : WORD_MAP.has(attempt.word) && VOCABULARY_TASKS.includes(attempt.task_type as never)) && attempt.target_id === targetId(attempt.word, attempt.task_type as never));
     requireValue(optionalResponse(attempt.response) && outcomes.has(attempt.correctness as string) && (attempt.confidence === null || integer(attempt.confidence, 1, 5)) && integer(attempt.hints_used, 0, 20) && (attempt.latency_ms === null || integer(attempt.latency_ms, 0, 86400000)) && timestamp(attempt.created_at) && text(attempt.scheduler_version, 100));
+    requireValue(attempt.phase === undefined || ['retrieval','study','reconstruction','reading_retelling'].includes(attempt.phase as string));
     requireValue(attempt.source_quote === undefined || text(attempt.source_quote) && PASSAGES.some((passage) => passage.id === attempt.word && passage.paragraphs.some((paragraph) => paragraph.includes(attempt.source_quote as string))));
     attemptIds.add(attempt.id);
   }
@@ -74,10 +80,22 @@ export function validateState(raw: unknown): LocalState {
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') { reject(new LocalDataError('本机存储不可用，请开启系统 WebView 后重试。')); return; }
-    const request = indexedDB.open(LOCAL_DB, 1);
+    const request = indexedDB.open(LOCAL_DB, LOCAL_DB_VERSION);
     let expired = false;
     const timer = setTimeout(() => { expired = true; reject(new LocalDataError('本机数据暂时被另一页面占用，请关闭旧页面后重试。')); }, 10000);
-    request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains(LOCAL_STORE)) request.result.createObjectStore(LOCAL_STORE); };
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(LOCAL_STORE)) request.result.createObjectStore(LOCAL_STORE);
+      if (!request.result.objectStoreNames.contains('events')) {
+        const journal = request.result.createObjectStore('events', { keyPath: 'id' });
+        const old = request.transaction!.objectStore(LOCAL_STORE).get(LOCAL_KEY);
+        old.onsuccess = () => {
+          try { const state = validateState(old.result ?? emptyState());
+            for (const attempt of state.attempts) journal.put({ id: attempt.id, type: 'attempt', value: attempt });
+            for (const event of state.extension?.events ?? []) journal.put({ id: event.id, type: 'practice', value: event });
+          } catch { /* Preserve corrupt old data for explicit recovery. */ }
+        };
+      }
+    };
     request.onsuccess = () => {
       clearTimeout(timer);
       if (expired) { request.result.close(); return; }
@@ -94,7 +112,7 @@ export async function localTransaction<T>(write: boolean, fn: (state: LocalState
   const db = await openDatabase();
   return new Promise<T>((resolve, reject) => {
     let tx: IDBTransaction;
-    try { tx = db.transaction(LOCAL_STORE, write ? 'readwrite' : 'readonly'); }
+    try { tx = db.transaction(write ? [LOCAL_STORE, 'events'] : [LOCAL_STORE], write ? 'readwrite' : 'readonly'); }
     catch (error) { db.close(); reject(error); return; }
     const store = tx.objectStore(LOCAL_STORE);
     const request = store.get(LOCAL_KEY);
@@ -102,10 +120,17 @@ export async function localTransaction<T>(write: boolean, fn: (state: LocalState
     let failure: unknown;
     request.onsuccess = () => {
       try {
-        const state = request.result === undefined ? emptyState() : validateState(request.result);
+        const state = validateState(request.result === undefined ? emptyState() : request.result);
+        const previousAttemptIds = new Set(state.attempts.map(a => a.id));
+        const previousPracticeIds = new Set(state.extension?.events.map(a => a.id) ?? []);
         result = fn(state);
         if (result && typeof (result as { then?: unknown }).then === 'function') throw new Error('本地事务不能等待异步操作。');
-        if (write) store.put(validateState(state), LOCAL_KEY);
+        if (write) {
+          store.put(validateState(state), LOCAL_KEY);
+          const events = tx.objectStore('events');
+          for (const attempt of state.attempts) if (!previousAttemptIds.has(attempt.id)) events.add({ id: attempt.id, type: 'attempt', value: attempt });
+          for (const event of state.extension?.events ?? []) if (!previousPracticeIds.has(event.id)) events.add({ id: event.id, type: 'practice', value: event });
+        }
       } catch (error) { failure = error; tx.abort(); }
     };
     tx.oncomplete = () => { db.close(); resolve(result!); };
@@ -115,3 +140,19 @@ export async function localTransaction<T>(write: boolean, fn: (state: LocalState
 }
 
 export function readLocalState(): Promise<LocalState> { return localTransaction(false, (state) => structuredClone(state)); }
+
+// Explicit replacement is also usable after a corrupt projection: validate the
+// incoming snapshot first, then atomically replace both projection and journal.
+export async function replaceLocalState(incoming: LocalState): Promise<void> {
+  const state = structuredClone(validateState(incoming)); state.restoreEpoch = crypto.randomUUID();
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([LOCAL_STORE, 'events'], 'readwrite');
+    tx.objectStore(LOCAL_STORE).put(state, LOCAL_KEY);
+    const events = tx.objectStore('events'); events.clear();
+    for (const attempt of state.attempts) events.add({ id: attempt.id, type: 'attempt', value: attempt });
+    for (const event of state.extension?.events ?? []) events.add({ id: event.id, type: 'practice', value: event });
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onabort = () => { db.close(); reject(new LocalDataError('恢复未完成，原记录保留。')); };
+  });
+}

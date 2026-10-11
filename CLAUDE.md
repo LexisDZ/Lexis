@@ -1,59 +1,17 @@
-# Lexis repository handoff
+# Lexis handoff
 
-Updated 2026-10-09. The shipped Android candidate is 0.3.0-model-routing. Follow current code and docs/ARCHITECTURE.md for implementation status; docs/FRONTIER_REDESIGN_PROPOSAL.md is a target, not a completion checklist already satisfied.
+Current source targets 0.4.0-mobile / versionCode 4. Read docs/ARCHITECTURE.md and docs/FEATURE_ACCEPTANCE.md; the research proposal is not fully implemented.
 
-## Commands
+Web: npm ci --prefix web; npm run lint --prefix web (22 runtime + 8 model tests); npm run build --prefix web; npm run test:browser --prefix web; npm run test:mobile --prefix web.
+Android: JDK21 + SDK36, npm run build:android --prefix web. Use tracked android/offline; do not cap sync historical web/android.
+Tests only on dedicated emulator: test:android, test:android:models, test:android:audio; node web/tests/android-reminder.test.mjs. Model test replaces/clears model configs; audio test records emulator audio. Never run these against a user's real phone.
 
-Web uses npm and package-lock.json; Python uses uv with its environment under backend/.
+UI uses local api.ts/runtime, no FastAPI dependency. IndexedDB name lexis-offline-v1, version 2, learning/state schema 1 projection and events journal in same transaction. Extension includes profile, catalog, practice events/audio, personal hooks, readings, tutor candidates. Backup replacement clears/rebuilds both stores; manual merge has explicit progress policy. Retain restore epoch protection.
 
-```powershell
-npm.cmd ci --prefix web
-npm.cmd run dev --prefix web
-npm.cmd run lint --prefix web
-npm.cmd run build --prefix web
-npm.cmd run test:browser --prefix web
-npm.cmd run build:android --prefix web
-```
+ModelGateway seals keys with Keystore AES-GCM. LearningAudio is native TTS/recording, LearningReminder one-shot notifications, LearningFiles system documents. No built-in LLM. Browser theme localStorage, optional static-only service worker; browser model keys are session-only.
 
-lint = TypeScript + 12 offline runtime tests + 8 model routing tests. Browser smoke needs Edge or LEXIS_BROWSER_EXE and a production build. Android build needs JDK 21+, SDK platform 36, Build Tools and JAVA_HOME/ANDROID_HOME; see android/README.md. Android smoke uses an isolated emulator only and adds test records.
+Preserve source/licence/version for content. ECDICT 1000 words are candidates, not authority-reviewed; see ECDICT_SOURCE.md and bundled MIT notice. User review gates activation. Do not invent CEFR, examples, etymologies.
 
-Optional backend checks:
+Retrieval, reconstruction, delayed checks, and rubric self-reports must remain distinct. Target-word presence is unknown, not collocation correctness. Hint-assisted recall doesn't count as unassisted success. AI never writes grades/due; structured feedback quote validation does not prove facts.
 
-```powershell
-$env:PYTHONPATH='backend'
-.\backend\.venv\Scripts\python.exe -m pytest backend/tests -q --basetemp .pytest-local-temp/current-run
-.\backend\.venv\Scripts\python.exe -m ruff check backend/app backend/tests
-```
-
-Do not run learning tests against the user's data/runtime. No user-specific external quality/security scripts are required.
-
-## Runtime
-
-The React UI calls lib/api.ts, which delegates to local-runtime.ts. Local learning requires no FastAPI/desktop process. Opt-in AI tasks use model-router.ts (8 agents, up to 10 profiles, 5 protocols), model-connection.ts and ModelGatewayPlugin; the phone connects directly to configured services. All static files and demo content are bundled.
-
-- local-content.ts: 12 seed words, one passage, task IDs, masking and deterministic scoring.
-- local-runtime.ts: queue/reviews/attempts/evidence/reading/mistakes/backup.
-- local-scheduler.ts: versioned evidence-v1 heuristic, not upstream FSRS.
-- local-store.ts: IndexedDB lexis-offline-v1, learning store, state key, schema 1.
-- backup-files.ts / DataBackupPanel: browser files or Android LearningFiles native plugin.
-- LexisApp.tsx: session coordination, reveal freeze, stale result guards, mandatory reconstruction.
-- android/offline/: current tracked lightweight Capacitor project; MainActivity registers LearningFilesPlugin and ModelGatewayPlugin. Keystore AES-GCM seals model settings; do not put keys in learning backups or logs.
-- backend/: independent retained FastAPI service using JSON state. It is not the mobile database or an automatic sync service.
-
-Next uses static export to web/build. The browser has no Service Worker offline cache. Android serves bundled assets at the local secure origin https://localhost.
-
-## Data contracts and evidence
-
-Keep progress and review Attempt in the same synchronous IndexedDB transaction. Preserve expected_reviews and expected_epoch conflicts; restore changes restoreEpoch. Refuse unknown/corrupt schemas instead of silently replacing them.
-
-Progress is keyed by word + task type. Study, retrieval, reconstruction and reading_retelling are distinct stages. Reconstruction does not count as correct retrieval and does not schedule another skill. Reading answers retain source_quote and correctness unknown. Target-word presence is not a grammar/collocation score; never claim mastery from review counts.
-
-Backup format is lexis.offline-backup.v1, max 20 MiB. Restore replaces current records only after UI confirmation; no backend JSON import or multi-device merge. A corrupt current state currently blocks normal restore too; explicit recovery is pending.
-
-## Build and commit boundaries
-
-Use web/scripts/build-android.mjs and android/offline. Do not cap sync the historical ignored web/android project; it contains large experimental model files. Keep _next assets in aapt packaging and verify APK references before delivery.
-
-Commit source, tests, docs, lockfiles and Gradle wrapper. Do not commit SDK/JDK, local.properties, generated assets/build, APKs, signing keys, user/runtime data or test artifacts. Restore tracked tsconfig.tsbuildinfo noise after validation. next-env.d.ts is generated by the installed Next version.
-
-The current APK is debug-signed. Production signing, physical-device compatibility, sourced content expansion, delayed checks, audio and sync remain pending. Remote API text tasks are available; see docs/MODEL_ROUTING.md for routing, endpoint formats, fallback and fixture-only validation. Do not claim cloud account compatibility was live-tested. Keep README, architecture, verification and roadmap aligned with actual behavior.
+Do not commit SDK/JDK, generated assets/build/APK, local.properties, keys, recordings or .test-artifacts. Restore generated tsconfig.tsbuildinfo noise. Commit source, docs, tests and pinned content/license.

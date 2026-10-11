@@ -1,0 +1,31 @@
+import { readLocalState, validateState, localTransaction, type LocalState } from './local-store';
+import { emptyExtension } from './learning-extension';
+export interface MergePreview { incoming:LocalState; newAttempts:number; newPractices:number; progressConflicts:string[]; }
+export async function previewMerge(input:string):Promise<MergePreview>{
+ if(new TextEncoder().encode(input).length>20*1024*1024)throw Error('备份过大。');
+ const raw=JSON.parse(input);if(raw.format!=='lexis.offline-backup.v1')throw Error('请选择学习备份。');
+ const incoming=structuredClone(validateState(raw.state));const current=await readLocalState();
+ const attempts=new Set(current.attempts.map(x=>x.id)), practices=new Set(current.extension?.events.map(x=>x.id)??[]);
+ return {incoming,newAttempts:incoming.attempts.filter(x=>!attempts.has(x.id)).length,newPractices:(incoming.extension?.events??[]).filter(x=>!practices.has(x.id)).length,progressConflicts:Object.keys(incoming.progress).filter(id=>current.progress[id]&&JSON.stringify(current.progress[id])!==JSON.stringify(incoming.progress[id]))};
+}
+function union<T extends {id:string}>(current:T[],incoming:T[]):T[]{
+ const result=new Map(current.map(x=>[x.id,x]));
+ for(const item of incoming){const old=result.get(item.id);if(old&&JSON.stringify(old)!==JSON.stringify(item))throw Error('同一事件 ID 内容冲突，已取消合并。');if(!old)result.set(item.id,item);}
+ return [...result.values()];
+}
+export function mergeBackup(incoming:LocalState,conflictPolicy:'local'|'incoming'):Promise<void>{
+ validateState(incoming);
+ return localTransaction(true,current=>{
+  const local=current.extension??emptyExtension(), remote=incoming.extension??emptyExtension();
+  for(const card of remote.catalog){const old=local.catalog.find(x=>x.word===card.word);if(old&&JSON.stringify(old)!==JSON.stringify(card))throw Error('词条版本冲突：'+card.word+'。请先统一词库版本。');if(!old)local.catalog.push(structuredClone(card));}
+  local.events=union(local.events,remote.events);local.readings=union(local.readings??[],remote.readings??[]);local.tutor=union(local.tutor??[],remote.tutor??[]);
+  for(const [word,hook] of Object.entries(remote.hooks))if(!local.hooks[word])local.hooks[word]=hook;
+  current.extension=local;
+  current.attempts=union(current.attempts,incoming.attempts).sort((a,b)=>a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id));
+  current.mistakes=union(current.mistakes,incoming.mistakes);
+  const words=new Set(current.batches.flatMap(x=>x.words));
+  for(const batch of incoming.batches){const missing=batch.words.filter(x=>!words.has(x));if(missing.length){current.batches.push({...batch,id:crypto.randomUUID(),words:missing,target_size:missing.length});missing.forEach(x=>words.add(x));}}
+  for(const [id,progress] of Object.entries(incoming.progress))if(!current.progress[id]||conflictPolicy==='incoming')current.progress[id]=structuredClone(progress);
+  current.restoreEpoch=crypto.randomUUID();
+ });
+}

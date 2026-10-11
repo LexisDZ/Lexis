@@ -18,6 +18,14 @@ import { maskAnswer } from '@/lib/local-content';
 import { DataBackupPanel } from './DataBackupPanel';
 import { ModelSettingsPanel } from './ModelSettingsPanel';
 import { AiAssistantPanel } from './AiAssistantPanel';
+import { AppIcon, type IconName } from './AppIcon';
+import { MistakeNotebook } from './MistakeNotebook';
+import { ThemeControl } from './ThemeControl';
+import { LearningHub } from './LearningHub';
+import { ReadingCollection } from './ReadingCollection';
+import { getLearningHub } from '@/lib/learning-hub';
+import { OfflineWebControl } from './OfflineWebControl';
+import { ReminderControl } from './ReminderControl';
 import type {
   AgentPlan,
   EvidenceSummary,
@@ -31,17 +39,16 @@ import type {
   TaskType,
 } from '@/lib/types';
 
-type View = 'dashboard' | 'words' | 'reading' | 'mistakes' | 'agents' | 'data' | 'models';
+type View = 'dashboard' | 'words' | 'reading' | 'mistakes' | 'agents' | 'data' | 'models' | 'my' | 'library' | 'plan' | 'practice' | 'evidence';
 
-const tabs: Array<{ id: View; label: string }> = [
-  { id: 'dashboard', label: '今日档案' },
-  { id: 'words', label: '主动回忆' },
-  { id: 'reading', label: '交互阅读' },
-  { id: 'mistakes', label: '错题修复' },
-  { id: 'agents', label: '学习工具' },
-  { id: 'data', label: '数据备份' },
-  { id: 'models', label: 'AI 模型' },
+const tabs: Array<{ id: View; label: string; icon: IconName }> = [
+  { id: 'dashboard', label: '今日', icon: 'home' },
+  { id: 'words', label: '练习', icon: 'cards' },
+  { id: 'reading', label: '阅读', icon: 'book' },
+  { id: 'mistakes', label: '错题', icon: 'note' },
+  { id: 'my', label: '我的', icon: 'user' },
 ];
+const pageTitles: Partial<Record<View, string>> = { words: '专注练习', reading: '阅读时光', mistakes: '错题本', my: '我的学习', data: '数据备份', models: 'AI 模型', agents: '学习说明', library: '词书与记忆', plan: '学习计划', practice: '多技能练习', evidence: '学习证据' };
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric' }).format(new Date(value));
@@ -53,6 +60,7 @@ function taskLabel(task: TaskType) {
 
 export function LexisApp() {
   const [view, setView] = useState<View>('dashboard');
+  const [readingMode, setReadingMode] = useState<'built-in'|'personal'>('built-in');
   const [queue, setQueue] = useState<LearningQueue | null>(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [passages, setPassages] = useState<ReadingPassage[]>([]);
@@ -85,11 +93,35 @@ export function LexisApp() {
   const [savedReviews, setSavedReviews] = useState<Record<string, ReviewResult>>({});
   const [completedTasks, setCompletedTasks] = useState<Set<string>>(new Set());
 
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [queueLoading, setQueueLoading] = useState(true);
+  const [hintsUsed, setHintsUsed] = useState(0);
+  const [showHint, setShowHint] = useState(false);
+  const attemptStarted = useRef(Date.now());
+  function navigate(next: View) {
+    setView(next);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    let fullHeight = window.innerHeight;
+    const update = () => {
+      const editing = document.activeElement instanceof HTMLTextAreaElement || (document.activeElement instanceof HTMLInputElement && !['checkbox', 'file'].includes(document.activeElement.type));
+      const height = viewport?.height ?? window.innerHeight;
+      if (!editing && height >= fullHeight - 120) fullHeight = window.innerHeight;
+      setKeyboardOpen(editing && fullHeight - height > 120);
+    };
+    viewport?.addEventListener('resize', update);
+    window.addEventListener('resize', update);
+    document.addEventListener('focusin', update);
+    document.addEventListener('focusout', update);
+    return () => { viewport?.removeEventListener('resize', update); window.removeEventListener('resize', update); document.removeEventListener('focusin', update); document.removeEventListener('focusout', update); };
+  }, []);
   useEffect(() => {
     const request = ++queueRequestRef.current;
     startTransition(() => {
       Promise.all([
-        getLearningQueue(30),
+        getLearningHub().then(hub => getLearningQueue(Math.max(10, Math.min(90, hub.extension.profile.dailyMinutes)))),
         getReadingPassages(),
         getMistakes(),
         getWeeklyReview(),
@@ -106,7 +138,8 @@ export function LexisApp() {
           setEvidence(nextEvidence);
           setError(null);
         })
-        .catch((reason) => setError(reason instanceof Error ? reason.message : '读取本机学习数据失败，请重试。'));
+        .catch((reason) => { if (request === queueRequestRef.current) setError(reason instanceof Error ? reason.message : '读取本机学习数据失败，请重试。'); })
+        .finally(() => { if (request === queueRequestRef.current) setQueueLoading(false); });
     });
     return () => { queueRequestRef.current += 1; };
   }, []);
@@ -120,14 +153,16 @@ export function LexisApp() {
   const objectiveCount = evidence.reduce((sum, item) => sum + item.objective_attempts, 0);
 
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
     setRevealed(Boolean(savedReviews[taskKey]));
-    setRecallResponse('');
+    setRecallResponse(savedReviews[taskKey]?.progress.recall_response ?? '');
     setReconstructionResponse('');
-    setConfidence(3);
+    setConfidence(savedReviews[taskKey]?.progress.confidence ?? 3);
     setReviewResult(savedReviews[taskKey] ?? null);
     setCompletedReconstruction(completedTasks.has(taskKey) ? taskKey : null);
     setFrozenRecall(null);
     setFrozenConfidence(null);
+    setHintsUsed(0); setShowHint(false); attemptStarted.current = Date.now();
   }, [taskKey]);
 
   const sortedMistakes = useMemo(
@@ -138,6 +173,7 @@ export function LexisApp() {
   function refreshQueue(duration: number) {
     if (reviewRequestRef.current || reconstructionRequestRef.current) return;
     const request = ++queueRequestRef.current;
+    setQueueLoading(true);
     startTransition(() => {
       getLearningQueue(duration)
         .then((nextQueue) => {
@@ -146,7 +182,8 @@ export function LexisApp() {
           setSelectedIndex(0);
           setError(null);
         })
-        .catch((reason) => setError(reason instanceof Error ? reason.message : '读取本机队列失败。'));
+        .catch((reason) => setError(reason instanceof Error ? reason.message : '读取本机队列失败。'))
+        .finally(() => { if (request === queueRequestRef.current) setQueueLoading(false); });
     });
   }
 
@@ -164,6 +201,8 @@ export function LexisApp() {
         expected_epoch: item.expected_epoch,
         recall_response: answer || undefined,
         confidence: confidenceAtReveal,
+        hints_used: hintsUsed,
+        latency_ms: Math.min(86400000, Date.now() - attemptStarted.current),
       })
         .then((result) => {
           setSavedReviews((saved) => ({ ...saved, [owner]: result }));
@@ -218,7 +257,7 @@ export function LexisApp() {
     const request = ++readingRequestRef.current;
     startTransition(() => {
       explainReadingSelection(activePassage.id, selected, '请解释这段，并给出一个需要主动复述的迁移任务。')
-        .then((answer) => { if (request === readingRequestRef.current) setReadingAnswer(answer); })
+        .then((answer) => { if (request === readingRequestRef.current) { setReadingAnswer(answer); window.scrollTo({ top: 0, behavior: 'instant' }); } })
         .catch(() => setError('阅读解释失败。'));
     });
   }
@@ -243,54 +282,20 @@ export function LexisApp() {
     }
   }
 
-  function addDemoMistake() {
-    startTransition(() => {
-      createMistake({
-        source: 'vocabulary',
-        prompt: 'Use evidence in an IELTS sentence.',
-        user_answer: 'This chart gives many evidences.',
-        expected_answer: 'This chart provides a great deal of evidence.',
-        context: 'IELTS Task 1 chart description',
-      })
-        .then((mistake) => {
-          setMistakes((items) => [mistake, ...items]);
-          return getWeeklyReview();
-        })
-        .then(setWeeklyReview)
-        .catch(() => setError('创建错题失败。'));
-    });
-  }
 
   return (
-    <main className="app-shell">
-      <section className="hero">
-        <div className="hero-card">
-          <span className="kicker">Evidence-centred English Lab</span>
-          <h1>每天回忆，在新语境中练英语。</h1>
-          <p className="hero-copy">
-            词汇、阅读、复述和学习记录都在手机里。无需连接电脑，飞行模式下也能继续练习。
-          </p>
-        </div>
-        <aside className="agent-rail" aria-label="learning tool overview">
-          {['诊断目标', '主动回忆', '最小反馈', '语境迁移', '延迟复测'].map((label, index) => (
-            <div className="agent-pill" key={label}>
-              <span className="agent-index">{index + 1}</span>
-              <strong>{label}</strong>
-            </div>
-          ))}
-        </aside>
-      </section>
-
-      <nav className="tabs" aria-label="Primary">
-        {tabs.map((tab) => (
-          <button className={`tab ${view === tab.id ? 'active' : ''}`} key={tab.id} onClick={() => setView(tab.id)}>
-            {tab.label}
-          </button>
-        ))}
-      </nav>
-
+    <main className={`app-shell ${keyboardOpen ? 'keyboard-open' : ''}`}>
+      <ThemeControl hidden />
+      <header className={`app-header ${view === 'dashboard' ? '' : 'compact'}`}>
+        <div><div className="brand"><span className="brand-mark" aria-hidden="true">L</span>lexis<span style={{ color: '#8ba06b' }}>.</span></div><div className="header-caption">A little practice, every day</div></div>
+        <button className="icon-button" aria-label="打开 AI 设置" onClick={() => navigate('models')}><AppIcon name="settings" /></button>
+      </header>
+      {view !== 'dashboard' ? <div className="page-header">
+        {['data', 'models', 'agents', 'library', 'plan', 'practice', 'evidence'].includes(view) ? <button className="icon-button" aria-label="返回我的" onClick={() => navigate('my')}><AppIcon name="back" /></button> : null}
+        <h1>{pageTitles[view]}</h1>
+      </div> : null}
       {error ? <div className="error">{error}</div> : null}
-      {isPending ? <p>正在保存学习证据...</p> : null}
+      {isPending ? <p className="loading" role="status">正在更新…</p> : null}
 
       {view === 'dashboard' ? (
         <Dashboard
@@ -300,15 +305,20 @@ export function LexisApp() {
           mistakeCount={mistakes.length}
           queue={queue}
           weeklyReview={weeklyReview}
-          onStartWords={() => setView('words')}
-          onStartReading={() => setView('reading')}
+          onStartWords={() => navigate('words')}
+          loading={queueLoading}
+          onStartReading={() => navigate('reading')}
         />
       ) : null}
 
-      {view === 'words' ? (
+      {view === 'words' ? <div className="practice-links"><button className="text-button" onClick={() => navigate('library')}>词书与记忆 ↗</button><button className="text-button" onClick={() => navigate('practice')}>听写 / 写作 / 复测 ↗</button></div> : null}
+      {view === 'words' && queueLoading ? <p className="loading" role="status">正在准备练习…</p> : null}
+      {view === 'words' && !queueLoading ? (
         <WordLab
           queue={queue}
           currentItem={currentItem}
+          hintVisible={showHint}
+          onHint={() => { if (!revealed) { setShowHint(true); setHintsUsed(1); } }}
           selectedIndex={selectedIndex}
           reviewResult={reviewResult}
           recallResponse={recallResponse}
@@ -336,55 +346,51 @@ export function LexisApp() {
         />
       ) : null}
 
-      {view === 'reading' ? <ReadingLab passage={activePassage} answer={readingAnswer} onExplain={explainSelection} retelling={readingRetelling} onRetelling={setReadingRetelling} retellingSaved={readingRetellingSaved} retellingPending={readingRetellingPending} onSaveRetelling={saveReadingRetelling} /> : null}
-      {view === 'mistakes' ? <MistakeNotebook mistakes={sortedMistakes} weeklyReview={weeklyReview} onAddDemoMistake={addDemoMistake} /> : null}
+      {view === 'reading' && !readingAnswer ? <div className="segmented" role="group" aria-label="阅读材料"><button aria-pressed={readingMode==='built-in'} onClick={()=>setReadingMode('built-in')}>内置文章</button><button aria-pressed={readingMode==='personal'} onClick={()=>setReadingMode('personal')}>我的材料</button></div> : null}
+      {view === 'reading' && readingMode==='built-in' ? <ReadingLab onBack={() => { setReadingAnswer(null); window.scrollTo({ top: 0, behavior: 'instant' }); }} passage={activePassage} answer={readingAnswer} onExplain={explainSelection} retelling={readingRetelling} onRetelling={setReadingRetelling} retellingSaved={readingRetellingSaved} retellingPending={readingRetellingPending} onSaveRetelling={saveReadingRetelling} /> : null}
+      {view === 'mistakes' ? <MistakeNotebook mistakes={sortedMistakes} onSave={async (payload) => { const mistake = await createMistake(payload); setMistakes((items) => [mistake, ...items]); setWeeklyReview(await getWeeklyReview()); }} /> : null}
+      {view === 'reading' && readingMode==='personal' ? <ReadingCollection /> : null}
+      {view === 'my' ? <section className="stack">
+        <div className="profile-card"><div className="avatar"><AppIcon name="user" size={30} /></div><div><h2>每一点练习，都算数。</h2><p>{objectiveCount} 条练习记录 · {mistakes.length} 条错题</p></div></div>
+        <div className="menu-group">
+          {([{ id: 'library', icon: 'book', title: '词书与记忆', detail: '导入词书、核对来源、个人记忆钩子' }, { id: 'plan', icon: 'clock', title: '学习计划', detail: '目标、每日新词与研究导出同意' }, { id: 'practice', icon: 'cards', title: '多技能练习', detail: '听写、写作、跟读与延迟复测' }, { id: 'evidence', icon: 'note', title: '学习证据', detail: '1 / 7 / 30 日复测与四类练习' }, { id: 'models', icon: 'spark', title: 'AI 模型', detail: '主模型、轻量模型与任务分配' }, { id: 'data', icon: 'backup', title: '数据备份', detail: '保存记录，换手机也能继续' }, { id: 'agents', icon: 'book', title: '学习说明', detail: '了解回忆、反馈与间隔复习' }] as const).map((item) => <button className="menu-row" key={item.id} onClick={() => navigate(item.id)} aria-label={item.title}><AppIcon name={item.icon} /><span><strong>{item.title}</strong><small>{item.detail}</small></span><AppIcon name="chevron" /></button>)}
+        </div>
+        <ThemeControl /><ReminderControl /><OfflineWebControl /><div className="content-note"><AppIcon name="shield" size={17} /><span>学习记录保存在这台设备</span></div>
+        <p className="bottom-caption">LEXIS · 给英语一点日常空间<br />12 个初始词 · 可加载 1000 词候选包与自选材料</p>
+      </section> : null}
+      {(['library','plan','practice','evidence'] as string[]).includes(view) ? <LearningHub mode={view as 'library'|'plan'|'practice'|'evidence'} onChanged={() => { getEvidence().then(setEvidence).catch(()=>setError('统计暂时未刷新。')); if(view==='plan'||view==='library') refreshQueue(30); }} /> : null}
       {view === 'agents' ? <AgentTools plan={agentPlan} /> : null}
       {view === 'models' ? <ModelSettingsPanel /> : null}
       {view === 'data' ? <DataBackupPanel disabled={reviewPending || reconstructionPending || readingRetellingPending} onRestore={() => window.location.reload()} /> : null}
+      <nav className="bottom-nav" aria-label="主导航">{tabs.map((tab) => {
+        const active = tab.id === view || (tab.id === 'my' && ['models', 'data', 'agents', 'library', 'plan', 'practice', 'evidence'].includes(view));
+        return <button key={tab.id} className={`nav-item ${active ? 'active' : ''}`} aria-current={active ? 'page' : undefined} onClick={() => navigate(tab.id)}><AppIcon name={tab.icon} /><span>{tab.label}</span></button>;
+      })}</nav>
     </main>
   );
 }
 
 function Dashboard(props: {
-  dueCount: number;
-  newCount: number;
-  evidenceCount: number;
-  mistakeCount: number;
-  queue: LearningQueue | null;
-  weeklyReview: Awaited<ReturnType<typeof getWeeklyReview>> | null;
-  onStartWords: () => void;
-  onStartReading: () => void;
+  dueCount: number; newCount: number; evidenceCount: number; mistakeCount: number;
+  queue: LearningQueue | null; weeklyReview: Awaited<ReturnType<typeof getWeeklyReview>> | null;
+  onStartWords: () => void; onStartReading: () => void; loading: boolean;
 }) {
-  return (
-    <section className="grid">
-      <div className="panel large">
-        <span className="kicker">今日学习循环</span>
-        <h2>回忆 → 反馈 → 重建 → 变式 → 延迟复测</h2>
-        <p className="hero-copy">当前队列不再把即时自评当成掌握证明；每次回答会保留任务类型、回忆文本、信心和证据质量。</p>
-        <div className="metric-grid">
-          <div className="metric"><strong>{props.dueCount}</strong><span>到期任务</span></div>
-          <div className="metric"><strong>{props.newCount}</strong><span>新目标</span></div>
-          <div className="metric"><strong>{props.evidenceCount}</strong><span>练习记录</span></div>
-          <div className="metric"><strong>{props.mistakeCount}</strong><span>待修复错误</span></div>
-        </div>
-        <div className="rating-row">
-          <button className="primary-button" onClick={props.onStartWords}>开始主动回忆</button>
-          <button className="secondary-button" onClick={props.onStartReading}>进入迁移阅读</button>
-        </div>
-      </div>
-      <aside className="panel side stack">
-        <h3>当前目标</h3>
-        <p>{props.queue?.learning_objective ?? '加载学习目标中。'}</p>
-        <div className="hook-box">
-          <strong>本周修复焦点：</strong>{props.weeklyReview?.focus ?? '暂无'}
-          <p>{props.weeklyReview?.agent_summary ?? '完成一次任务后生成复盘。'}</p>
-        </div>
-      </aside>
-    </section>
-  );
+  const total = props.queue?.items.length ?? 0;
+  return <section>
+    <div className="greeting"><span className="eyebrow">{new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' }).format(new Date())}</span><h1>把英语，慢慢变成日常。</h1><p>从一次小小的回忆开始。</p></div>
+    <div className="daily-card"><div className="daily-card-top"><div><span className="eyebrow">YOUR DAILY PRACTICE</span><h2>{total ? '回忆一下，再用一次。' : '留一点时间给英语。'}</h2><p>{props.loading ? '正在准备今日练习' : total ? `本轮 ${total} 个目标 · 回忆 / 反馈 / 新句` : '当前没有到期任务，读一小段也很好'}</p></div><div className="orbit" aria-hidden="true"><span><AppIcon name="cards" size={34} /></span></div></div>
+      <button className="primary-button" aria-label="开始主动回忆" disabled={props.loading || !props.queue} onClick={props.onStartWords}><span>{props.loading ? '准备中…' : '开始练习'}</span><AppIcon name="arrow" /></button>
+    </div>
+    <div className="metric-grid"><div className="metric"><strong>{props.dueCount}</strong><span>本轮待复习</span></div><div className="metric"><strong>{props.newCount}</strong><span>本轮新目标</span></div><div className="metric"><strong>{props.evidenceCount}</strong><span>累计练习记录</span></div></div>
+    <div className="section-head"><h2>换个语境，读一读</h2><button className="text-button" onClick={props.onStartReading}>去阅读 ↗</button></div>
+    <button className="reading-preview" aria-label="进入迁移阅读" onClick={props.onStartReading}><span className="book-art"><AppIcon name="book" size={32} /></span><span><span className="eyebrow">TECHNOLOGY · 英文阅读</span><h3>A New Paradigm for<br />Language Learning</h3><small>3 个段落 · 选句精读 · 练习复述</small></span><AppIcon name="chevron" size={17} /></button>
+    <div className="content-note"><AppIcon name="shield" size={16} /><span>本地练习可离线使用 · 内容仍为演示词库</span></div>
+  </section>;
 }
 
 function WordLab(props: {
+  hintVisible: boolean;
+  onHint: () => void;
   queue: LearningQueue | null;
   currentItem: LearningQueueItem | null;
   selectedIndex: number;
@@ -406,72 +412,40 @@ function WordLab(props: {
   onRefresh: (duration: number) => void;
 }) {
   const card = props.currentItem?.card;
-  const taskType = props.currentItem?.task_type ?? "meaning_to_form";
-  const prompt = card ? maskAnswer(card) : "";
-  const taskPrompt = taskType === "meaning_to_form"
-    ? "根据中文意义和句内语境，主动回忆目标词形。"
-    : taskType === "form_to_meaning"
-      ? "看到目标词后，不看中文提示，用简短中文写出意思。"
-      : "根据挖空句和固定搭配，写出最合适的目标词形。";
-  const answerPlaceholder = taskType === "form_to_meaning"
-    ? "写出词义或你能回忆到的意思…"
-    : "写出目标词形；不确定也可以写部分答案…";
-  return (
-    <section className="word-lab">
-      <aside className="panel stack">
-        <h2>技能目标队列</h2>
-        <p>先尝试，再显示答案。每种技能分别复习，学习记录自动保存在本机。</p>
-        <div className="badge-row">
-          {[15, 30, 60].map((duration) => <button className="secondary-button" key={duration} onClick={() => props.onRefresh(duration)}>{duration} 分钟</button>)}
-        </div>
-        {props.queue ? <div className="hook-box"><strong>Session 目标</strong><p>{props.queue.learning_objective}</p><p>队列剩余新目标：{props.queue.generation_state.available_new_words}</p></div> : null}
-        <div className="queue-list">
-          {props.queue?.items.map((item, index) => (
-            <button className={`queue-item ${index === props.selectedIndex ? 'active' : ''}`} key={`${item.card.word}-${index}`} disabled={props.reviewPending || props.reconstructionPending} onClick={() => props.onSelect(index)}>
-              <strong>{`目标 ${index + 1}`}</strong><br />
-              <small>{item.status === 'review' ? '复习' : '新目标'} · CEFR {item.card.cefr} · {taskLabel(item.task_type)}</small>
-            </button>
-          ))}
-        </div>
-      </aside>
-      <article className="word-card">
-        {props.currentItem && card ? (
-          <>
-            <div className="word-title"><h2>{props.revealed || taskType === "form_to_meaning" ? card.word : "先回忆"}</h2><span>{props.revealed || taskType === "form_to_meaning" ? card.phonetic : "答案隐藏"}</span></div>
-            <div className="badge-row"><span className="badge">CEFR {card.cefr}</span><span className="badge">{taskLabel(taskType)}</span><span className="badge">{card.topics.join(" / ")}</span></div>
-            <div className="hook-box">
-              <strong>练习目标</strong>
-              <p>{taskPrompt}</p>
-              <p>{props.currentItem.learning_objective}</p>
-              {taskType === "form_to_meaning" ? <p><strong>目标词：</strong>{card.word}</p> : <p><strong>中文线索：</strong>{card.meaning_zh}</p>}
-              {taskType !== "form_to_meaning" ? <p><strong>句内线索：</strong>{prompt}</p> : null}
-            </div>
-            <label><strong>{taskType === "form_to_meaning" ? "回忆词义" : "回忆词形"}</strong><textarea value={props.recallResponse} disabled={props.revealed} onChange={(event) => props.onRecallResponse(event.target.value.slice(0, 500))} placeholder={answerPlaceholder} rows={4} /></label>
-            <div className="rating-row"><button className="primary-button" disabled={props.revealed} onClick={props.onReveal}>{props.revealed ? '答案已显示' : '显示答案并进入反馈'}</button><label className="badge">信心 <select value={props.confidence} disabled={props.revealed} onChange={(event) => props.onConfidence(Number(event.target.value))}><option value={1}>1 / 很不确定</option><option value={2}>2</option><option value={3}>3</option><option value={4}>4</option><option value={5}>5 / 很确定</option></select></label></div>
-            {props.revealed ? (
-              <>
-                <p><strong>目标形式：</strong>{card.word} · {card.phonetic}</p><p><strong>参考词义：</strong>{card.meaning_zh}</p>
-                <p><strong>例句：</strong>{card.example}</p>
-                <div><strong>固定搭配</strong><div className="badge-row">{card.collocations.map((item) => <span className="badge" key={item}>{item}</span>)}</div></div>
-                <details><summary>词条说明</summary><p>内置演示词库，释义和例句尚未独立审核。</p></details>
-                {!props.reviewResult ? <div className="rating-row">{(["again", "hard", "good", "easy"] as Rating[]).map((rating) => <button className="rating-button" disabled={props.reviewPending} key={rating} onClick={() => props.onReview(rating)}>{rating}</button>)}</div> : null}
-              </>
-            ) : <p>答案尚未显示；当前只有主动回忆尝试，不产生掌握结论。</p>}
-            {props.reviewResult ? <div className="hook-box"><strong>反馈：{props.reviewResult.correctness === "correct" ? "本次校验通过" : props.reviewResult.correctness === "incorrect" ? "请对照参考答案再练习" : "保留为未判定证据"}</strong><p>本次回答已保存。下次复习：{props.reviewResult.next_interval_days} 天后。</p><p>{props.reviewResult.reinforcement_task}</p><label><strong>完成重建后再继续</strong><textarea value={props.reconstructionResponse} onChange={(event) => props.onReconstructionResponse(event.target.value.slice(0, 500))} placeholder="用目标词和搭配写一个不同于原例句的新句子…" rows={3} /></label><button className="primary-button" disabled={props.reconstructionPending || (!props.completedReconstruction && !props.reconstructionResponse.trim())} onClick={props.onNext}>保存重建并进入下一项</button></div> : null}
-          </>
-        ) : <div className="stack"><h2>本次任务已完成</h2><p>学习记录已经保存，可以阅读或刷新队列查看其他目标。</p><button className="primary-button" onClick={() => props.onRefresh(30)}>查看下一批任务</button></div>}
-      </article>
-    </section>
-  );
+  const task = props.currentItem?.task_type ?? 'meaning_to_form';
+  const total = props.queue?.items.length ?? 0;
+  const completed = !props.currentItem;
+  return <section className="word-lab">
+    <div><div className="session-top"><span>{completed ? '本轮完成' : `第 ${props.selectedIndex + 1} / ${total} 项`}</span><span>{completed ? '做得不错' : taskLabel(task)}</span></div><div className="session-progress" role="progressbar" aria-label="本轮进度" aria-valuemin={0} aria-valuemax={total} aria-valuenow={Math.min(props.selectedIndex, total)}><span style={{ width: `${total ? Math.min(props.selectedIndex, total) / total * 100 : 0}%` }} /></div></div>
+    <article className="word-card">
+      {card ? <>
+        <div className="badge-row"><span className="badge">{props.currentItem?.status === 'review' ? '复习' : '新目标'}</span><span className="badge">{taskLabel(task)}</span></div>
+        <div className="word-title"><h2>{props.revealed || task === 'form_to_meaning' || task === 'collocation' ? card.word : '这个词，怎么说？'}</h2>{props.revealed || task === 'form_to_meaning' ? <span>{card.phonetic}</span> : null}</div>
+        {!props.revealed ? <><p className="task-question">{task === 'form_to_meaning' ? '回忆它的意思。' : task === 'collocation' ? '用它写一句自己的话。' : card.meaning_zh}</p>{task === 'meaning_to_form' ? <p className="sentence-clue">{maskAnswer(card)}</p> : null}<p className="task-instruction">先试着回答，不确定也没关系。</p></> : null}
+        <label>{props.revealed ? '你的回忆' : task === 'form_to_meaning' ? '写下词义' : task === 'collocation' ? '写一个新句子' : '写下你想到的词'}<textarea rows={2} maxLength={500} disabled={props.revealed} value={props.recallResponse} onChange={(event) => props.onRecallResponse(event.target.value)} placeholder={task === 'form_to_meaning' ? '用简短中文写出意思…' : task === 'collocation' ? 'Try a sentence of your own…' : 'Type your answer…'} /></label>
+        {!props.revealed ? <div><button className="text-button" onClick={props.onHint} disabled={props.hintVisible}>需要一点提示？</button>{props.hintVisible ? <div className="hook-box">首字母：{card.word[0]} · 共 {card.word.length} 个字母。提示后的正确回答会与无提示回忆分开记录。</div> : null}</div> : null}
+        {!props.revealed ? <><label className="confidence-row">有多确定？<select value={props.confidence} onChange={(event) => props.onConfidence(Number(event.target.value))}><option value={1}>完全不确定</option><option value={2}>有一点印象</option><option value={3}>不太确定</option><option value={4}>比较确定</option><option value={5}>非常确定</option></select></label><button className="primary-button full-width" aria-label="显示答案并进入反馈" onClick={props.onReveal}>看看参考答案</button></> : null}
+        {props.revealed ? <div className="answer-details"><div className="hook-box"><strong>{card.meaning_zh}</strong><p>{card.example}</p></div><div className="badge-row">{card.collocations.map((item) => <span className="badge" key={item}>{item}</span>)}</div>
+          <details className="fold"><summary>换一种方式记住它</summary><div className="stack"><p>词族：{card.family.join(' · ') || '暂无'}</p><p>构词线索：{card.roots.join(' · ') || '暂无'}（来源仍需核对）</p><p>{card.memory_hooks.join('；')}</p><p>想一个属于你的场景，用它描述一次经历；可在“词书与记忆”中保存联想。</p></div></details>
+          {!props.reviewResult ? <><p className="task-instruction">这次回忆，感觉如何？</p><div className="rating-grid">{([{ id: 'again', text: '没想起来' }, { id: 'hard', text: '有点吃力' }, { id: 'good', text: '还算顺利' }, { id: 'easy', text: '很轻松' }] as const).map((item) => <button className="rating-button" key={item.id} disabled={props.reviewPending} onClick={() => props.onReview(item.id)}>{item.text}</button>)}</div></> : null}
+        </div> : null}
+        {props.reviewResult ? <div className="feedback-block"><strong>{props.reviewResult.correctness === 'correct' ? '这次校验通过，再用一次。' : props.reviewResult.correctness === 'incorrect' ? '对照答案，再练一次。' : '回答已记录，试着用一用。'}</strong><p className="task-instruction">本次回答已保存。下次复习：{props.reviewResult.next_interval_days === 0 ? '今天' : `${props.reviewResult.next_interval_days} 天后`}。</p><div className="hook-box"><label>用 {card.word} 写一个新句子<textarea rows={3} maxLength={500} disabled={props.reconstructionPending || props.completedReconstruction} value={props.reconstructionResponse} onChange={(event) => props.onReconstructionResponse(event.target.value)} placeholder={props.completedReconstruction ? '这项重建已完成，可直接继续。' : '把它用到自己的生活里…'} /></label><button className="primary-button full-width" aria-label="保存重建并进入下一项" disabled={props.reconstructionPending || (!props.completedReconstruction && !props.reconstructionResponse.trim())} onClick={props.onNext}>{props.reconstructionPending ? '保存中…' : props.completedReconstruction ? '继续下一项' : '保存，继续'}</button></div></div> : null}
+      </> : <div className="empty-state"><AppIcon name="check" /><h2>本轮练习完成</h2><p>记录已保存。休息一下，<br />或继续探索新的目标。</p><button className="primary-button" onClick={() => props.onRefresh(30)}>查看下一批任务</button></div>}
+    </article>
+    <details className="fold"><summary>本轮练习与时长<span>{total} 项</span></summary><div><div className="duration-options">{[15, 30, 60].map((duration) => <button className="secondary-button" key={duration} disabled={props.reviewPending || props.reconstructionPending} onClick={() => props.onRefresh(duration)}>{duration} 分钟</button>)}</div><div className="queue-list">{props.queue?.items.map((item, index) => <button className={`queue-item ${index === props.selectedIndex ? 'active' : ''}`} key={index} disabled={props.reviewPending || props.reconstructionPending} onClick={() => props.onSelect(index)}><strong>目标 {index + 1}</strong><br /><small>{taskLabel(item.task_type)}</small></button>)}</div></div></details>
+    <p className="task-instruction">内置演示内容尚未独立审核；参考反馈不代表掌握程度。</p>
+  </section>;
 }
 
-function ReadingLab(props: { passage: ReadingPassage | null; answer: ReadingAnswer | null; onExplain: (text: string) => void; retelling: string; onRetelling: (value: string) => void; retellingSaved: boolean; retellingPending: boolean; onSaveRetelling: () => void }) {
-  if (!props.passage) return <section className="panel">暂无阅读材料。</section>;
-  return <section className="reader-layout"><article className="reader-card reader-text"><span className="kicker">Comprehensible input + transfer</span><h2>{props.passage.title}</h2><p>先连续阅读，再点击少量句子进行精读；解释之后必须完成复述或迁移。</p>{props.passage.paragraphs.map((paragraph) => <p key={paragraph}>{(paragraph.match(/[^.!?]+[.!?]?/g) ?? []).map((sentence) => <span key={sentence} onClick={() => props.onExplain(sentence.trim())}>{sentence} </span>)}</p>)}</article><aside className="panel stack"><h3>阅读陪练</h3>{props.answer ? <><p><strong>选中：</strong>{props.answer.selected_text}</p><p>{props.answer.explanation_zh}</p><div className="hook-box">Simpler English: {props.answer.simpler_english}</div><div className="badge-row">{props.answer.useful_patterns.map((pattern) => <span className="badge" key={pattern}>{pattern}</span>)}</div><p><strong>迁移任务：</strong>{props.answer.follow_up_task}</p><label><strong>用自己的英语复述</strong><textarea rows={4} maxLength={500} disabled={props.retellingSaved || props.retellingPending} value={props.retelling} onChange={(event) => props.onRetelling(event.target.value)} /></label><button className="primary-button" disabled={!props.retelling.trim() || props.retellingSaved || props.retellingPending} onClick={props.onSaveRetelling}>{props.retellingSaved ? '复述已保存' : props.retellingPending ? '保存中' : '保存复述'}</button></> : <p>点击少量句子开始精读。</p>}</aside>{props.answer ? <AiAssistantPanel key={props.answer.selected_text} selectedText={props.answer.selected_text} /> : null}</section>;
-}
-
-function MistakeNotebook(props: { mistakes: MistakeRecord[]; weeklyReview: Awaited<ReturnType<typeof getWeeklyReview>> | null; onAddDemoMistake: () => void }) {
-  return <section className="mistake-grid"><aside className="panel stack"><h2>错题修复</h2><p>错误归因是候选解释，不是绝对事实；修复必须包含重做和新语境迁移。</p><button className="primary-button" onClick={props.onAddDemoMistake}>添加演示错误</button><div className="hook-box"><strong>本周焦点：</strong>{props.weeklyReview?.focus ?? '暂无'}<p>{props.weeklyReview?.agent_summary}</p></div></aside><div className="stack">{props.mistakes.map((mistake) => <article className="mistake-card" key={mistake.id}><div className="badge-row"><span className="badge">{mistake.source}</span><span className="badge">{mistake.error_type}</span><span className="badge">复习：{formatDate(mistake.next_review)}</span></div><h3>{mistake.prompt}</h3><p><strong>你的答案：</strong>{mistake.user_answer}</p><p><strong>修正：</strong>{mistake.correction}</p><p><strong>候选根因：</strong>{mistake.root_cause}</p><ul>{mistake.micro_drills.map((drill) => <li key={drill}>{drill}</li>)}</ul></article>)}</div></section>;
+function ReadingLab(props: { passage: ReadingPassage | null; answer: ReadingAnswer | null; onExplain: (text: string) => void; onBack: () => void; retelling: string; onRetelling: (value: string) => void; retellingSaved: boolean; retellingPending: boolean; onSaveRetelling: () => void }) {
+  if (!props.passage) return <section className="panel empty-state"><AppIcon name="book" /><p>正在准备阅读材料…</p></section>;
+  if (props.answer) return <section className="reader-layout">
+    <button className="text-button reader-back" onClick={props.onBack}>← 返回文章</button>
+    <div className="panel stack"><span className="eyebrow">CLOSE READING · 选句精读</span><p className="selected-quote">{props.answer.selected_text}</p><p>{props.answer.explanation_zh}</p><div className="badge-row">{props.answer.useful_patterns.map((pattern) => <span className="badge" key={pattern}>{pattern}</span>)}</div></div>
+    <div className="panel stack"><h2>换成你自己的表达</h2><p>保留原意，试着用自己的英语复述。</p><label>你的复述<textarea rows={4} maxLength={500} disabled={props.retellingSaved || props.retellingPending} value={props.retelling} onChange={(event) => props.onRetelling(event.target.value)} placeholder="In my own words…" /></label><button className="primary-button" disabled={!props.retelling.trim() || props.retellingSaved || props.retellingPending} onClick={props.onSaveRetelling}>{props.retellingSaved ? '复述已保存' : props.retellingPending ? '保存中' : '保存复述'}</button></div>
+    <details className="fold"><summary>需要翻译或 AI 帮助？</summary><div><AiAssistantPanel key={props.answer.selected_text} selectedText={props.answer.selected_text} /></div></details>
+  </section>;
+  return <section className="reader-layout"><article className="reader-card reader-text"><span className="eyebrow">TECHNOLOGY · 阅读练习</span><h2>{props.passage.title}</h2><div className="reader-meta"><span>{props.passage.paragraphs.length} 个段落</span><span>点击句子，进入精读</span></div>{props.passage.paragraphs.map((paragraph) => <p key={paragraph}>{(paragraph.match(/[^.!?]+[.!?]?/g) ?? []).map((sentence) => <button className="reader-sentence" key={sentence} onClick={() => props.onExplain(sentence.trim())}>{sentence} </button>)}</p>)}</article><p className="content-note">先完整读一遍，再挑一句练习复述。</p></section>;
 }
 
 function AgentTools({ plan }: { plan: AgentPlan | null }) {

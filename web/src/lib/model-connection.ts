@@ -34,8 +34,8 @@ const transport: ModelTransport = async (profile, request, signal) => {
   if (text.length > 2 * 1024 * 1024) throw Error('模型响应过大。');
   return JSON.parse(text);
 };
-export async function runAgent(agent: AgentId, input: string) {
+export async function runAgent(agent: AgentId, input: string, check?: (text:string)=>boolean) {
   const config = Capacitor.isNativePlatform() ? await loadModelConfig() : structuredClone(sessionConfig);
-  return routeTask(config, agent, input, transport);
+  return routeTask(config, agent, input, transport, 40000, check);
 }
 export const isNativeModelStorage = () => Capacitor.isNativePlatform();

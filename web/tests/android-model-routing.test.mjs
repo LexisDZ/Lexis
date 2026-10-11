@@ -63,12 +63,12 @@ async function until(expression) {
   throw new Error('Timed out: ' + expression + '\n' + await evaluate('document.body.innerText'));
 }
 async function click(label) {
-  await evaluate('(() => { const button=[...document.querySelectorAll("button")].find(x=>x.textContent.trim()===' + JSON.stringify(label) + '); if(!button||button.disabled)throw Error("Unavailable button: " + ' + JSON.stringify(label) + '); button.click(); })()');
+  await evaluate('(() => { const button=[...document.querySelectorAll("button")].find(x=>(x.getAttribute("aria-label") || x.textContent.trim())===' + JSON.stringify(label) + '); if(!button||button.disabled)throw Error("Unavailable button: " + ' + JSON.stringify(label) + '); button.click(); })()');
 }
 async function fill(selector, value) {
   await evaluate('(() => {const input=document.querySelector(' + JSON.stringify(selector) + '); if(!input)throw Error("Missing input"); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value").set.call(input,' + JSON.stringify(value) + '); input.dispatchEvent(new Event("input",{bubbles:true}));})()');
 }
-const state = () => evaluate('(async()=>new Promise((resolve,reject)=>{const open=indexedDB.open("lexis-offline-v1",1);open.onerror=()=>reject(open.error);open.onsuccess=()=>{const db=open.result,tx=db.transaction("learning","readonly"),get=tx.objectStore("learning").get("state");get.onsuccess=()=>resolve(get.result);tx.oncomplete=()=>db.close();};}))()');
+const state = () => evaluate('(async()=>new Promise((resolve,reject)=>{const open=indexedDB.open("lexis-offline-v1",2);open.onerror=()=>reject(open.error);open.onsuccess=()=>{const db=open.result,tx=db.transaction("learning","readonly"),get=tx.objectStore("learning").get("state");get.onsuccess=()=>resolve(get.result);tx.oncomplete=()=>db.close();};}))()');
 
 import http from 'node:http';
 const calls = [];
@@ -115,7 +115,7 @@ try {
   const routed = { schema: 1, enabled: true, mainModelId: 'main', models: profiles, routes: Object.fromEntries(agentIds.map((id) => [id, id === 'translation' ? 'light' : 'main'])) };
   await native('save', { config: routed });
   assert.equal((await native('load')).config.models[0].hasKey, false, 'Changing endpoint must never carry the old key to another service');
-  await click('AI 模型'); await until("!!document.querySelector('textarea[aria-label]')");
+  await click('我的'); await click('AI 模型'); await until("!!document.querySelector('textarea[aria-label]')");
   await until("!!document.querySelector('fieldset input') && !document.querySelector('fieldset input').disabled");
   await click('保存模型配置');
   await until('document.body.innerText.includes("模型配置已保存")');

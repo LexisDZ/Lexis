@@ -10,6 +10,8 @@ public class MainActivity extends BridgeActivity {
         SplashScreen.installSplashScreen(this);
         registerPlugin(LearningFilesPlugin.class);
         registerPlugin(ModelGatewayPlugin.class);
+        registerPlugin(LearningAudioPlugin.class);
+        registerPlugin(LearningReminderPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

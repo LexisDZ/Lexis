@@ -1,4 +1,5 @@
 import seed from './ielts_seed.json';
+import type { CatalogEntry } from './learning-extension';
 import type { ReadingPassage, TaskType, WordCard } from './types';
 
 export type VocabularyTask = Exclude<TaskType, 'reading_retelling'>;
@@ -7,6 +8,11 @@ export const WORDS: WordCard[] = seed.map((word) => ({
   ...word, provenance: 'legacy_seed_unverified', quality_status: 'unverified',
 }));
 export const WORD_MAP = new Map(WORDS.map((word) => [word.word, word]));
+export function activateCatalog(catalog: CatalogEntry[] = []): void {
+  WORDS.splice(seed.length);
+  WORDS.push(...catalog.filter(card => card.reviewed && !seed.some(item => item.word === card.word)).map(card => ({ ...card, provenance: card.source_url, quality_status: 'reviewed' as const })));
+  WORD_MAP.clear(); for (const card of WORDS) WORD_MAP.set(card.word, card);
+}
 export const PASSAGES: ReadingPassage[] = [{
   id: 'ai-language-learning', title: 'A New Paradigm for Language Learning',
   level: 'B2–C1', topic: 'technology',
@@ -74,5 +80,6 @@ export function scoreResponse(card: WordCard, task: VocabularyTask, response: st
     return card.meaning_zh.split(/[；、;]/).some((meaning) => meaning.trim() === answer) ? 'correct' : 'unknown';
   }
   const tokens: string[] = answer.match(/[a-z]+/g) ?? [];
-  return forms.some((form) => tokens.includes(form)) ? 'correct' : 'partial';
+  // Target presence is not a grammar or collocation judgement.
+  return forms.some((form) => tokens.includes(form)) ? 'unknown' : 'partial';
 }

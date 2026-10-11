@@ -37,13 +37,22 @@ try {
   const page = await context.newPage();
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(origin, { waitUntil: 'networkidle' });
+  mkdirSync(resolve(web, '../.test-artifacts'), {recursive:true});
+  await page.getByRole('button', {name:'开始主动回忆'}).waitFor();
+  await page.screenshot({path:resolve(web, '../.test-artifacts/mobile-home.png')});
+  const startBox = await page.getByRole('button', {name:'开始主动回忆'}).boundingBox();
+  assert.ok(startBox.y + startBox.height < 600, 'Primary task must be on the first screen');
+  assert.equal(await page.locator('.bottom-nav button').count(), 5);
   await page.getByRole('button', { name: '开始主动回忆', exact: true }).click();
-  await page.locator('.queue-item').first().waitFor();
+  await page.locator('.word-card textarea').first().waitFor();
   const initialCount = await page.locator('.queue-item').count();
   assert.ok(initialCount > 0);
+  await page.screenshot({path:resolve(web, '../.test-artifacts/mobile-practice.png')});
+  const inputBox=await page.locator('.word-card textarea').first().boundingBox();
+  assert.ok(inputBox.y + inputBox.height < 600, 'Current question and answer must precede queue');
   const rawState = () => page.evaluate(async () => {
     return new Promise((resolve, reject) => {
-      const request = indexedDB.open('lexis-offline-v1', 1);
+      const request = indexedDB.open('lexis-offline-v1', 2);
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
         const db = request.result, tx = db.transaction('learning', 'readonly');
@@ -59,7 +68,7 @@ try {
   await page.locator('.word-card textarea').first().fill(firstWord);
   await page.getByRole('button', { name: '显示答案并进入反馈' }).click();
   assert.ok(await page.locator('.word-card textarea').first().isDisabled());
-  await page.getByRole('button', { name: 'good', exact: true }).click();
+  await page.getByRole('button', { name: '还算顺利', exact: true }).click();
   await page.locator('.word-card').getByText('本次回答已保存。', { exact: false }).waitFor();
   state = await rawState();
   assert.equal(state.attempts.length, 1);
@@ -71,14 +80,16 @@ try {
   assert.equal(state.attempts.length, 2);
   assert.equal(state.attempts[1].phase, 'reconstruction');
   // Return to a saved card: its feedback remains and another rating is hidden.
+  await page.locator('summary').filter({hasText: '本轮练习与时长'}).click();
   await page.locator('.queue-item').first().click();
   await page.locator('.word-card').getByText('本次回答已保存。', { exact: false }).waitFor();
-  assert.equal(await page.getByRole('button', { name: 'good', exact: true }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: '还算顺利', exact: true }).count(), 0);
   await page.getByRole('button', { name: '保存重建并进入下一项' }).click();
   await page.waitForFunction(() => document.querySelector('.queue-item.active')?.textContent?.includes('目标 2'));
   assert.equal((await rawState()).attempts.length, 2, 'Returning to a completed card must not save reconstruction twice');
-  await page.getByRole('button', { name: '交互阅读', exact: true }).click();
-  await page.locator('.reader-text span').last().click();
+  await page.getByRole('button', { name: '阅读', exact: true }).click();
+  await page.screenshot({path:resolve(web, '../.test-artifacts/mobile-reading.png')});
+  await page.locator('.reader-text .reader-sentence').last().click();
   await page.locator('.reader-layout textarea').fill('Learners need to use language and practise later.');
   await page.getByRole('button', { name: '保存复述', exact: true }).click();
   await page.getByRole('button', { name: '复述已保存', exact: true }).waitFor();
@@ -86,9 +97,14 @@ try {
   assert.equal(state.attempts.length, 3);
   assert.equal(state.attempts[2].correctness, 'unknown');
   assert.ok(state.attempts[2].source_quote.endsWith('.'));
-  await page.getByRole('button', { name: '错题修复', exact: true }).click();
-  await page.getByRole('button', { name: '添加演示错误', exact: true }).click();
+  await page.getByRole('button', { name: '错题', exact: true }).click();
+  await page.getByRole('button', { name: '记录第一条错题' }).click();
+  await page.getByLabel('错题题目', {exact:true}).fill('Describe the chart.');
+  await page.getByLabel('错题原回答', {exact:true}).fill('There are many evidences.');
+  await page.getByLabel('错题参考表达', {exact:true}).fill('There is a great deal of evidence.');
+  await page.getByRole('button', {name:'保存错题',exact:true}).click();
   await page.locator('.mistake-card').first().waitFor();
+  await page.getByRole('button', { name: '我的', exact: true }).click();
   await page.getByRole('button', { name: '数据备份', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: '导出学习备份', exact: true }).click();
@@ -105,12 +121,13 @@ try {
   // allowed for loading files; application fetch/XHR/WebSocket stay forbidden.
   await context.setOffline(false);
   await page.reload({ waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: '错题修复', exact: true }).click();
+  await page.getByRole('button', { name: '错题', exact: true }).click();
   await page.locator('.mistake-card').first().waitFor();
   state = await rawState();
   assert.equal(state.attempts.length, 3);
   assert.equal(state.mistakes.length, 1);
   // Restore through the actual file picker UI and keep the evidence.
+  await page.getByRole('button', { name: '我的', exact: true }).click();
   await page.getByRole('button', { name: '数据备份', exact: true }).click();
   await page.locator('input[type=file]').setInputFiles(backup);
   await page.getByRole('button', { name: '确认替换并恢复', exact: true }).click();

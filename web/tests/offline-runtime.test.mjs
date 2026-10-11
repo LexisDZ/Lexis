@@ -15,11 +15,15 @@ let idb;
 let runtime;
 let store;
 let content;
+let hub;
+let merge;
+let tutor;
+let scheduler;
 
 function loadModules() {
   const cache = new Map();
   const context = vm.createContext({
-    indexedDB: idb, crypto: webcrypto, structuredClone, TextEncoder, Date, setTimeout, clearTimeout,
+    indexedDB: idb, crypto: webcrypto, structuredClone, TextEncoder, Date, URL, setTimeout, clearTimeout,
     fetch() { throw new Error('Network is forbidden'); },
   });
   function load(path) {
@@ -36,12 +40,16 @@ function loadModules() {
   runtime = load(join(lib, 'api.ts'));
   store = load(join(lib, 'local-store.ts'));
   content = load(join(lib, 'local-content.ts'));
+  hub = load(join(lib, 'learning-hub.ts'));
+  merge = load(join(lib, 'backup-merge.ts'));
+  tutor = load(join(lib, 'tutor-feedback.ts'));
+  scheduler = load(join(lib, 'local-scheduler.ts'));
 }
 beforeEach(() => { idb = new IDBFactory(); loadModules(); });
 
 async function writeRaw(state) {
   await new Promise((resolve, reject) => {
-    const request = idb.open(store.LOCAL_DB, 1);
+    const request = idb.open(store.LOCAL_DB, 2);
     request.onupgradeneeded = () => request.result.createObjectStore(store.LOCAL_STORE);
     request.onsuccess = () => {
       const db = request.result, tx = db.transaction(store.LOCAL_STORE, 'readwrite');
@@ -52,7 +60,7 @@ async function writeRaw(state) {
 }
 async function rawState() {
   return new Promise((resolve, reject) => {
-    const request = idb.open(store.LOCAL_DB, 1);
+    const request = idb.open(store.LOCAL_DB, 2);
     request.onsuccess = () => {
       const db = request.result, tx = db.transaction(store.LOCAL_STORE, 'readonly');
       const get = tx.objectStore(store.LOCAL_STORE).get(store.LOCAL_KEY);
@@ -176,4 +184,85 @@ test('answer masking hides inflections and derived words do not pass form retrie
 
 test('Web seed remains byte-identical to the authoritative seed', () => {
   assert.equal(readFileSync(join(lib, 'ielts_seed.json'), 'utf8'), readFileSync(resolve(lib, '../../../data/wordlists/ielts_seed.json'), 'utf8'));
+});
+
+test('content packs are quarantined until reviewed and survive backup', async()=>{
+ await runtime.getLearningQueue(30);
+ const count=await hub.importCatalog(JSON.stringify({format:'lexis.content-pack.v1',source_url:'https://example.org/dictionary',license:'CC0',version:'1',words:[{word:'journey',meaning_zh:'旅程',example:'The journey begins here.'}]}));
+ assert.equal(count,1);assert.equal((await hub.getLearningHub()).words.some(x=>x.word==='journey'),false);
+ await hub.approveWord('journey');assert.equal((await hub.getLearningHub()).words.some(x=>x.word==='journey'),true);
+ const backup=await runtime.exportLearningBackup();await runtime.restoreLearningBackup(backup);
+ assert.equal((await hub.getLearningHub()).extension.catalog[0].reviewed,true);
+});
+test('profile daily new budget and assisted recall remain separate',async()=>{
+ await runtime.getLearningQueue(30);
+ const profile=(await hub.getLearningHub()).extension.profile;profile.newLimit=0;await hub.saveProfile(profile);
+ assert.equal((await runtime.getLearningQueue(30)).items.length,0);
+ profile.newLimit=3;await hub.saveProfile(profile);
+ const queue=await runtime.getLearningQueue(30);assert.equal(queue.items.length,3);
+ const item=queue.items[0];const result=await runtime.reviewWord(item.card.word,'easy',{recall_response:item.card.word,hints_used:1});
+ assert.ok(result.next_interval_days<=1);
+ assert.equal((await runtime.getEvidence())[0].correct_attempts,0);
+});
+test('delayed checks are due-gated, scored on the serverless runtime and duplicate-safe',async()=>{
+ const item=(await runtime.getLearningQueue(30)).items[0];
+ await runtime.reviewWord(item.card.word,'good',{recall_response:item.card.word});
+ const source=(await store.readLocalState()).attempts[0];
+ const request={activity:'delayed',strand:'focus',target:item.card.word,prompt:item.card.meaning_zh,response:'wrong',correctness:'correct',hints:0,duration_ms:100,delay_days:1,source_attempt:source.id};
+ await assert.rejects(hub.savePractice(request),/尚未到期/);
+ const raw=await store.readLocalState();raw.attempts[0].created_at=new Date(Date.now()-2*86400000).toISOString();await writeRaw(raw);
+ const saved=await hub.savePractice(request);assert.equal(saved.correctness,'incorrect');
+ await assert.rejects(hub.savePractice(request),/已保存/);
+ assert.equal((await hub.delayedTasks()).length,2);
+});
+test('research export requires consent and excludes raw responses and targets',async()=>{
+ await runtime.getLearningQueue(30);
+ await hub.savePractice({activity:'writing',strand:'output',target:'analyze',prompt:'private prompt',response:'private answer',correctness:'unknown',hints:0,duration_ms:20});
+ await assert.rejects(hub.exportResearch(),/同意/);
+ const profile=(await hub.getLearningHub()).extension.profile;profile.researchConsent=true;await hub.saveProfile(profile);
+ const exported=await hub.exportResearch();assert.ok(!exported.includes('private')&&!exported.includes('analyze'));
+});
+
+test('explicit backup restore recovers a corrupt projection and rebuilds journal',async()=>{
+ const item=(await runtime.getLearningQueue(30)).items[0];await runtime.reviewWord(item.card.word,'good',{recall_response:item.card.word});
+ const backup=await runtime.exportLearningBackup();await writeRaw({schema:999});
+ await runtime.restoreLearningBackup(backup);assert.equal((await store.readLocalState()).attempts.length,1);
+ const journal=await new Promise((resolve,reject)=>{const open=idb.open(store.LOCAL_DB,2);open.onsuccess=()=>{const db=open.result,tx=db.transaction('events'),get=tx.objectStore('events').getAll();get.onsuccess=()=>resolve(get.result);tx.oncomplete=()=>db.close();};open.onerror=()=>reject(open.error);});
+ assert.equal(journal.length,1);
+});
+test('manual sync preserves both device events and rejects conflicting same-ID edits',async()=>{
+ await runtime.getLearningQueue(30);
+ const before=await runtime.exportLearningBackup();
+ await hub.savePractice({activity:'writing',strand:'output',target:'analyze',prompt:'one',response:'device A',correctness:'correct',hints:0,duration_ms:10});
+ const remote=JSON.parse(await runtime.exportLearningBackup()).state;
+ await runtime.restoreLearningBackup(before);
+ await hub.savePractice({activity:'writing',strand:'output',target:'analyze',prompt:'two',response:'device B',correctness:'correct',hints:0,duration_ms:10});
+ await merge.mergeBackup(remote,'local');await merge.mergeBackup(remote,'local');
+ assert.equal((await hub.getLearningHub()).extension.events.length,2);
+ assert.ok((await hub.getLearningHub()).extension.events.every(x=>x.correctness==='unknown'));
+ remote.extension.events[0].response='tampered';await assert.rejects(merge.mergeBackup(remote,'local'),/冲突/);
+ assert.equal((await hub.getLearningHub()).extension.events.length,2);
+});
+test('structured tutor feedback requires an exact input quote',()=>{
+ const good=JSON.stringify({feedback:'Try a plural.',evidence_quote:'two cat',uncertainty:'Context is limited.',next_task:'Rewrite the sentence.'});
+ assert.equal(tutor.parseTutorFeedback(good,'I have two cat.').evidence_quote,'two cat');
+ assert.throws(()=>tutor.parseTutorFeedback(good,'Unrelated input.'));
+});
+test('reading provenance and tutor flags survive learning backups',async()=>{
+ await hub.saveReading({title:'My text',text:'A short example.',source_url:'https://example.org/text',license:'Author permission',version:'1'});
+ const saved=await hub.saveTutor({agent:'reading_tutor',input:'input',output:'feedback',model_id:'main',prompt_version:'v1'});await hub.flagTutor(saved.id);
+ const backup=await runtime.exportLearningBackup();await runtime.restoreLearningBackup(backup);
+ const state=(await hub.getLearningHub()).extension;assert.equal(state.readings.length,1);assert.equal(state.tutor[0].flagged,true);
+});
+
+test('scheduler versioned golden vectors cover rating and objective overrides',()=>{
+ const cases=JSON.parse(readFileSync(new URL('./fixtures/scheduler-evidence-v1.json',import.meta.url),'utf8'));
+ for(const expected of cases){const actual=scheduler.schedule(undefined,expected.rating,expected.correctness,new Date('2026-10-11T12:00:00Z'));for(const key of ['stability','difficulty','days','lapses'])assert.equal(actual[key],expected[key]);}
+});
+test('version 1 database upgrades existing attempts to the journal without losing state',async()=>{
+ idb=new IDBFactory();loadModules();
+ const sample={schema:1,batches:[],progress:{},attempts:[],mistakes:[]};
+ await new Promise((resolve,reject)=>{const open=idb.open(store.LOCAL_DB,1);open.onupgradeneeded=()=>open.result.createObjectStore('learning');open.onsuccess=()=>{const db=open.result,tx=db.transaction('learning','readwrite');tx.objectStore('learning').put(sample,'state');tx.oncomplete=()=>{db.close();resolve();};};open.onerror=()=>reject(open.error);});
+ const item=(await runtime.getLearningQueue(30)).items[0];await runtime.reviewWord(item.card.word,'good',{recall_response:item.card.word});
+ assert.equal((await store.readLocalState()).attempts.length,1);
 });

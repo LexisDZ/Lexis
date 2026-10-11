@@ -1,51 +1,29 @@
-# Lexis — 离线英语学习 App
+# Lexis — 手机英语学习
 
-更新日期：2026-10-09；Android 版本：0.3.0-model-routing（versionCode 3）。
+当前版本：0.4.0-mobile（versionCode 4）。本地学习不需要电脑；联网 AI 为可选功能，不包含内置大模型。
 
-手机安装 APK 后可以独立完成词汇回忆、反馈与新句重建、阅读复述、错题记录和学习数据备份。关闭网络、电脑和 FastAPI 服务后仍可学习，记录保存在手机本机。打包源码时才需要电脑。
+## 使用入口
 
-当前内置 **12 个演示词和 1 篇阅读文章**。词库来源仍为 `legacy_seed_unverified`，不是完整雅思课程。手机版本提供可选联网 AI：按 Agent 路由到不同模型，专用/轻量模型失败时自动转主模型。支持五种 API 格式；默认关闭，不影响本地学习。录音、通知和自动同步尚未实现。
+底部导航为今日、练习、阅读、错题、我的。支持浅色、深色和跟随系统，设置在“我的 → 外观”。
 
-## 安装与交付
+- 练习：词形/词义回忆、提示计数、信心、反馈、新句重建和间隔复习。
+- 词书与记忆：12 个初始演示词，可离线加载 ECDICT 常见词 1000 候选包；也可导入带来源、许可和版本的 JSON 词书。候选词须逐条确认后进入学习。
+- 多技能练习：听写、写作/改写、跟读录音、阅读输入、起点检查、练习反思和到期 1/7/30 日复测。
+- 阅读：内置文章和有来源的自选材料；选句精读、遮原文复述、主旨/证据/新语境表达。
+- 错题：真实记录、参考折叠、遮答案重做与事件保存。
+- 学习证据：四类专项练习、延迟召回、原回答、提示、时间、录音及 AI 候选反馈。
+- 数据备份：完整导出/恢复、损坏投影显式恢复、手动跨设备合并及冲突选择、明确确认删除。
+- Android：系统英语朗读、麦克风录音与保存、一次性学习提醒；需要相应权限/语音包。
+- 浏览器：可在“我的”准备离线静态资源，之后断网刷新仍能打开。
+- AI：五 API 格式、每 Agent 独立模型、专用模型失败转主模型；阅读/回答反馈有结构化引用检查，所有输出仍是候选。
 
-安装包位于 `dist/Lexis-0.3.0-model-routing-debug.apk`，4,152,278 字节，SHA256：
+## 安装
 
-```text
-a7ce95f8079fa46c830c3757e3147292145f69274df7934f1260710141c8db06
-```
+APK：`dist/Lexis-0.4.0-mobile-debug.apk`，Android 7+，建议更新 WebView。使用本机 debug 签名，尚不是正式商店发布包。校验值见同目录 .sha256 与 [VERIFICATION](docs/VERIFICATION.md)。
 
-最低 Android 7.0，建议更新 Android System WebView。本次交付使用 Android Debug 签名，适合直接安装验证；正式发布还需固定发布签名。安装、覆盖升级和备份步骤见 [安装说明](docs/INSTALL_ANDROID.md)。
+覆盖安装前建议导出备份。旧 0.2/0.3 学习备份仍可导入；新增录音会增加备份大小，当前上限 20 MiB。模型密钥不在学习备份中。
 
-## 学习与数据流
-
-```text
-React 页面 → api.ts 本地适配 → local-runtime.ts
-                              ├─ 内置词库 / 阅读 / 确定性评分
-                              ├─ 按技能目标调度（evidence-v1）
-                              └─ IndexedDB：Attempt + progress 同事务保存
-Android LearningFiles → 系统文件选择器 → JSON 备份 / 明确确认后恢复
-手动 AI 任务 → 按 Agent 模型路由 → 专用模型失败 → 主模型
-Android ModelGateway → 加密配置 / 手机直接请求云端（可选）
-```
-
-答案揭示时冻结回忆文本和信心；评分后需写新句再继续。词形召回、意义召回和搭配目标分别保存进度。新句重建标记为 `reconstruction`，不计入检索正确次数；阅读复述保存所选原文并保持正确性 `unknown`。
-
-调度是版本化启发式，尚未经真实学习实验校准。轻量词形匹配与目标词出现检查不能证明句法、搭配质量或掌握。
-
-## 目录
-
-- `web/`：Next.js 16.4.0 + React 19.2.6，静态导出和本机学习运行时。
-- `android/offline/`：当前轻量原生工程，Capacitor Android/Core 8.5.3，原生备份插件。
-- `backend/`：保留的独立 FastAPI 内容/研究服务，手机 App 不调用它。
-- `data/wordlists/ielts_seed.json`：旧演示词库；Web 内置副本由测试核对一致。
-- `data/runtime/`：电脑后端 JSON 数据，与手机 IndexedDB 独立，不自动迁移或同步。
-- `dist/`：本地 APK 和校验文件，不提交 Git。
-
-浏览器版本也用 IndexedDB，但首次访问或刷新需要加载静态站点；未实现 Service Worker 离线缓存。手机 APK 自带所有静态资源。
-
-## 开发与验证
-
-使用 npm 和锁文件安装。Node.js 需满足当前 Next.js 要求；本机 Node 为 26.7.0。
+## 开发
 
 ```powershell
 npm.cmd ci --prefix web
@@ -53,21 +31,19 @@ npm.cmd run dev --prefix web
 npm.cmd run lint --prefix web
 npm.cmd run build --prefix web
 npm.cmd run test:browser --prefix web
-```
-
-`lint` 包含 TypeScript 和 12 项离线运行时测试与 8 项模型路由测试；浏览器测试默认使用本机 Edge，可设置 `LEXIS_BROWSER_EXE`。打包需 JDK 21、Android SDK platform 36 和 Build Tools，按 [Android 工程说明](android/README.md) 配置后运行：
-
-```powershell
+npm.cmd run test:mobile --prefix web
 npm.cmd run build:android --prefix web
 ```
 
-可选后端开发：`uv run --project backend uvicorn --app-dir backend app.main:app --reload`。手机功能不要求启动该服务。
+Android 构建需 JDK21、SDK36；详细环境见 [android/README](android/README.md)。独立 FastAPI 服务仍保留用于历史开发/研究，不参与手机学习状态，也不自动同步。
 
-## 交接文档
+## 交接
 
-- [MODEL_ROUTING](docs/MODEL_ROUTING.md)：五 API 格式、模型设置、自动回退和密钥保存。
-- [ARCHITECTURE](docs/ARCHITECTURE.md)：当前模块、数据格式和运行时边界。
-- [VERIFICATION](docs/VERIFICATION.md)：测试结果、APK 签名和验证边界。
-- [METHODOLOGY](docs/METHODOLOGY.md)：学习方法与证据解释。
-- [ROADMAP](docs/ROADMAP.md)：已实现功能与后续优先级。
-- [FRONTIER_REDESIGN_PROPOSAL](docs/FRONTIER_REDESIGN_PROPOSAL.md)：研究依据及完整目标提案；尚未全部实现。
+- [ARCHITECTURE](docs/ARCHITECTURE.md)：当前模块与数据边界。
+- [FEATURE_ACCEPTANCE](docs/FEATURE_ACCEPTANCE.md)：提案逐项实施状态与未完成要求。
+- [METHODOLOGY](docs/METHODOLOGY.md)：二语习得依据、实现映射及限制。
+- [MODEL_ROUTING](docs/MODEL_ROUTING.md)：模型配置与回退。
+- [INSTALL_ANDROID](docs/INSTALL_ANDROID.md)：安装、权限和迁移。
+- [FRONTIER_REDESIGN_PROPOSAL](docs/FRONTIER_REDESIGN_PROPOSAL.md)：完整研究目标，不能将提案等同于全部完成。
+
+内容来源可追溯不等于每条释义已权威审核。录音和量表不等于自动口语质量测量；当前仍无真实学习效果实验、云端账号同步和经个人数据校准的调度器。
