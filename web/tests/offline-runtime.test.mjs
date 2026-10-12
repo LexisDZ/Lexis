@@ -20,6 +20,8 @@ let merge;
 let tutor;
 let scheduler;
 let vocabulary;
+let skillMap, activeClock, conversation, humanReview, readingFeatures;
+let experiment;
 
 function loadModules() {
   const cache = new Map();
@@ -46,6 +48,8 @@ function loadModules() {
   tutor = load(join(lib, 'tutor-feedback.ts'));
   scheduler = load(join(lib, 'local-scheduler.ts'));
   vocabulary = load(join(lib, 'ai-vocabulary.ts'));
+  experiment=load(join(lib,'learning-experiment.ts'));
+  skillMap=load(join(lib,'skill-map.ts'));activeClock=load(join(lib,'active-clock.ts'));conversation=load(join(lib,'conversation.ts'));humanReview=load(join(lib,'human-review.ts'));readingFeatures=load(join(lib,'reading-features.ts'));
 }
 beforeEach(() => { idb = new IDBFactory(); loadModules(); });
 
@@ -291,4 +295,56 @@ test('AI vocabulary rejects malformed content without mutation and ignores fabri
  const entries=vocabulary.generatedCatalog(clean,{goal:'a',topic:'b',level:'c',count:3},{modelId:'main',model:'test',apiFormat:'gemini'});
  assert.ok(entries.every(x=>x.cefr==='未标注'&&x.frequency_rank===0&&!x.source_url.includes('invented')));
  assert.deepEqual(await store.readLocalState(),before);
+});
+
+test('skill map separates assisted retrieval, reconstruction and ungraded production',()=>{
+ const attempts=[{task_type:'meaning_to_form',response:'x',phase:'retrieval',correctness:'correct',hints_used:1},{task_type:'collocation',response:'x',phase:'reconstruction',correctness:'correct',hints_used:0}];
+ const events=[{activity:'writing',correctness:'unknown',hints:0},{activity:'delayed',correctness:'correct',hints:0}];
+ const rows=skillMap.buildSkillMap(attempts,events);
+ assert.equal(rows.find(x=>x.id==='meaning_to_form').measured,1);
+ assert.equal(rows.find(x=>x.id==='meaning_to_form').assisted,1);
+ assert.equal(rows.find(x=>x.id==='collocation').measured,0);
+ assert.equal(rows.find(x=>x.id==='writing').status,'已有产出，质量待核对');
+});
+test('active clock excludes background and remains frozen after pause',()=>{
+ let now=0;const timer=activeClock.createActiveClock(()=>now);
+ now=300;timer.pause();now=10000;assert.equal(timer.elapsed(),300);
+ timer.resume();now=10500;assert.equal(timer.elapsed(),800);timer.pause();timer.reset();assert.equal(timer.elapsed(),0);
+});
+test('catalog revisions preserve history, reject stale editor and invalidate old queue',async()=>{
+ await hub.importCatalog(JSON.stringify({format:'lexis.content-pack.v1',source_url:'https://example.org/dictionary',license:'CC0',version:'1',words:[{word:'journey',meaning_zh:'旅程',example:'A journey begins.'}]}));
+ await hub.approveWord('journey');const item=(await runtime.getLearningQueue(30)).items.find(x=>x.card.word==='journey');
+ const draft={meaning_zh:'旅行；旅程',example:'Our journey starts today.',collocations:'a long journey',memory_hooks:'想起一次旅行',reference:'https://example.org/reference',note:'核对释义与搭配'};
+ await hub.reviseCatalog('journey','1',draft);
+ const state=await hub.getLearningHub();assert.equal(state.extension.catalog[0].meaning_zh,draft.meaning_zh);assert.equal(state.extension.tutor[0].agent,'content_review');
+ await assert.rejects(hub.reviseCatalog('journey','1',draft),/变化/);
+ await assert.rejects(runtime.reviewWord('journey','good',{expected_epoch:item.expected_epoch,expected_reviews:item.expected_reviews,recall_response:'journey'}),/恢复/);
+});
+test('human rubric is independent from original production and survives backup',async()=>{
+ const event=await hub.savePractice({activity:'writing',strand:'output',target:'journey',prompt:'Write',response:'My original answer.',correctness:'unknown',hints:0,duration_ms:200});
+ await humanReview.saveHumanReview(event.id,{task:2,clarity:1,accuracy:2,note:'The main idea is clear; check the tense.'});
+ const backup=await runtime.exportLearningBackup();await runtime.restoreLearningBackup(backup);
+ const state=(await hub.getLearningHub()).extension;assert.equal(state.events[0].correctness,'unknown');assert.equal(state.events[0].response,'My original answer.');assert.equal(state.tutor[0].agent,'human_review');
+ assert.throws(()=>humanReview.saveHumanReview(event.id,{task:9,clarity:1,accuracy:2,note:'invalid'}));
+});
+test('conversation contract retains bounded context and rejects malformed replies',()=>{
+ const prompt=JSON.parse(conversation.conversationPrompt('travel',[{role:'assistant',text:'Where are you going?'}],'To London.'));
+ assert.equal(prompt.history[0].text,'Where are you going?');assert.equal(prompt.input,'To London.');
+ assert.throws(()=>conversation.parseConversationReply('{"reply":"hi"}'));
+ assert.equal(conversation.parseConversationReply('{"reply":"Hello.","feedback":"清楚。","next_question":"What next?"}').reply,'Hello.');
+ const features=readingFeatures.readingFeatures('I travel because I learn.',new Set(['i','travel']));
+ assert.equal(features.evidencedCoverage,60);assert.equal(features.connectors,1);
+});
+test('personal comparison fixes balanced assignments and prevents early or duplicate tests',async()=>{
+ await runtime.getLearningQueue(30);
+ assert.throws(()=>experiment.startExperiment(false),/确认/);
+ const plan=await experiment.startExperiment(true);
+ assert.equal(plan.assignments.filter(x=>x.condition==='retrieve').length,3);
+ assert.equal(new Set(plan.assignments.map(x=>x.word)).size,6);
+ await assert.rejects(experiment.startExperiment(true),/当前比较/);
+ const word=plan.assignments[0].word;
+ await experiment.recordExperimentTrial(plan.id,word,'training','');
+ await assert.rejects(experiment.recordExperimentTrial(plan.id,word,'training','again'),/已经保存/);
+ await assert.rejects(experiment.recordExperimentTrial(plan.id,word,'delayed',word),/次日/);
+ assert.equal((await experiment.getExperiment()).trials.length,1);
 });

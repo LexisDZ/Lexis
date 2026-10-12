@@ -1,6 +1,6 @@
 # Lexis — 手机英语学习
 
-当前版本：0.5.0-learning-agents（versionCode 6）。本地学习不需要电脑；联网 AI 为可选功能，不包含内置大模型。
+当前版本：0.6.0-learning-workflow（versionCode 7）。本地学习不需要电脑；联网 AI 为可选功能，不包含内置大模型。
 
 ## 使用入口
 
@@ -20,7 +20,7 @@
 
 ## 安装
 
-APK：`dist/Lexis-0.5.0-learning-agents-debug.apk`，Android 7+，建议更新 WebView。使用本机 debug 签名，尚不是正式商店发布包。校验值见同目录 .sha256 与 [VERIFICATION](docs/VERIFICATION.md)。
+APK：`dist/Lexis-0.6.0-learning-workflow-debug.apk`，Android 7+，建议更新 WebView。使用本机 debug 签名，尚不是正式商店发布包。校验值见同目录 .sha256 与 [VERIFICATION](docs/VERIFICATION.md)。
 
 覆盖安装前建议导出备份。旧 0.2/0.3 学习备份仍可导入；新增录音会增加备份大小，当前上限 20 MiB。模型密钥不在学习备份中。
 

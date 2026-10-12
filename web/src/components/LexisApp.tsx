@@ -28,6 +28,7 @@ import { OfflineWebControl } from './OfflineWebControl';
 import { ReminderControl } from './ReminderControl';
 import { InteractiveReading } from './InteractiveReading';
 import { planVocabulary } from '@/lib/learning-agents';
+import { useActiveClock } from './useActiveClock';
 import { loadModelConfig } from '@/lib/model-connection';
 import type {
   AgentPlan,
@@ -153,6 +154,7 @@ export function LexisApp() {
   const currentItem = queue?.items[selectedIndex] ?? null;
   const taskKey = currentItem ? `${queue?.session_id}:${selectedIndex}:${currentItem.card.word}:${currentItem.task_type}` : '';
   activeTaskRef.current = taskKey;
+  const recallClock=useActiveClock(taskKey,view==='words'&&!revealed&&!planning);
   const activePassage = passages[0] ?? null;
   const dueCount = queue?.items.filter((item) => item.status === 'review').length ?? 0;
   const newCount = queue?.items.filter((item) => item.status === 'new').length ?? 0;
@@ -221,7 +223,7 @@ export function LexisApp() {
         recall_response: answer || undefined,
         confidence: confidenceAtReveal,
         hints_used: hintsUsed,
-        latency_ms: Math.min(86400000, Date.now() - attemptStarted.current),
+        latency_ms: recallClock.elapsed(),
       })
         .then((result) => {
           setSavedReviews((saved) => ({ ...saved, [owner]: result }));
@@ -353,6 +355,7 @@ export function LexisApp() {
           onReveal={() => {
             if (reviewRequestRef.current || reconstructionRequestRef.current || revealed) return;
             setFrozenRecall(recallResponse.trim());
+            recallClock.pause();
             setFrozenConfidence(confidence);
             setRevealed(true);
           }}

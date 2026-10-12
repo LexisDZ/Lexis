@@ -1,6 +1,6 @@
-# 安装 Lexis 0.5.0-learning-agents
+# 安装 Lexis 0.6.0-learning-workflow
 
-安装文件：dist/Lexis-0.5.0-learning-agents-debug.apk。最低 Android 7，建议更新系统 WebView。包名 com.lexis.ai，versionCode 6。当前 debug 签名，校验值见 VERIFICATION 和 APK 旁 .sha256。
+安装文件：dist/Lexis-0.6.0-learning-workflow-debug.apk。最低 Android 7，建议更新系统 WebView。包名 com.lexis.ai，versionCode 7。当前 debug 签名，校验值见 VERIFICATION 和 APK 旁 .sha256。
 
 1. 手机打开 APK，按系统提示允许该来源安装。
 2. 覆盖安装前在旧 App 导出学习备份。签名冲突时不要直接卸载丢失记录。

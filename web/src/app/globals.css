@@ -10,3 +10,5 @@
 .planning-status{margin:0 0 10px}.planning-status summary{min-height:36px;font-size:11px}.word-lab{gap:10px}.practice-links{margin-top:-18px;margin-bottom:0}
 
 .word-lab .word-card{padding:17px;gap:9px}.word-lab .sentence-clue{font-size:17px;line-height:1.55}.word-lab textarea{min-height:72px}.planning-status summary{min-height:30px}.page-header{padding-bottom:14px}
+
+.conversation-log{display:grid;gap:12px;max-height:48dvh;overflow:auto}.conversation-turn{padding:12px;border-radius:14px;background:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere}.conversation-turn.user{margin-left:24px;background:var(--bg)}.conversation-turn.assistant{margin-right:16px}.conversation-turn p{color:var(--ink)}

@@ -1,11 +1,11 @@
-# 0.5.0-learning-agents 验证与交付
+# 0.6.0-learning-workflow 验证与交付
 
 ## 最终文件
 
-- APK：dist/Lexis-0.5.0-learning-agents-debug.apk
+- APK：dist/Lexis-0.6.0-learning-workflow-debug.apk
 - 大小：4,376,881 字节（约 4.17 MiB）
-- SHA256：ee826eeb439baa9b86e9c4d0869e5dc46a78470625fcf4d58c265f93ad7938b9
-- 包名：com.lexis.ai；versionCode 6；versionName 0.5.0-learning-agents
+- SHA256：f8b5e9208941e10f133d84069cbc00a2d8305334c3ba81a596237f6d03fa80c4
+- 包名：com.lexis.ai；versionCode 7；versionName 0.6.0-learning-workflow
 - minSdk24 / target36，JDK21 构建
 - apksigner verify：通过，v2 签名
 - 证书：Android Debug；SHA256 83c06dbb8ee2dc28e81070c5094d9ab1a9214e433177df2f1227f72cafee482a
@@ -33,7 +33,7 @@
 | Android 提醒 | 通知授权、按未来时间调度、实际通知送达、取消；不改学习状态 |
 | APK 资源/签名 | 首页 Next JS/CSS 完整性、签名验证通过 |
 
-24 项运行时包含备份/并发/原子性、词库隔离审核、每日新词上限、提示成功隔离、到期复测/重复拒绝、同意导出、损坏投影恢复/日志重建、手动合并与同 ID 冲突、结构化引用、阅读/反馈备份、固定调度向量和旧版本升级。
+30 项运行时包含备份/并发/原子性、词库隔离审核、每日新词上限、提示成功隔离、到期复测/重复拒绝、同意导出、损坏投影恢复/日志重建、手动合并与同 ID 冲突、结构化引用、阅读/反馈备份、固定调度向量和旧版本升级。
 
 原生测试过程中修复了两个测试时序：等待 React hydration/队列后点击，以及折叠队列使用 textContent；提醒测试提前5秒，避免原生桥耗时使小于1秒的请求被正确拒绝。产品提醒为非精确闹钟，不承诺秒级到达。
 
