@@ -20,7 +20,7 @@
 
 离线运行时 12 项测试、真实 Edge 页面测试和 Android 16 模拟器断网、重启、原生备份测试已通过。当前 APK 使用 debug 签名，内置 12 个未核实来源的演示词和 1 篇文章。
 
-提案仍未全部完成：本地仓库是 schema 1 的单记录 IndexedDB 事务对象，不是完整事件数据库；调度当时是 evidence-v1 启发式（现为 evidence-v2），不是 upstream FSRS。内容来源审核、延迟复测活动、开放产出 rubric、听力口语、真实学习实验和多设备同步仍待实现。手机与保留后端的数据独立，未自动迁移。
+提案仍未全部完成：本地仓库是 schema 1 的单记录 IndexedDB 事务对象，不是完整事件数据库；调度当时是 evidence-v1 启发式（现为 evidence-v3），不是 upstream FSRS。内容来源审核、延迟复测活动、开放产出 rubric、听力口语、真实学习实验和多设备同步仍待实现。手机与保留后端的数据独立，未自动迁移。
 
 下文“当前”问题描述保留 2026-10-07 评审时的基线，部分已在后续实现中解决；最新事实与剩余工作请以 [ARCHITECTURE](ARCHITECTURE.md)、[ROADMAP](ROADMAP.md) 和 [VERIFICATION](VERIFICATION.md) 为准。研究依据与目标设计继续保留供后续实现使用。
 

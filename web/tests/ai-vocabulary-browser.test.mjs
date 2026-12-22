@@ -38,7 +38,7 @@ if(request.propose)content=JSON.stringify({words:request.learner.topic==='机场
 else if(request.words)content=JSON.stringify({words:words.filter(item=>request.words.some(wanted=>wanted.word===item.word))});
 else if(request.translate){content='一位旅行者想着这次行程。';}
 else if(request.history){content=JSON.stringify({reply:'That sounds like a good plan.',feedback:'意思清楚，可以补充具体细节。',next_question:'What will you do next?'});}
-else if(request.new_words){const wanted=Number(/exactly (\d+) items/.exec(request.task)?.[1]??0);const order=[...request.required,...[...request.new_words].reverse().slice(0,wanted)].sort((a,b)=>Number(a.status==='new')-Number(b.status==='new'));content=JSON.stringify({summary:'先检索再关联主题，穿插不同语境。',order:order.map(x=>({id:x.id,reason:'Agent 按主题与回忆证据编排',connection:'避免集中相似词'}))});}
+else if(request.new_words){const wanted=Number(/exactly (\d+) items/.exec(request.task)?.[1]??0);const order=[...request.new_words].reverse().slice(0,wanted);await new Promise(done=>setTimeout(done,400));content=JSON.stringify({summary:'围绕出行选词。',order:order.map(x=>({id:x.id,reason:'Agent 按主题与回忆证据编排',connection:'避免集中相似词'}))});}
 else if(request.target_length){const targets=request.targets.map(x=>x.word);const paragraph='A traveler thinks about '+targets.join(', ')+'. She meets a friend at a small station and they discuss a simple plan for the afternoon. They decide to leave early, take some water and look at a map together. The friend asks a question and she explains the plan in her own words.';content=JSON.stringify({title:'A planned afternoon',paragraphs:[paragraph,paragraph],target_words:targets,questions:[{question:'Where do they meet?',answer:'At a station.',evidence_quote:'a small station'},{question:'What do they take?',answer:'Water.',evidence_quote:'take some water'}],retell_task:'Retell the plan.',transfer_task:'Plan your own afternoon.',difficulty_note:'Short sentences and familiar context; level unverified.'});}
 else if(request.selected){content=JSON.stringify({quote:request.selected,translation:'语境中的意思',explanation:'结合本句的结构与含义。',usage:'用于当前场景的表达。',uncertainty:'AI 解释仍需核对。',practice:'换一个场景使用这个表达。'});}
 if(route.request().url().includes('/light/'))content='invalid json';
@@ -77,7 +77,15 @@ if(route.request().url().includes('/light/'))content='invalid json';
  await page.waitForFunction(()=>![...document.querySelectorAll('details.fold > summary')].some(x=>x.textContent.startsWith('journey')&&x.textContent.includes('AI 选词')));
  await page.getByRole('button',{name:'练习',exact:true}).click();
  await page.getByRole('button',{name:'开始单词练习',exact:true}).click();
- await page.getByText('Agent 已安排顺序',{exact:true}).waitFor();
+ // The first card is there at once; the agent picks the words still ahead while the learner is already busy.
+ await page.locator('.word-card textarea').first().waitFor();
+ const shown=await page.locator('.prompt-main').innerText();
+ await page.getByText('Agent 正在挑新词，先练着',{exact:true}).waitFor();
+ await page.getByText('Agent 已选好新词',{exact:true}).waitFor();
+ assert.equal(await page.locator('.prompt-main').innerText(),shown,'The card on screen never changes');
+ await page.getByRole('button',{name:'不认识',exact:true}).click();
+ await page.getByRole('button',{name:'下一项',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('.queue-item.active')?.textContent?.includes('目标 2'));
  await page.locator('summary').filter({hasText:'为什么现在练这个词？'}).click();
  await page.getByText('理由里可能出现这个词',{exact:false}).waitFor();
  assert.equal(await page.getByText('Agent 按主题与回忆证据编排',{exact:true}).count(),0,'A planner reason may name the word, so it waits for the answer');
@@ -185,5 +193,5 @@ await page.getByRole('button',{name:'保存这一步',exact:true}).click();
 await page.getByRole('button',{name:'继续',exact:true}).click();
 await page.getByText('先看参考，再自己表达',{exact:true}).waitFor();
 assert.deepEqual(errors,[]);
- console.log('PASS: generated vocabulary, invalid specialist -> main fallback, Agent queue order, generated reading/questions, word/sentence sheet, persistence.');
+ console.log('PASS: generated vocabulary, invalid specialist -> main fallback, Agent choice of new words behind the round, generated reading/questions, word/sentence sheet, persistence.');
 }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}

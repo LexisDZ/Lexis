@@ -89,18 +89,15 @@ try {
   await until('[...document.querySelectorAll(".word-card button")].some(b=>["还算顺利","记为没想起来，继续"].includes(b.getAttribute("aria-label")||b.textContent.trim()))');
   const rated = await evaluate('[...document.querySelectorAll(".word-card button")].some(b=>b.getAttribute("aria-label")==="还算顺利")');
   assert.equal(await evaluate('document.querySelectorAll(".word-card .rating-grid").length + [...document.querySelectorAll(".word-card button")].filter(b=>b.textContent.trim()==="记为没想起来，继续").length'), 1, 'Either the rating grid or the lapse button, never both');
-  await click(rated ? '还算顺利' : '记为没想起来，继续');
-  await until('document.querySelector(".word-card")?.innerText.includes("本次回答已保存")');
-  const saved = await state();
-  assert.equal(saved.attempts.length, before.attempts.length + 1);
   // The emulator keeps earlier runs' progress, so the first card may be any task. A collocation
-  // card already holds the learner's sentence and asks for no second one.
+  // card already holds the learner's sentence and offers no second one.
   const reconstructs = await evaluate('!!document.querySelector(".word-card .reconstruction textarea")');
-  if (reconstructs) {
-    await fill('.word-card .reconstruction textarea', 'Today I use ' + word + ' in a different sentence.');
-    await click('保存造句，下一项');
-  } else await click('下一项');
+  if (reconstructs) await fill('.word-card .reconstruction textarea', 'Today I use ' + word + ' in a different sentence.');
+  await click(rated ? '还算顺利' : '记为没想起来，继续');
   await until('document.querySelector(".queue-item.active")?.textContent.includes("目标 2")');
+  await until('document.querySelector(".saved-note")?.innerText.includes("已保存")');
+  const saved = await state();
+  assert.equal(saved.attempts.length, before.attempts.length + (reconstructs ? 2 : 1));
   await click('退出练习');await until("!!document.querySelector('.bottom-nav')");
   await click('阅读');await until('!!document.querySelector(\'[aria-label="A New Paradigm for Language Learning"]\')');await click('A New Paradigm for Language Learning');await until('!!document.querySelector(".reader-text")');
   await tapText('.reading-paragraph', 'technology', 1);

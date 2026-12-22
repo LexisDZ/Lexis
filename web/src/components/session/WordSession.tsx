@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { maskAnswer } from '@/lib/local-content';
 import { AppIcon } from '../AppIcon';
 import { ScalePicker } from '../ScalePicker';
@@ -16,7 +16,7 @@ const RATINGS = [
   { id: 'easy', text: '很轻松' },
 ] as const;
 const PASS_ONLY = [RATINGS[0], { id: 'good', text: '想起来了' }] as const;
-const STEPS = ['回忆', '对照', '造句'];
+const STEPS = ['回忆', '对照'];
 const AUTO_SPEAK = 'lexis-auto-speak';
 const RECALL_FIRST = '先自己回忆，看答案后再点词查释义。';
 
@@ -31,14 +31,14 @@ function say(text: string) {
   speakText(text, () => {});
 }
 
-/** Full-screen vocabulary session. One step on screen at a time: recall, compare, then use it. */
+/** Full-screen vocabulary session. One step on screen at a time: recall, then compare; rating moves straight on. */
 export function WordSession({ session, onExit, onOpenLibrary }: {
   session: WordSessionState;
   onExit: () => void;
   onOpenLibrary: () => void;
 }) {
   const { item, index, total } = session;
-  const finished = !session.loading && !session.planning && !item;
+  const finished = !session.loading && !item;
   const done = Math.min(index, total);
   const [autoSpeak, setAutoSpeak] = useState(true);
   useEffect(() => {
@@ -58,10 +58,9 @@ export function WordSession({ session, onExit, onOpenLibrary }: {
     </header>
     {session.error ? <div className="error" role="alert">{session.error}</div> : null}
     {session.loading ? <p className="loading" role="status">正在准备练习…</p> : null}
-    {!session.loading && session.planning ? <p className="loading" role="status">正在准备学习顺序…</p> : null}
     {session.planningMessage ? <PlanningStatus session={session} /> : null}
     {finished ? <Finished session={session} onExit={onExit} onOpenLibrary={onOpenLibrary} /> : null}
-    {!session.loading && !session.planning && item ? <>
+    {!session.loading && item ? <>
       <article className="word-card"><Card session={session} autoSpeak={autoSpeak} /></article>
       <details className="fold"><summary>本轮任务<span className="fold-meta">{total} 项</span></summary><div className="queue-list">
         {session.queue?.items.map((entry, position) => <button className={`queue-item ${position === index ? 'active' : ''} ${position < index ? 'done' : ''}`} key={position} disabled={session.busy} onClick={() => session.jumpTo(position)}><strong>目标 {position + 1}</strong><small>{taskLabel(entry.task_type)}</small></button>)}
@@ -75,10 +74,10 @@ export function WordSession({ session, onExit, onOpenLibrary }: {
 }
 
 function PlanningStatus({ session }: { session: WordSessionState }) {
-  const agent = session.planningMessage.startsWith('Agent 已编排');
+  const agent = session.planningMessage.startsWith('Agent 已');
   return <details className="planning-status">
-    <summary><span className={`status-dot ${session.planning ? 'busy' : agent ? 'ok' : ''}`} aria-hidden="true" />{session.planning ? 'Agent 正在编排…' : agent ? 'Agent 已安排顺序' : '当前使用离线备用顺序'}</summary>
-    <div><p>{session.planningMessage}</p>{!session.planning && !session.results.length ? <button className="text-button" onClick={session.replan}>重新让 Agent 规划</button> : null}</div>
+    <summary><span className={`status-dot ${session.planning ? 'busy' : agent ? 'ok' : ''}`} aria-hidden="true" />{session.planning ? 'Agent 正在挑新词，先练着' : agent ? 'Agent 已选好新词' : '新词由本机规则挑选'}</summary>
+    <div><p>{session.planningMessage}</p>{session.canReplan ? <button className="text-button" onClick={session.replan}>让 Agent 重新挑</button> : null}</div>
   </details>;
 }
 
@@ -137,6 +136,9 @@ function Card({ session, autoSpeak }: { session: WordSessionState; autoSpeak: bo
   const review = session.reviewResult;
   // A brand-new word always arrives as meaning → form; any other new task is a new angle on a word already met.
   const firstMeeting = item.status === 'new' && task === 'meaning_to_form';
+  const input = useRef<HTMLTextAreaElement>(null);
+  // Someone typing their answers should not have to tap the field on every card. New words are mostly not typed.
+  useEffect(() => { if (session.typedLast && !session.revealed && !firstMeeting) input.current?.focus({ preventScroll: true }); }, [session.index, session.revealed]);
   const badge = <span className={`badge ${item.relearn ? 'tone-rose' : item.status === 'new' ? 'tone-blue' : 'tone-amber'}`}>{item.relearn ? '重练' : firstMeeting ? '新词' : item.status === 'new' ? '新题型' : '复习'}</span>;
 
   if (!session.revealed) {
@@ -145,7 +147,7 @@ function Card({ session, autoSpeak }: { session: WordSessionState; autoSpeak: bo
     const clue = task === 'meaning_to_form' ? maskAnswer(card) : '';
     const show = (action: () => void) => () => { action(); if (autoSpeak) say(card.word); };
     return <>
-      <div className="card-top"><Steps current={0} />{badge}</div>
+      <div className="card-top"><Steps current={0} />{session.lastSaved === null ? null : <small className="saved-note" role="status">已保存 · {session.lastSaved <= 0 ? '稍后再问' : intervalLabel(session.lastSaved)}</small>}{badge}</div>
       <div className="prompt">
         {task === 'meaning_to_form' ? <><p className="prompt-label">这个词，怎么说？</p><h2 className="prompt-main">{card.meaning_zh}</h2>{synonyms.length ? <p className="contrast-clue">不是 {synonyms.map((other) => other.word).join('、')}</p> : null}{clue ? <p className="sentence-clue">{clue}</p> : null}</> : null}
         {task !== 'meaning_to_form' ? <>
@@ -156,18 +158,18 @@ function Card({ session, autoSpeak }: { session: WordSessionState; autoSpeak: bo
       </div>
       <label className="recall-field">
         <span>{task === 'form_to_meaning' ? '写下词义' : task === 'collocation' ? '写一个新句子' : '写下你想到的词'}</span>
-        <textarea rows={2} maxLength={500} enterKeyHint="done" value={session.recall} onChange={(event) => session.setRecall(event.target.value)}
+        <textarea ref={input} rows={2} maxLength={500} enterKeyHint="done" value={session.recall} onChange={(event) => session.setRecall(event.target.value)}
           onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); show(session.reveal)(); } }}
           placeholder={task === 'form_to_meaning' ? '用简短中文写出意思…' : task === 'collocation' ? 'Try a sentence of your own…' : 'Type your answer…'} />
       </label>
       {session.hintVisible ? <Hint card={card} task={task} /> : null}
-      <ScalePicker label="有多确定？（可不选）" labels={CONFIDENCE} base={1} cumulative value={session.confidence} onChange={session.setConfidence} />
       <div className="card-actions three">
         <button className="secondary-button" onClick={session.takeHint} disabled={session.hintVisible}>{session.hintVisible ? '已提示' : '提示'}</button>
         <button className="secondary-button" disabled={session.reviewPending} onClick={show(session.dontKnow)}>{firstMeeting ? '不认识' : '忘了'}</button>
         <button className="primary-button" aria-label="显示答案并进入反馈" onClick={show(session.reveal)}>看答案</button>
       </div>
       <p className="task-instruction">{firstMeeting ? '第一次见这个词：没学过就点“不认识”，直接看答案。' : '先试着回答，想不起来就点“忘了”。'}</p>
+      <details className="fold nested-fold"><summary>记下有多确定（可选）</summary><ScalePicker label="有多确定？" labels={CONFIDENCE} base={1} cumulative value={session.confidence} onChange={session.setConfidence} /></details>
     </>;
   }
 
@@ -176,16 +178,17 @@ function Card({ session, autoSpeak }: { session: WordSessionState; autoSpeak: bo
   const verdict = !session.answer ? ''
     : correctness === 'correct' ? (session.hintUsed ? '一致（用了提示）' : '与参考一致')
     : correctness === 'incorrect' ? '和参考不一致'
-    : correctness === 'partial' ? '句子里没有出现目标词'
+    : correctness === 'partial' ? (task === 'meaning_to_form' ? '只差一个字母，不算忘记' : '句子里没有出现目标词')
     : task === 'form_to_meaning' ? '请自己对照词义' : task === 'collocation' ? '已包含目标词，用法请自己判断' : '';
-  const tone = correctness === 'correct' ? 'good' : correctness === 'incorrect' || correctness === 'partial' ? 'again' : 'neutral';
+  const slip = task === 'meaning_to_form' && correctness === 'partial';
+  const tone = correctness === 'correct' ? 'good' : slip ? 'hard' : correctness === 'incorrect' || correctness === 'partial' ? 'again' : 'neutral';
   const wroteSentence = task === 'collocation' && Boolean(session.answer);
   const lapsed = review ? review.next_interval_days <= 0 : false;
   // After a hint or on a same-day retry every pass leads to tomorrow, so grading how easy it felt would decide nothing.
   const passOnly = preview?.intervals && preview.intervals.hard === preview.intervals.easy;
 
   return <>
-    <div className="card-top"><Steps current={review ? 2 : 1} />{badge}</div>
+    <div className="card-top"><Steps current={1} />{badge}</div>
     <div className="answer-reveal">
       <div className="word-line"><h2 className="prompt-word">{card.word}</h2><SpeakButton text={card.word} /></div>
       {card.phonetic ? <span className="phonetic">{card.phonetic}</span> : null}
@@ -209,7 +212,7 @@ function Card({ session, autoSpeak }: { session: WordSessionState; autoSpeak: bo
         <button className="primary-button full-width" disabled={session.reviewPending} onClick={() => session.rate('again')}>记为没想起来，继续</button>
       </>
       : <>
-        <p className="rating-question">{passOnly ? '这次想起来了吗？' : '这次回忆，感觉如何？'}</p>
+        <p className="rating-question">{slip ? '看清拼写。是写错了，还是没想起来？' : passOnly ? '这次想起来了吗？' : '这次回忆，感觉如何？'}</p>
         <div className="rating-grid">{(passOnly ? PASS_ONLY : RATINGS).map((rating) => <button className={`rating-button tone-${rating.id}`} key={rating.id} aria-label={rating.text} disabled={session.reviewPending} onClick={() => session.rate(rating.id)}>
           <span><i aria-hidden="true" />{rating.text}</span>
           <small>{preview.intervals ? intervalLabel(preview.intervals[rating.id]) : ' '}</small>
@@ -219,20 +222,22 @@ function Card({ session, autoSpeak }: { session: WordSessionState; autoSpeak: bo
         <AppIcon name={lapsed ? 'clock' : 'check'} size={18} />
         <span>本次回答已保存。{lapsed ? (session.comesBack ? '隔几项会再问你一次。' : '下一轮会再出现。') : `下次复习：${intervalLabel(review.next_interval_days)}。`}</span>
       </div>
-      {wroteSentence || session.sentenceDone
-        ? <p className="task-instruction">{session.sentenceDone ? '这个词的造句已保存。' : '你已经用它写了句子，可以直接继续。'}</p>
-        : <label className="recall-field reconstruction"><span>用 {card.word} 写一个自己的句子（可跳过）</span><textarea rows={2} maxLength={500} disabled={session.sentencePending} value={session.sentence} onChange={(event) => session.setSentence(event.target.value)} placeholder="把它用到自己的生活里…" /></label>}
-      <NextButton session={session} optional={!wroteSentence && !session.sentenceDone} />
+      {session.sentenceDone ? <p className="task-instruction">这个词的造句已保存。</p> : null}
+      <NextButton session={session} />
     </>}
+    {wroteSentence || session.sentenceDone ? null : <details className="fold nested-fold"><summary>用它造个句（可选）</summary>
+      <label className="recall-field reconstruction"><span>用 {card.word} 写一个自己的句子</span><textarea rows={2} maxLength={500} disabled={session.busy} value={session.sentence} onChange={(event) => session.setSentence(event.target.value)} placeholder="把它用到自己的生活里…" /></label>
+      <p className="task-instruction">写了会随这张卡一起保存。之后也会单独安排造句练习。</p>
+    </details>}
     <MemoryFold card={card} />
   </>;
 }
 
-/** One button for moving on: it saves a written sentence, and says plainly when it is skipping one. */
-function NextButton({ session, optional }: { session: WordSessionState; optional: boolean }) {
-  const writing = optional && Boolean(session.sentence.trim());
-  const label = session.sentencePending ? '保存中…' : writing ? '保存造句，下一项' : optional ? '跳过造句，下一项' : '下一项';
-  return <button className={`${optional && !writing ? 'secondary-button' : 'primary-button'} full-width`} aria-label={label} disabled={session.sentencePending} onClick={session.next}>{label}</button>;
+/** One button for moving on; it says so when it also saves a written sentence. */
+function NextButton({ session }: { session: WordSessionState }) {
+  const writing = !session.sentenceDone && Boolean(session.sentence.trim());
+  const label = session.sentencePending ? '保存中…' : writing ? '保存造句，下一项' : '下一项';
+  return <button className="primary-button full-width" aria-label={label} disabled={session.sentencePending} onClick={session.next}>{label}</button>;
 }
 
 function MemoryFold({ card }: { card: WordCard }) {

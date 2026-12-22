@@ -6,21 +6,13 @@ import ts from 'typescript';
 const module={exports:{}};
 vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../src/lib/agent-learning-contracts.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module,exports:module.exports});
 const {parseQueuePlan,parseGeneratedReading,parseReadingExplanation}=module.exports;
-const queue={items:[{card:{word:'review'},task_type:'meaning_to_form',status:'review'},{card:{word:'ticket'},task_type:'meaning_to_form',status:'new'}]};
-test('planner covers exact activities, preserves due priority and rejects invented or duplicated targets',()=>{
- const row=id=>({id,reason:'Retrieval before related new words',connection:'A different context'});
- const valid={summary:'先复习，再迁移',order:[row('review:meaning_to_form'),row('ticket:meaning_to_form')]};
- assert.equal(parseQueuePlan(JSON.stringify(valid),queue).order.length,2);
- for(const order of [[valid.order[1],valid.order[0]],[valid.order[0],valid.order[0]],[row('invented'),valid.order[1]],[]])assert.throws(()=>parseQueuePlan(JSON.stringify({...valid,order}),queue));
-});
-test('planner chooses which new words to meet, but cannot drop reviews or change how many',()=>{
+test('planner chooses which new words to meet: the exact number, only from the offer, each once',()=>{
  const item=(word,status,task_type='meaning_to_form')=>({card:{word},task_type,status});
- const round={items:[item('review','review'),item('old','new','form_to_meaning'),item('ticket','new')],new_candidates:[item('luggage','new'),item('visa','new')]};
- const plan=(...ids)=>JSON.stringify({summary:'按用途选新词',order:ids.map(id=>({id,reason:'更常用',connection:'机场场景'}))});
- const review='review:meaning_to_form',other='old:form_to_meaning';
- assert.equal(parseQueuePlan(plan(review,other,'visa:meaning_to_form'),round).order[2].id,'visa:meaning_to_form');
- assert.equal(parseQueuePlan(plan(review,'luggage:meaning_to_form',other),round).order.length,3);
- for(const ids of [[review,'ticket:meaning_to_form','visa:meaning_to_form'],[review,other],[review,other,'ticket:meaning_to_form','visa:meaning_to_form'],['visa:meaning_to_form',review,other],[review,other,'invented:meaning_to_form']])assert.throws(()=>parseQueuePlan(plan(...ids),round));
+ const round={items:[item('review','review'),item('ticket','new'),item('old','new','form_to_meaning'),item('journey','new')],new_candidates:[item('luggage','new'),item('visa','new')]};
+ const plan=(...words)=>JSON.stringify({summary:'按用途选新词',order:words.map(word=>({id:word+':meaning_to_form',reason:'更常用',connection:'机场场景'}))});
+ assert.deepEqual(Array.from(parseQueuePlan(plan('visa','ticket'),round).order,x=>x.id),['visa:meaning_to_form','ticket:meaning_to_form']);
+ for(const words of [[],['visa'],['visa','ticket','luggage'],['visa','visa'],['visa','invented'],['visa','review'],['visa','old']])assert.throws(()=>parseQueuePlan(plan(...words),round),words.join());
+ assert.throws(()=>parseQueuePlan(JSON.stringify({...JSON.parse(plan('visa','ticket')),summary:''}),round));
 });
 test('reading author needs target coverage and exact comprehension evidence',()=>{
  const paragraph='A traveler checks a ticket before a journey. She puts her luggage near the door and waits for a friend. They talk about their plans and decide to leave early because the station may be busy. The friend brings water and a small map for the trip.';

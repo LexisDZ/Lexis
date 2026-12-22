@@ -16,7 +16,7 @@ function durationOptions(current: number) {
 export function PracticeHub({ session, overview, router }: { session: WordSessionState; overview: Overview; router: Router }) {
   return <section className="stack">
     <div className="today-card compact">
-      <div className="today-head"><strong className="card-title">单词练习</strong><span className="muted">{session.remaining ? `${session.remaining} 项` : '已完成'}</span></div>
+      <div className="today-head"><strong className="card-title">单词练习</strong><span className="muted">{session.remaining ? `${session.remaining} 项 · 约 ${session.remainingMinutes} 分钟` : '已完成'}</span></div>
       {!session.inProgress ? <div className="segmented" role="group" aria-label="本轮时长">
         {durationOptions(session.minutes).map((minutes) => <button key={minutes} aria-pressed={session.minutes === minutes} disabled={session.busy || session.loading} onClick={() => session.refreshQueue(minutes)}>{minutes} 分钟</button>)}
       </div> : null}

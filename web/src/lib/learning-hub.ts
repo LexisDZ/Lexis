@@ -1,6 +1,7 @@
 import { localTransaction, readLocalState } from './local-store';
 import { emptyExtension, validateExtension, type LearnerProfile, type CatalogEntry, type PracticeEvent, type ReadingMaterial, type TutorRecord } from './learning-extension';
-import { WORDS, activateCatalog, localDate } from './local-content';
+import { WORDS, activateCatalog, cleanAnswer, getWord, localDate, scoreResponse } from './local-content';
+import { checkSpelling } from './spelling';
 
 export async function getLearningHub() {
  const state=await readLocalState(); return { extension: structuredClone(state.extension ?? emptyExtension()), attempts:state.attempts, words:structuredClone(WORDS), progress:state.progress };
@@ -37,7 +38,9 @@ export function importCatalog(input:string):Promise<number> {
  });
 }
 export function approveWord(word:string) { return localTransaction(true,state=>{ const e=state.extension??emptyExtension(); const card=e.catalog.find(x=>x.word===word);if(!card)throw Error('词条不存在。');card.reviewed=true;card.quality_status='reviewed';state.extension=e;activateCatalog(e.catalog);if(!state.batches.some(batch=>batch.words.includes(word)))state.batches.push({id:crypto.randomUUID(),created_at:new Date().toISOString(),theme:card.topics[0]??'personal',target_size:1,trigger_reason:'用户核对后加入学习',words:[word],exhausted:false});}); }
-export function savePractice(event:Omit<PracticeEvent,'id'|'created_at'|'scoring_version'>):Promise<PracticeEvent> {
+export async function savePractice(event:Omit<PracticeEvent,'id'|'created_at'|'scoring_version'>):Promise<PracticeEvent> {
+ // Same rule as in practice for what counts as the word; one wrong letter stays wrong, because this is a measurement.
+ const respelled=event.activity==='delayed'&&await checkSpelling(event.target,cleanAnswer(event.response))==='same';
  return localTransaction(true,state=>{
   const e=state.extension??emptyExtension(); const saved:PracticeEvent={...event,id:crypto.randomUUID(),created_at:new Date().toISOString(),scoring_version:'practice-v1'};
   if (['listening','diagnostic'].includes(saved.activity)) {
@@ -50,7 +53,7 @@ export function savePractice(event:Omit<PracticeEvent,'id'|'created_at'|'scoring
    const due=new Date(source.created_at);due.setDate(due.getDate()+saved.delay_days!);
    if(localDate(due)>localDate())throw Error('这次复测尚未到期。');
    if(e.events.some(x=>x.activity==='delayed'&&x.target===saved.target&&x.delay_days===saved.delay_days))throw Error('该阶段复测已保存。');
-   saved.correctness=saved.response.trim().toLowerCase()===saved.target.toLowerCase()?'correct':'incorrect';
+   saved.correctness=respelled||scoreResponse(getWord(saved.target),'meaning_to_form',saved.response)==='correct'?'correct':'incorrect';
   }
   e.events.push(saved);validateExtension(e);state.extension=e;return saved;
  });

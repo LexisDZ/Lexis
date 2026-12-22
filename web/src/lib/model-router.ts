@@ -1,7 +1,7 @@
 export const API_FORMATS = ['openai_chat', 'openai_responses', 'anthropic', 'gemini', 'ollama'] as const;
 export type ApiFormat = typeof API_FORMATS[number];
 export const AGENTS = [
-  { id: 'vocabulary_planner', name: '背词规划', light: false, instruction: 'Order supplied activities using learner evidence and the research-grounded policy. Return requested JSON only. Never invent morphology or change due dates or grades.' },
+  { id: 'vocabulary_planner', name: '背词规划', light: false, instruction: "Choose today's new words from the supplied list, following the supplied policy. Return requested JSON only. Never invent words, morphology or etymology, and never change due dates or grades." },
   { id: 'reading_author', name: '阅读创作', light: false, instruction: 'Create original learner-appropriate English reading material and evidence-based tasks. Follow the JSON contract. Never claim a published source, validated level or proven learning effect.' },
   { id: 'translation', name: '翻译', light: true, instruction: 'Translate the supplied English into natural Chinese. Return only the translation.' },
   { id: 'vocabulary_hint', name: '词汇提示', light: true, instruction: 'Explain the supplied vocabulary briefly in Chinese with one English example. Mark uncertainty.' },

@@ -428,3 +428,6 @@ legend { padding: 0 6px; font-size: 14px; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+.saved-note { margin-left: auto; margin-right: 4px; font-size: 12px; color: var(--good); }
+.answer-check.tone-hard { background: var(--hard-soft); color: var(--ink); }
+.answer-check.tone-hard em { color: var(--hard); }

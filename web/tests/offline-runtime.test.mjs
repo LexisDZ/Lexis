@@ -27,6 +27,7 @@ let lookup;
 let relearning;
 let screening;
 let family;
+let round, spelling;
 
 function loadModules() {
   const cache = new Map();
@@ -58,6 +59,8 @@ function loadModules() {
   relearning = load(join(lib, 'relearning.ts'));
   screening = load(join(lib, 'word-screening.ts'));
   family = load(join(lib, 'word-family.ts'));
+  round = load(join(lib, 'round.ts'));
+  spelling = load(join(lib, 'spelling.ts'));
   experiment=load(join(lib,'learning-experiment.ts'));
   skillMap=load(join(lib,'skill-map.ts'));activeClock=load(join(lib,'active-clock.ts'));conversation=load(join(lib,'conversation.ts'));humanReview=load(join(lib,'human-review.ts'));readingFeatures=load(join(lib,'reading-features.ts'));
 }
@@ -292,7 +295,12 @@ test('a pack of the learner\'s own is not mistaken for untouched dictionary cand
 
 test('due reviews do not use up the new-word budget, and words met today do', async () => {
   const profile = (await hub.getLearningHub()).extension.profile; profile.newLimit = 3; await hub.saveProfile(profile);
-  for (const item of (await runtime.getLearningQueue(30)).items) await runtime.reviewWord(item.card.word, 'good', { recall_response: item.card.word, expected_reviews: 0 });
+  const fresh = (queue) => Array.from(queue.items).filter((entry) => entry.status === 'new').map((entry) => entry.card.word);
+  const [known, ...unknown] = fresh(await runtime.getLearningQueue(30));
+  await runtime.reviewWord(known, 'easy', { recall_response: known, expected_reviews: 0 });
+  for (const word of unknown) await runtime.reviewWord(word, 'good', { expected_reviews: 0 });
+  assert.equal(fresh(await runtime.getLearningQueue(30)).length, 1, 'a word already known leaves room for another');
+  for (const word of fresh(await runtime.getLearningQueue(30))) await runtime.reviewWord(word, 'good', { expected_reviews: 0 });
   assert.equal((await runtime.getLearningQueue(30)).items.length, 0, 'the budget for today is spent');
   await daysPass(3);
   const queue = await runtime.getLearningQueue(30);
@@ -326,22 +334,119 @@ test('a word missed today keeps a place in the next round, after older overdue r
   const profile = (await hub.getLearningHub()).extension.profile; profile.newLimit = 30; await hub.saveProfile(profile);
   for (const item of (await runtime.getLearningQueue(90)).items) await runtime.reviewWord(item.card.word, 'good', { recall_response: item.card.word, expected_reviews: 0 });
   await daysPass(5);
-  const round = (await runtime.getLearningQueue(12)).items;
-  assert.equal(round.length, 4);
-  const last = round.at(-1).card.word;
+  // Slow answers, so that only a few cards fit.
+  const slow = structuredClone(await store.readLocalState());
+  for (const attempt of slow.attempts) attempt.latency_ms = 300000;
+  slow.attempts.unshift(...slow.attempts.map((attempt) => ({ ...attempt, id: attempt.id + 'b' })));
+  await writeRaw(slow);
+  const items = (await runtime.getLearningQueue(6)).items;
+  assert.equal(items.length, 4);
+  const last = items.at(-1).card.word;
   await runtime.reviewWord(last, 'again', { expected_reviews: 1 });
-  const next = await runtime.getLearningQueue(12);
+  const next = await runtime.getLearningQueue(6);
   assert.ok(next.due_total > 4, 'the backlog alone would fill the round');
   assert.equal(next.items.length, 4);
   assert.equal(next.items.at(-1).card.word, last);
 });
 
-test('a missed card returns after four others, or waits for the next round', () => {
-  for (let total = 1; total <= 14; total++) for (let index = 0; index < total; index++) {
-    const position = relearning.relearnPosition(index, total);
+test('a missed card returns ten cards later, sooner near the end, or waits for the next round', () => {
+  for (let total = 1; total <= 30; total++) for (let index = 0; index < total; index++) {
     const ahead = total - index - 1;
-    assert.equal(position, ahead >= relearning.RELEARN_LAG ? index + 1 + relearning.RELEARN_LAG : null, `card ${index + 1} of ${total}`);
+    assert.equal(relearning.relearnPosition(index, total), ahead < 4 ? null : index + 1 + Math.min(10, ahead), `card ${index + 1} of ${total}`);
   }
+});
+
+test('a round fills the planned time at the learner\'s own pace', () => {
+  const timed = (task_type, seconds, count) => Array.from({ length: count }, () => ({ task_type, latency_ms: seconds * 1000, phase: 'retrieval' }));
+  assert.deepEqual({ ...round.cardSeconds(timed('meaning_to_form', 4, 9)) }, { meaning_to_form: 20, form_to_meaning: 15, collocation: 45 }, 'too few answers to know the pace');
+  assert.equal(round.cardSeconds([...timed('meaning_to_form', 9, 30), ...timed('meaning_to_form', 600, 5)]).meaning_to_form, 15, 'a card left open does not count');
+  assert.equal(round.cardSeconds(timed('collocation', 400, 30)).collocation, 90);
+  const cards = (minutes, task, isNew) => { const fits = round.roundRoom(minutes, round.cardSeconds([])); let count = 0; while (fits(task, isNew)) count++; return count; };
+  assert.equal(cards(10, 'meaning_to_form'), 30);
+  assert.equal(cards(10, 'meaning_to_form', true), 15, 'a new word is asked twice');
+  assert.equal(cards(10, 'collocation'), 13);
+  assert.equal(cards(120, 'meaning_to_form'), round.MAX_ROUND);
+  assert.equal(cards(1, 'collocation'), round.MIN_ROUND);
+});
+
+test('every new word missed in a round has room to come back in it', () => {
+  const card = (word, status) => ({ card: { word }, task_type: 'meaning_to_form', status });
+  for (let reviews = 0; reviews <= 25; reviews++) for (let fresh = 1; fresh <= 20; fresh++) {
+    const items = [...round.arrangeRound(Array.from({ length: reviews }, (_, at) => card('r' + at, 'review')), Array.from({ length: fresh }, (_, at) => card('n' + at, 'new')))];
+    assert.equal(items.length, reviews + fresh);
+    assert.deepEqual(items.filter((item) => item.status === 'review').map((item) => item.card.word), Array.from({ length: reviews }, (_, at) => 'r' + at), 'reviews keep their order');
+    let returned = 0;
+    for (let at = 0; at < items.length; at++) {
+      if (items[at].status !== 'new') continue;
+      const position = relearning.relearnPosition(at, items.length);
+      if (position !== null) { items.splice(position, 0, card(items[at].card.word, 'review')); returned++; }
+    }
+    // Only a round of many new words and hardly any reviews leaves its last ones for the next round.
+    if (reviews + fresh > 4 && (fresh <= 11 || reviews >= 4)) assert.equal(returned, fresh, `${reviews} reviews and ${fresh} new words`);
+  }
+});
+
+test('words the planner picks late replace only new words still ahead', () => {
+  const item = (word, status = 'new') => ({ card: { word }, task_type: 'meaning_to_form', status });
+  const queue = { items: [item('a'), item('old', 'review'), item('b'), item('c'), item('d')], new_candidates: [item('x'), item('y')] };
+  const words = (list) => Array.from(list, (entry) => entry.card.word);
+  const placed = round.placeNewWords(queue, [item('a'), item('x'), item('d'), item('y')], (entry, at) => at <= 1 || entry.card.word === 'c');
+  assert.deepEqual(words(placed.items), ['a', 'old', 'x', 'c', 'd'], 'the card reached and the card answered stay');
+  assert.deepEqual(words(placed.new_candidates), ['y', 'b']);
+  assert.deepEqual(words(round.placeNewWords(queue, [item('y')], () => true).items), ['a', 'old', 'b', 'c', 'd']);
+});
+
+test('spelling: regional forms and inflections are the same word, one wrong letter is a slip, another word is wrong', async () => {
+  const cases = { same: [['analyze', 'analyse'], ['organize', 'organise'], ['color', 'colour'], ['center', 'centre'], ['ticket', 'tickets'], ['arrive', 'arrived'], ['arrive', 'arriving'], ['carry', 'carried']],
+    slip: [['luggage', 'lugage'], ['journey', 'jouney'], ['passenger', 'passanger'], ['weather', 'waether']],
+    other: [['adapt', 'adopt'], ['quite', 'quiet'], ['four', 'for'], ['filled', 'filed'], ['even', 'evening'], ['numb', 'number'], ['book', 'bok'], ['weather', 'whether'], ['luggage', 'baggage'], ['travel', 'travelling well'], ['depart', 'departure'], ['luggage', 'zzzz']] };
+  for (const [expected, pairs] of Object.entries(cases)) for (const [word, answer] of pairs) assert.equal(await spelling.checkSpelling(word, answer), expected, word + ' ← ' + answer);
+});
+
+test('one wrong letter is checked again tomorrow instead of counting as forgotten', async () => {
+  const word = 'evidence';
+  await runtime.getLearningQueue(30);
+  await runtime.reviewWord(word, 'good', { recall_response: word, expected_reviews: 0 });
+  await daysPass(3);
+  const preview = await runtime.previewReview(word, { recall_response: 'evidance' });
+  assert.equal(preview.correctness, 'partial');
+  assert.deepEqual({ ...preview.intervals }, { again: 0, hard: 1, good: 1, easy: 1 });
+  const saved = await runtime.reviewWord(word, 'good', { recall_response: 'evidance', expected_reviews: 1 });
+  assert.deepEqual([saved.correctness, saved.next_interval_days, saved.progress.lapses, saved.progress.stability], ['partial', 1, 0, 2]);
+  const state = await store.readLocalState();
+  assert.equal(content.isIndependentRecall(state.attempts.at(-1)), false);
+  assert.equal((await runtime.reviewWord('analyze', 'good', { recall_response: 'Analyse.', expected_reviews: 0 })).correctness, 'correct');
+});
+
+test('the meaning is asked less often while the form holds, and sentences only use time left over', async () => {
+  const profile = (await hub.getLearningHub()).extension.profile; profile.newLimit = 0; await hub.saveProfile(profile);
+  await runtime.getLearningQueue(30);
+  const state = structuredClone(await store.readLocalState()), words = [...state.batches[0].words], day = (offset) => { const date = new Date(); date.setDate(date.getDate() + offset); return date; };
+  const put = (word, task, stability, last, due, extra = {}) => {
+    const id = content.targetId(word, task), at = day(last).toISOString();
+    state.progress[id] = { word, stability, difficulty: 5, due_at: content.localDate(day(due)), reviews: 2, lapses: 0, last_rating: 'good', recall_attempted: false, recall_response: null, confidence: null, hints_used: 0, last_task_type: task, scheduler_version: 'evidence-v3', ...extra };
+    state.attempts.push({ id: word + task, target_id: id, word, task_type: task, response: null, correctness: 'unknown', confidence: null, hints_used: 0, latency_ms: null, created_at: at, scheduler_version: 'evidence-v3', phase: 'study', rating: extra.last_rating ?? 'good' });
+  };
+  // Each word: form recalled three days ago and not due; meaning due since yesterday at different ages.
+  words.slice(0, 4).forEach((word) => put(word, 'meaning_to_form', 20, -3, 17));
+  put(words[0], 'form_to_meaning', 5, -6, -1);
+  put(words[1], 'form_to_meaning', 5, -6, -1, { last_rating: 'again' });
+  put(words[2], 'form_to_meaning', 5, -21, -16);
+  put(words[3], 'form_to_meaning', 25, -26, -1);
+  words.slice(4, 8).forEach((word) => { put(word, 'meaning_to_form', 20, -3, 17); put(word, 'form_to_meaning', 5, -2, 3); put(word, 'collocation', 5, -6, -1); });
+  await writeRaw(state);
+  const tasks = (queue) => Array.from(queue.items, (item) => item.card.word + ':' + item.task_type);
+  const meaning = [words[2], words[1], words[3]].map((word) => word + ':form_to_meaning');
+  const full = await runtime.getLearningQueue(30);
+  assert.deepEqual(tasks(full).filter((id) => id.endsWith('form_to_meaning')).sort(), meaning.sort(), 'asked when it was missed, after four intervals, or while the form is weaker');
+  assert.equal(tasks(full).filter((id) => id.endsWith('collocation')).length, 4);
+  for (const attempt of state.attempts) attempt.latency_ms = 400000;
+  state.attempts.push(...state.attempts.flatMap((attempt) => [1, 2, 3].map((copy) => ({ ...attempt, id: attempt.id + copy }))));
+  await writeRaw(state);
+  const short = await runtime.getLearningQueue(5);
+  assert.equal(tasks(short).slice(0, 3).filter((id) => id.endsWith('form_to_meaning')).length, 3);
+  assert.equal(short.items.length, round.MIN_ROUND, 'one sentence fills the round up');
+  assert.equal(short.due_total, 4, 'sentences without a place are not shown as a backlog');
 });
 
 test('reading retelling preserves the selected quote and rejects non-member/empty selections', async () => {
@@ -480,13 +585,13 @@ test('reading provenance and tutor flags survive learning backups',async()=>{
 });
 
 test('scheduler versioned golden vectors cover whole review histories',()=>{
- assert.equal(scheduler.SCHEDULER_VERSION,'evidence-v2');
- const cases=JSON.parse(readFileSync(new URL('./fixtures/scheduler-evidence-v2.json',import.meta.url),'utf8'));
+ assert.equal(scheduler.SCHEDULER_VERSION,'evidence-v3');
+ const cases=JSON.parse(readFileSync(new URL('./fixtures/scheduler-evidence-v3.json',import.meta.url),'utf8'));
  for(const {name,steps} of cases){
   let previous,tries=0;
-  steps.forEach(({after,rating,correctness,hinted,...expected},index)=>{
+  steps.forEach(({after,rating,correctness,hinted,slip,...expected},index)=>{
    tries=after===0&&index?tries+1:0;
-   const next=scheduler.schedule(previous,{rating,correctness,hinted,gap:index?after:null,triesToday:tries},new Date('2026-10-11T12:00:00Z'));
+   const next=scheduler.schedule(previous,{rating,correctness,hinted,slip,gap:index?after:null,triesToday:tries},new Date('2026-10-11T12:00:00Z'));
    for(const key of ['stability','days','lapses'])assert.equal(next[key],expected[key],`${name}, step ${index+1}: ${key}`);
    previous={...next,scheduler_version:scheduler.SCHEDULER_VERSION,hints_used:hinted?1:0};
   });
@@ -719,7 +824,7 @@ test('a review preview reads the schedule without writing, and a looked-up word 
  const before = JSON.stringify(await store.readLocalState());
  const right = await runtime.previewReview(word, { task_type: item.task_type, recall_response: word });
  assert.equal(right.correctness, 'correct');
- assert.deepEqual({ ...right.intervals }, { again: 0, hard: 2, good: 3, easy: 7 });
+ assert.deepEqual({ ...right.intervals }, { again: 0, hard: 2, good: 3, easy: 14 });
  const wrong = await runtime.previewReview(word, { task_type: item.task_type, recall_response: 'zzzz' });
  assert.equal(wrong.correctness, 'incorrect');
  assert.deepEqual(Object.values({ ...wrong.intervals }), [0, 0, 0, 0], 'no rating can postpone a wrong answer');

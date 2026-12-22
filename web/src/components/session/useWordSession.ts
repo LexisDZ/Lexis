@@ -2,15 +2,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getLearningQueue, previewReview, recordAttempt, reviewWord } from '@/lib/api';
 import { getLearningHub } from '@/lib/learning-hub';
+import { isNewWord } from '@/lib/agent-learning-contracts';
 import { planVocabulary } from '@/lib/learning-agents';
 import { loadModelConfig } from '@/lib/model-connection';
 import { localDate } from '@/lib/local-content';
 import { relearnPosition } from '@/lib/relearning';
+import { itemSeconds, placeNewWords } from '@/lib/round';
 import { useActiveClock } from '../useActiveClock';
 import type { LearningQueue, LearningQueueItem, Rating, ReviewResult } from '@/lib/types';
 
 function clampMinutes(minutes: number) {
-  return Math.max(10, Math.min(90, minutes));
+  return Math.max(5, Math.min(120, minutes));
 }
 /** Names a card by what it asks, not by its place: a missed card is inserted again further down the queue. */
 function cardKey(sessionId: string, entry: LearningQueueItem) {
@@ -21,7 +23,7 @@ type Checked = Awaited<ReturnType<typeof previewReview>>;
 type Preview = { correctness: Checked['correctness']; intervals: Checked['intervals'] | null };
 
 /**
- * Owns one vocabulary session: queue, the recall → compare → sentence steps, and
+ * Owns one vocabulary session: queue, the recall → compare steps, and
  * the guards against double submission. It lives above the router, so a half-done
  * card survives leaving the session and coming back.
  */
@@ -33,6 +35,7 @@ export function useWordSession(active: boolean) {
   const [planning, setPlanning] = useState(false);
   const [planningMessage, setPlanningMessage] = useState('');
   const plannedSessions = useRef(new Set<string>());
+  const [planRequest, setPlanRequest] = useState(0);
   const [settledSession, setSettledSession] = useState('');
   const minutes = useRef(20);
 
@@ -51,6 +54,9 @@ export function useWordSession(active: boolean) {
   const [completedSentence, setCompletedSentence] = useState<string | null>(null);
   const [savedReviews, setSavedReviews] = useState<Record<string, ReviewResult>>({});
   const [completedTasks, setCompletedTasks] = useState<Set<string>>(new Set());
+  /** When the card just rated comes back. Shown on the next card, because rating moves straight on. */
+  const [lastSaved, setLastSaved] = useState<number | null>(null);
+  const typedLast = useRef(false);
 
   const activeTask = useRef('');
   const reviewLock = useRef(false);
@@ -60,7 +66,12 @@ export function useWordSession(active: boolean) {
   const item = queue?.items[index] ?? null;
   const taskKey = queue && item ? cardKey(queue.session_id, item) : '';
   activeTask.current = taskKey;
-  const clock = useActiveClock(taskKey, active && !revealed && !planning);
+  const sessionId = queue?.session_id ?? '';
+  const live = useRef({ sessionId, index, savedReviews });
+  live.current = { sessionId, index, savedReviews };
+  /** A card on screen, passed or answered: background planning must leave it alone. */
+  const reached = (entry: LearningQueueItem, at: number) => at <= live.current.index || Boolean(live.current.savedReviews[cardKey(live.current.sessionId, entry)]);
+  const clock = useActiveClock(taskKey, active && !revealed);
 
   useEffect(() => {
     const request = ++queueRequest.current;
@@ -79,48 +90,38 @@ export function useWordSession(active: boolean) {
     return () => { queueRequest.current += 1; };
   }, []);
 
-  // The planner only runs when the learner actually enters a session, once per queue.
+  // The planner picks the new words behind the round, once the learner enters it. Practice never waits for it.
   useEffect(() => {
-    if (!active || !queue || !queue.items.length || plannedSessions.current.has(queue.session_id)) return;
-    const current = queue;
-    plannedSessions.current.add(current.session_id);
-    let cancelled = false;
-    let finished = false;
-    let settled = current.session_id;
-    setPlanning(true);
-    setPlanningMessage('正在检查背词规划…');
+    if (!queue || plannedSessions.current.has(sessionId)) return;
+    setPlanning(false);
+    setPlanningMessage('');
+    if (!active || !queue.items.length) return;
+    plannedSessions.current.add(sessionId);
+    const current = () => live.current.sessionId === sessionId;
+    const round = { ...queue, items: queue.items.filter((entry, at) => !isNewWord(entry) || !reached(entry, at)) };
     (async () => {
+      let message = '';
       try {
-        const config = await loadModelConfig();
-        if (cancelled) return;
-        if (!config.enabled) {
-          setPlanningMessage('AI 未启用：当前使用离线备用顺序。开启 AI 后可重新规划。');
-          return;
-        }
-        setPlanningMessage('背词规划 Agent 正在结合词族、主题与回忆记录编排…');
-        const next = await planVocabulary(current);
-        if (cancelled) return;
-        plannedSessions.current.add(next.session_id);
-        settled = next.session_id;
-        setQueue(next);
-        setIndex(0);
-        setPlanningMessage(next.next_trigger);
+        if (!round.items.some(isNewWord) || !round.new_candidates?.length) return;
+        if (!(await loadModelConfig()).enabled) { message = 'AI 未启用：新词按本机规则挑选，先学你加入的词，再学更常用的词。'; return; }
+        if (!current()) return;
+        setPlanning(true);
+        setPlanningMessage('背词规划 Agent 正在从备选里挑今天的新词。先练着，不用等。');
+        const plan = await planVocabulary(round);
+        if (!plan || !current()) return;
+        setQueue((now) => now && now.session_id === sessionId ? placeNewWords(now, plan.picks, reached) : now);
+        message = `Agent 已选好新词 · ${plan.model}${plan.fallback ? '（已回退主模型）' : ''}。${plan.summary}`;
       } catch (e) {
-        if (!cancelled) setPlanningMessage('Agent 规划暂不可用，保留离线顺序。' + (e instanceof Error ? e.message : ''));
+        message = '这次没能让 Agent 选词，新词按本机规则挑选。' + (e instanceof Error ? e.message : '');
       } finally {
-        finished = true;
-        if (!cancelled) {
+        if (current()) {
           setPlanning(false);
-          setSettledSession(settled);
+          setPlanningMessage(message);
+          setSettledSession(sessionId);
         }
       }
     })();
-    return () => {
-      cancelled = true;
-      setPlanning(false);
-      if (!finished) plannedSessions.current.delete(current.session_id);
-    };
-  }, [active, queue?.session_id]);
+  }, [active, sessionId, planRequest]);
 
   // Moving to a card restores what was already saved for it, or starts it clean.
   useEffect(() => {
@@ -192,6 +193,7 @@ export function useWordSession(active: boolean) {
   function freeze() {
     const snapshot = { recall: recall.trim(), confidence };
     setFrozen(snapshot);
+    typedLast.current = Boolean(snapshot.recall);
     clock.pause();
     setRevealed(true);
     return snapshot;
@@ -208,73 +210,88 @@ export function useWordSession(active: boolean) {
     setHintsUsed(1);
   }
 
-  function submitReview(rating: Rating, answer: { recall: string; confidence: number | null }) {
+  /** `advance` moves on once saved: the learner has already compared, and the buttons showed when it comes back. */
+  async function submitReview(rating: Rating, answer: { recall: string; confidence: number | null }, advance: boolean) {
     if (!item || reviewResult || reviewLock.current || sentenceLock.current) return;
     reviewLock.current = true;
     setReviewPending(true);
-    const owner = taskKey;
-    reviewWord(item.card.word, rating, {
-      task_type: item.task_type,
-      expected_reviews: item.expected_reviews,
-      expected_epoch: item.expected_epoch,
-      recall_response: answer.recall || undefined,
-      confidence: answer.confidence ?? undefined,
-      hints_used: hintsUsed,
-      latency_ms: clock.elapsed(),
-    })
-      .then((result) => {
-        setSavedReviews((saved) => ({ ...saved, [owner]: result }));
-        if (activeTask.current === owner) setReviewResult(result);
-        if (result.next_interval_days <= 0) askAgain(owner, item, result);
-      })
-      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : '提交复习结果失败。'))
-      .finally(() => {
-        reviewLock.current = false;
-        setReviewPending(false);
+    setError(null);
+    const owner = taskKey, written = sentence.trim();
+    try {
+      const result = await reviewWord(item.card.word, rating, {
+        task_type: item.task_type,
+        expected_reviews: item.expected_reviews,
+        expected_epoch: item.expected_epoch,
+        recall_response: answer.recall || undefined,
+        confidence: answer.confidence ?? undefined,
+        hints_used: hintsUsed,
+        latency_ms: clock.elapsed(),
       });
+      setSavedReviews((saved) => ({ ...saved, [owner]: result }));
+      if (result.next_interval_days <= 0) askAgain(owner, item, result);
+      const kept = !advance || !written || await saveSentence(owner, item.card.word, written);
+      if (activeTask.current !== owner) return;
+      if (advance && kept) {
+        setLastSaved(result.next_interval_days);
+        setIndex((value) => value + 1);
+      } else setReviewResult(result);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '提交复习结果失败。');
+    } finally {
+      reviewLock.current = false;
+      setReviewPending(false);
+    }
   }
 
   function rate(rating: Rating) {
-    if (revealed) submitReview(rating, frozen ?? { recall: recall.trim(), confidence });
+    if (revealed) submitReview(rating, frozen ?? { recall: recall.trim(), confidence }, true);
   }
 
-  /** "I don't know it": show the answer and record the lapse in one step instead of two. */
+  /** "I don't know it": show the answer and record the lapse in one step. The card stays, because now is the time to study it. */
   function dontKnow() {
     if (revealed || reviewLock.current || sentenceLock.current) return;
-    submitReview('again', freeze());
+    submitReview('again', freeze(), false);
   }
 
-  /** Moves on. A written sentence is saved first; an empty one is skipped and writes no attempt. */
-  async function next() {
-    if (!item || !reviewResult || sentenceLock.current) return;
-    if (completedSentence === taskKey || !sentence.trim()) {
-      setIndex((value) => value + 1);
-      return;
-    }
+  /** Returns whether it was saved; a failure keeps the card and the text. */
+  async function saveSentence(owner: string, word: string, text: string): Promise<boolean> {
     sentenceLock.current = true;
     setSentencePending(true);
-    const owner = taskKey;
     try {
-      await recordAttempt({ word: item.card.word, task_type: 'collocation', response: sentence.trim(), phase: 'reconstruction' });
+      await recordAttempt({ word, task_type: 'collocation', response: text, phase: 'reconstruction' });
       setCompletedSentence(owner);
       setCompletedTasks((tasks) => new Set(tasks).add(owner));
-      if (activeTask.current === owner) setIndex((value) => value + 1);
+      return true;
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '保存重建任务失败。');
+      setError(reason instanceof Error ? reason.message : '保存造句失败。');
+      return false;
     } finally {
       sentenceLock.current = false;
       setSentencePending(false);
     }
   }
 
-  function jumpTo(position: number) {
-    if (!reviewLock.current && !sentenceLock.current) setIndex(position);
+  /** Moves on from a card that is already saved. A written sentence is saved first; an empty one writes nothing. */
+  async function next() {
+    if (!item || !reviewResult || sentenceLock.current) return;
+    const owner = taskKey, text = completedSentence === owner ? '' : sentence.trim();
+    if (text && !await saveSentence(owner, item.card.word, text)) return;
+    if (activeTask.current !== owner) return;
+    setLastSaved(null);
+    setIndex((value) => value + 1);
   }
 
+  function jumpTo(position: number) {
+    if (reviewLock.current || sentenceLock.current) return;
+    setLastSaved(null);
+    setIndex(position);
+  }
+
+  const canReplan = !planning && Boolean(queue?.new_candidates?.length) && Boolean(queue?.items.some((entry, at) => isNewWord(entry) && !reached(entry, at)));
   function replan() {
-    if (!queue || results.length) return;
-    plannedSessions.current.delete(queue.session_id);
-    setQueue({ ...queue, session_id: crypto.randomUUID() });
+    if (!canReplan) return;
+    plannedSessions.current.delete(sessionId);
+    setPlanRequest((value) => value + 1);
   }
 
   const total = queue?.items.length ?? 0;
@@ -292,13 +309,14 @@ export function useWordSession(active: boolean) {
   const comesBack = Boolean(item && queue?.items.slice(index + 1).some((entry) => entry.relearn && entry.card.word === item.card.word && entry.task_type === item.task_type));
   return {
     queue, item, index, total, loading, error, setError,
-    planning, planningMessage, replan,
-    /** Planning for the current round has ended or was never needed. */
-    settled: Boolean(queue) && (!queue!.items.length || settledSession === queue!.session_id),
+    planning, planningMessage, canReplan, replan,
+    /** Choosing words for the current round has ended or was never needed. */
+    settled: Boolean(queue) && (!queue!.items.length || settledSession === sessionId),
     recall, setRecall, confidence, setConfidence, revealed, reveal, dontKnow,
     answer: frozen?.recall ?? recall.trim(),
     hintVisible: showHint, hintUsed: hintsUsed > 0, takeHint,
     preview, reviewResult, reviewPending, rate,
+    lastSaved, typedLast: typedLast.current,
     sentence, setSentence, sentencePending, sentenceDone: completedSentence === taskKey, next,
     jumpTo, refreshQueue, results, comesBack,
     dueTotal: queue?.due_total ?? 0,
@@ -308,6 +326,8 @@ export function useWordSession(active: boolean) {
     remaining: remainingItems.length,
     remainingReviews: remainingItems.filter((entry) => entry.status === 'review').length,
     remainingNew: remainingItems.filter((entry) => entry.status === 'new').length,
+    /** From this learner's own pace once enough cards are timed. */
+    remainingMinutes: Math.ceil(remainingItems.reduce((sum, entry) => sum + itemSeconds(queue!.card_seconds, entry.task_type, isNewWord(entry)), 0) / 60),
   };
 }
 export type WordSessionState = ReturnType<typeof useWordSession>;

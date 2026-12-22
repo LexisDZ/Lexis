@@ -81,8 +81,13 @@ export function maskAnswer(card: WordCard): string {
   return sentence;
 }
 
+/** A typed answer without surrounding punctuation, extra spaces or capitals. */
+export function cleanAnswer(response: string): string {
+  return response.toLowerCase().trim().replace(/^[\s.,!?;:'"()[\]{}]+|[\s.,!?;:'"()[\]{}]+$/g, '').replace(/\s+/g, ' ');
+}
+
 export function scoreResponse(card: WordCard, task: VocabularyTask, response: string): 'correct' | 'incorrect' | 'unknown' | 'partial' {
-  const answer = response.toLowerCase().trim().replace(/^[\s.,!?;:'"()[\]{}]+|[\s.,!?;:'"()[\]{}]+$/g, '').replace(/\s+/g, ' ');
+  const answer = cleanAnswer(response);
   if (!answer) return 'unknown';
   const forms = formsOf(card.word);
   if (task === 'meaning_to_form') return forms.includes(answer) ? 'correct' : 'incorrect';
@@ -121,10 +126,12 @@ export function firmWords(attempts: AttemptRecord[]): Set<string> {
   for (const attempt of attempts) {
     if (attempt.task_type !== 'meaning_to_form' || attempt.phase === 'reconstruction') continue;
     const before = last.get(attempt.word);
+    last.set(attempt.word, attempt.created_at);
+    // One wrong letter neither proves nor disproves that the word is steady.
+    if (attempt.correctness === 'partial') continue;
     const recalled = attempt.rating ? attempt.rating !== 'again' && attempt.correctness !== 'incorrect' : attempt.correctness === 'correct';
     if (!recalled) firm.delete(attempt.word);
     else if (before && attempt.hints_used === 0 && gapDays(before, new Date(attempt.created_at)) >= 7) firm.add(attempt.word);
-    last.set(attempt.word, attempt.created_at);
   }
   return firm;
 }

@@ -1,7 +1,9 @@
-import { daysBetween, firmWords, gapDays, getWord, isIndependentRecall, localDate, PASSAGES, scoreResponse, selectedQuote, targetId, VOCABULARY_TASKS, WORDS, type VocabularyTask } from './local-content';
+import { cleanAnswer, daysBetween, firmWords, gapDays, getWord, isIndependentRecall, localDate, PASSAGES, scoreResponse, selectedQuote, targetId, VOCABULARY_TASKS, WORDS, type VocabularyTask } from './local-content';
 import { localTransaction, LocalStateConflictError, MAX_STATE_BYTES, readLocalState, validateState, type LocalState } from './local-store';
 import { emptyExtension, type CatalogEntry } from './learning-extension';
 import { contrast } from './word-screening';
+import { arrangeRound, cardSeconds, roundRoom } from './round';
+import { checkSpelling, type Spelling } from './spelling';
 import { schedule, SCHEDULER_VERSION, type ReviewEvidence } from './local-scheduler';
 import { replaceLocalState } from './local-store';
 import type { AgentPlan, AttemptRecord, EvidenceSummary, LearningQueue, LearningQueueItem, MistakeRecord, Rating, ReadingAnswer, ReadingPassage, ReviewResult, TaskType, WordCard, WordProgress } from './types';
@@ -41,6 +43,17 @@ function vocabularyTask(value: TaskType | undefined): VocabularyTask {
   if (!VOCABULARY_TASKS.includes(task as VocabularyTask)) throw new Error('此任务不能进行词汇评分。');
   return task as VocabularyTask;
 }
+/** Async on purpose: it may load the dictionary, which a storage transaction cannot wait for. */
+function spellingOf(word: string, task: TaskType | undefined, response: unknown): Promise<Spelling> {
+  const typed = typeof response === 'string' && (task ?? 'meaning_to_form') === 'meaning_to_form' ? cleanAnswer(response) : '';
+  return typed ? checkSpelling(word, typed) : Promise.resolve('other');
+}
+/** The exact check first; a wrong form can then still be the same word spelled another way, or one letter off. */
+function judge(card: WordCard, task: VocabularyTask, response: string | undefined, spelling: Spelling): AttemptRecord['correctness'] {
+  const exact = scoreResponse(card, task, response ?? '');
+  if (task !== 'meaning_to_form' || exact !== 'incorrect') return exact;
+  return spelling === 'same' ? 'correct' : spelling === 'slip' ? 'partial' : 'incorrect';
+}
 function makeAttempt(word: string, task: TaskType, response: string | undefined, correctness: AttemptRecord['correctness'], signals: { confidence?: number; hints_used?: number; latency_ms?: number; phase?: AttemptRecord['phase'] } = {}): AttemptRecord {
   validateSignals(signals.confidence, signals.hints_used, signals.latency_ms);
   return {
@@ -71,17 +84,17 @@ function reviewHistory(state: LocalState, id: string): Pick<ReviewEvidence, 'gap
   const now = new Date(), tries = state.attempts.filter(a => a.target_id === id && a.phase !== 'reconstruction').map(a => a.created_at);
   return { gap: tries.length ? gapDays(tries.at(-1)!, now) : null, triesToday: tries.filter(at => gapDays(at, now) === 0).length };
 }
-/** First form-recall day per word, and the words recalled again without help on a later day. */
-function formRecall(state: LocalState): { firstDay: Map<string, string>; spaced: Set<string> } {
-  const firstDay = new Map<string, string>(), spaced = new Set<string>();
+/** First form-recall day per word, the words already known when first asked, and those recalled again without help on a later day. */
+function formRecall(state: LocalState): { firstDay: Map<string, string>; known: Set<string>; spaced: Set<string> } {
+  const firstDay = new Map<string, string>(), known = new Set<string>(), spaced = new Set<string>();
   for (const a of state.attempts) {
     if (a.task_type !== 'meaning_to_form' || a.phase === 'reconstruction') continue;
     const day = localDate(new Date(a.created_at)), first = firstDay.get(a.word);
-    if (!first) { firstDay.set(a.word, day); continue; }
-    const recalled = a.rating ? a.rating !== 'again' && a.correctness !== 'incorrect' : a.correctness === 'correct';
+    if (!first) { firstDay.set(a.word, day); if (isIndependentRecall(a)) known.add(a.word); continue; }
+    const recalled = a.rating ? a.rating !== 'again' && a.correctness !== 'incorrect' && a.correctness !== 'partial' : a.correctness === 'correct';
     if (day > first && recalled && a.hints_used === 0 && a.gap_days !== 0) spaced.add(a.word);
   }
-  return { firstDay, spaced };
+  return { firstDay, known, spaced };
 }
 function supply(state: LocalState): void {
   const generated = new Set(state.batches.flatMap((batch) => batch.words));
@@ -108,13 +121,18 @@ function queueItem(card: WordCard, task: VocabularyTask, state: LocalState, met:
     reason: previous ? '到期复习优先；超出原定间隔越多、记忆越不稳的越先练。' : '先学你自己加入的词，再学为你的目标选的词；同类里先学更常用的。',
     relation_to_previous: null, learning_objective: objectives[task] };
 }
+/**
+ * How many times its interval the meaning of a word may wait while its form, the harder direction, is recalled.
+ * Practice in one direction carries over to the other only in part, so the check is stretched, never dropped.
+ */
+const MEANING_STRETCH = 4;
 /** Extra new words offered to the planner, so that it chooses instead of only ordering. */
 const NEW_ALTERNATIVES = 12;
 export function getLearningQueue(minutes: number): Promise<LearningQueue> {
-  if (!Number.isInteger(minutes) || minutes < 10 || minutes > 90) return Promise.reject(new Error('学习时间应为 10–90 分钟。'));
+  if (!Number.isInteger(minutes) || minutes < 5 || minutes > 120) return Promise.reject(new Error('学习时间应为 5–120 分钟。'));
   return localTransaction(true, (state) => {
     supply(state);
-    const limit = Math.max(4, Math.min(14, Math.floor(minutes / 3)));
+    const seconds = cardSeconds(state.attempts), fits = roundRoom(minutes, seconds);
     const generated = state.batches.flatMap((batch) => batch.words);
     const introduced = new Set(Object.values(state.progress).map((progress) => progress.word));
     const today = localDate(), lastSeen = new Map<string, string>(), seenToday = new Set<string>();
@@ -136,55 +154,74 @@ export function getLearningQueue(minutes: number): Promise<LearningQueue> {
       .map((progress) => ({ progress, risk: risk(progress) }))
       .sort((a, b) => b.risk - a.risk || a.progress.stability - b.progress.stability || b.progress.lapses - a.progress.lapses)
       .map((entry) => entry.progress);
-    // Words missed earlier today were promised this round: other reviews must not crowd them out, but they come after those.
+    // Words missed earlier today were promised this round: they get their places first, but are asked after the others.
     const missed = due.filter((progress) => lastSeen.get(idOf(progress)) === today);
     // One task per word per day: another task type shows the word or its meaning and would give this one away.
     const inRound = new Set(seenToday);
-    const others = due.filter((progress) => !inRound.has(progress.word) && Boolean(inRound.add(progress.word)));
+    const carried = (progress: WordProgress) => {
+      const form = state.progress[targetId(progress.word, 'meaning_to_form')], recalled = (p: WordProgress) => p.last_rating !== 'again' && !p.hints_used;
+      return progress.last_task_type === 'form_to_meaning' && Boolean(form) && recalled(progress) && recalled(form) && form.stability >= progress.stability && risk(progress) < MEANING_STRETCH;
+    };
+    const oncePerWord = (list: WordProgress[]) => list.filter((progress) => !inRound.has(progress.word) && Boolean(inRound.add(progress.word)));
+    const sentence = (progress: WordProgress) => progress.last_task_type === 'collocation';
+    const others = oncePerWord(due.filter((progress) => !sentence(progress) && !carried(progress)));
     const met = [...introduced].map(getWord), firm = firmWords(state.attempts);
-    const held = missed.slice(0, limit), roundCards = held.map((progress) => getWord(progress.word)), picked: WordProgress[] = [];
+    const held = missed.filter((progress) => fits(progress.last_task_type)), roundCards = held.map((progress) => getWord(progress.word)), picked: WordProgress[] = [];
     for (const progress of others) {
-      if (picked.length >= limit - held.length) break;
       // The prompt of one synonym names the other ("不是 luggage"), so both must not be open questions in one round.
       if (roundCards.some((card) => contrast(card, getWord(progress.word)) === 'meaning')) continue;
+      if (!fits(progress.last_task_type)) break;
       picked.push(progress);
       roundCards.push(getWord(progress.word));
     }
     const review = (progress: WordProgress, seen: boolean) => ({ ...queueItem(getWord(progress.word), vocabularyTask(progress.last_task_type), state, met), ...(seen ? { seen_today: true } : {}) });
-    const items: LearningQueueItem[] = [...picked.map((progress) => review(progress, false)), ...held.map((progress) => review(progress, true))];
-    const { firstDay, spaced } = formRecall(state);
+    const reviews: LearningQueueItem[] = picked.map((progress) => review(progress, false));
+    const { firstDay, known, spaced } = formRecall(state);
     // Other task types show the word itself, so they wait until its form has been recalled on a later day.
-    for (const word of generated) {
-      if (items.length >= limit) break;
-      if (!spaced.has(word) || inRound.has(word)) continue;
-      const task = VOCABULARY_TASKS.find((kind) => !state.progress[targetId(word, kind)]);
-      if (task) { items.push(queueItem(getWord(word), task, state, met)); inRound.add(word); }
-    }
-    const demonstrated = demonstratedWords(state);
-    const metToday = [...firstDay.values()].filter((day) => day === today).length;
-    const waiting = new Set(generated.filter((word) => !introduced.has(word)));
-    const newSlots = Math.max(0, Math.min(limit - items.length, (state.extension ?? emptyExtension()).profile.newLimit - metToday));
+    const followUp = (task: VocabularyTask, allowed: (card: WordCard) => boolean = () => true) => {
+      for (const word of generated) {
+        if (!spaced.has(word) || inRound.has(word) || VOCABULARY_TASKS.find((kind) => !state.progress[targetId(word, kind)]) !== task || !allowed(getWord(word))) continue;
+        if (!fits(task)) break;
+        reviews.push(queueItem(getWord(word), task, state, met));
+        inRound.add(word);
+      }
+    };
+    followUp('form_to_meaning');
+    // The limit is about words to learn. One that was already known took a few seconds and leaves room for another.
+    const metToday = [...firstDay].filter(([word, day]) => day === today && !known.has(word)).length;
+    const newLimit = Math.max(0, (state.extension ?? emptyExtension()).profile.newLimit - metToday);
+    const demonstrated = demonstratedWords(state), waiting = new Set(generated.filter((word) => !introduced.has(word)));
     // Any choice from this list is safe: a word that could be mistaken for another waits until that one is firm.
-    const taken = [...items.map((item) => item.card), ...met.filter((card) => !firm.has(card.word))], shortlist: WordCard[] = [];
-    if (newSlots) for (const card of generated.filter((word) => !introduced.has(word)).map(getWord).sort((a, b) => newWordScore(b, demonstrated, waiting) - newWordScore(a, demonstrated, waiting))) {
-      if (shortlist.length >= newSlots + NEW_ALTERNATIVES) break;
+    const taken = [...roundCards, ...reviews.map((item) => item.card), ...met.filter((card) => !firm.has(card.word))], shortlist: WordCard[] = [];
+    if (newLimit) for (const card of [...waiting].map(getWord).sort((a, b) => newWordScore(b, demonstrated, waiting) - newWordScore(a, demonstrated, waiting))) {
+      if (shortlist.length >= newLimit + NEW_ALTERNATIVES) break;
       if (taken.some((other) => contrast(card, other))) continue;
       shortlist.push(card);
       taken.push(card);
     }
+    let newSlots = 0;
+    while (newSlots < Math.min(newLimit, shortlist.length) && fits('meaning_to_form', true)) newSlots++;
+    if (!newSlots) shortlist.length = 0;
+    // A sentence takes about as long as two or three recalls and nothing here can grade it, so sentences use the time left over.
+    const apart = (card: WordCard) => !shortlist.some((other) => contrast(card, other));
+    const sentences = oncePerWord(due.filter((progress) => sentence(progress) && !missed.includes(progress) && apart(getWord(progress.word)))).filter(() => fits('collocation'));
+    reviews.push(...sentences.map((progress) => review(progress, false)));
+    followUp('collocation', apart);
+    reviews.push(...held.map((progress) => review(progress, true)));
     const fresh = shortlist.map((card) => queueItem(card, 'meaning_to_form', state, met));
-    items.push(...fresh.slice(0, newSlots));
+    const items = arrangeRound(reviews, fresh.slice(0, newSlots));
     const selected = new Set(items.map((item) => item.card.word));
     const available = generated.filter((word) => !introduced.has(word) && !selected.has(word)).length;
-    return { generated_at: new Date().toISOString(), duration_minutes: minutes, theme: 'academic', items, new_candidates: fresh.slice(newSlots),
-      session_id: crypto.randomUUID(), due_total: others.length + missed.length, learning_objective: '回忆 → 对照反馈 → 新句重建 → 间隔复习',
+    return { generated_at: new Date().toISOString(), duration_minutes: minutes, theme: 'academic', items, new_candidates: fresh.slice(newSlots, newSlots + NEW_ALTERNATIVES), card_seconds: seconds,
+      session_id: crypto.randomUUID(), due_total: others.length + missed.length + sentences.length, learning_objective: '回忆 → 对照反馈 → 间隔复习',
       next_trigger: items.length ? '完成本次任务后可刷新队列，练习其它技能。' : '今天的任务已完成，可阅读或等待下一次复习。',
       generation_state: { batches: structuredClone(state.batches), generated_words: generated,
         available_new_words: available, should_generate_next: available <= 3 && generated.length < WORDS.length,
         next_trigger: '内置 12 个词和阅读材料，关闭网络也能练习。' } };
   });
 }
-export function reviewWord(word: string, rating: Rating, options: ReviewOptions = {}): Promise<ReviewResult> {
+export async function reviewWord(word: string, rating: Rating, options: ReviewOptions = {}): Promise<ReviewResult> {
+  const spelling = await spellingOf(word, options.task_type, options.recall_response);
   return localTransaction(true, (state) => {
     if (!['again', 'hard', 'good', 'easy'].includes(rating)) throw new Error('无效评分。');
     const card = getWord(word), task = vocabularyTask(options.task_type), id = targetId(word, task);
@@ -194,12 +231,12 @@ export function reviewWord(word: string, rating: Rating, options: ReviewOptions 
     const expected = options.expected_reviews ?? previous?.reviews ?? 0;
     if (!Number.isInteger(expected) || expected !== (previous?.reviews ?? 0)) throw new LocalStateConflictError('这个任务已经保存，请刷新队列。');
     const response = responseText(options.recall_response);
-    const correctness = scoreResponse(card, task, response ?? '');
+    const correctness = judge(card, task, response, spelling);
     const history = reviewHistory(state, id);
     const attempt = makeAttempt(word, task, response, correctness, { ...options, phase: response ? 'retrieval' : 'study' });
     attempt.rating = rating;
     if (history.gap != null) attempt.gap_days = history.gap;
-    const next = schedule(previous, { rating, correctness, hinted: Boolean(options.hints_used), ...history });
+    const next = schedule(previous, { rating, correctness, hinted: Boolean(options.hints_used), slip: task === 'meaning_to_form' && correctness === 'partial', ...history });
     const progress = {
       word, stability: next.stability, difficulty: next.difficulty, due_at: next.due_at,
       reviews: (previous?.reviews ?? 0) + 1, lapses: next.lapses, last_rating: rating,
@@ -217,12 +254,13 @@ export function reviewWord(word: string, rating: Rating, options: ReviewOptions 
  * What a review would do before it is saved: the objective check of the typed
  * answer and the interval each rating leads to. Reads only; reviewWord stays the writer.
  */
-export function previewReview(word: string, options: { task_type?: TaskType; recall_response?: string; hints_used?: number } = {}): Promise<{ correctness: AttemptRecord['correctness']; intervals: Record<Rating, number> }> {
+export async function previewReview(word: string, options: { task_type?: TaskType; recall_response?: string; hints_used?: number } = {}): Promise<{ correctness: AttemptRecord['correctness']; intervals: Record<Rating, number> }> {
+  const spelling = await spellingOf(word, options.task_type, options.recall_response);
   return localTransaction(false, (state) => {
     const card = getWord(word), task = vocabularyTask(options.task_type);
-    const correctness = scoreResponse(card, task, responseText(options.recall_response) ?? '');
+    const correctness = judge(card, task, responseText(options.recall_response), spelling);
     const id = targetId(word, task), history = reviewHistory(state, id);
-    const days = (rating: Rating) => schedule(state.progress[id], { rating, correctness, hinted: Boolean(options.hints_used), ...history }).days;
+    const days = (rating: Rating) => schedule(state.progress[id], { rating, correctness, hinted: Boolean(options.hints_used), slip: task === 'meaning_to_form' && correctness === 'partial', ...history }).days;
     return { correctness, intervals: { again: days('again'), hard: days('hard'), good: days('good'), easy: days('easy') } };
   });
 }

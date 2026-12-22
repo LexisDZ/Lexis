@@ -1,5 +1,11 @@
-/** Cards to put between a miss and asking again. Spaced retrieval beats massed; the exact number is our choice. */
-export const RELEARN_LAG = 4;
+/**
+ * Cards to put between a miss and asking again. Longer gaps within a sitting hold
+ * better a week later (Karpicke & Bauernschmidt 2011: 49%, 64% and 75% for about 5,
+ * 10 and 30 trials), but a miss needs an answer the learner has not lost yet, so 10.
+ */
+export const RELEARN_LAG = 10;
+/** With fewer cards than this left, asking again would only echo the answer just shown. */
+export const RELEARN_MIN = 4;
 
 /**
  * Where a missed target goes back into the running round: an index in the queue,
@@ -8,7 +14,6 @@ export const RELEARN_LAG = 4;
  * The daily try limit is the scheduler's job, not this function's.
  */
 export function relearnPosition(index: number, total: number): number | null {
-  // Too few cards left to space the retry: asking at once would only echo the answer just shown.
-  const position = index + 1 + RELEARN_LAG;
-  return position <= total ? position : null;
+  const ahead = total - index - 1;
+  return ahead < RELEARN_MIN ? null : index + 1 + Math.min(RELEARN_LAG, ahead);
 }

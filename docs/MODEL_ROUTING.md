@@ -2,7 +2,7 @@
 
 点词与双击更新：点一下英文单词只读本机词典，不调用模型。双击句子会把这一句发给 translation Agent（默认轻量模型，失败回退主模型一次），译文存为 candidate 并在本机复用；“AI 语境讲解 / AI 句子讲解”需用户在面板里点击才发送。详见 LEARNING_AGENTS.md。
 
-0.5.0 更新：增加背词规划 vocabulary_planner、阅读创作 reading_author，现共10个任务Agent，旧配置自动补齐到主模型。启用AI后进入练习会自动请求队列编排；词书生成、阅读创作与阅读点词/点句已经直接接入页面和本机记录。发送内容、JSON校验与失败策略见 LEARNING_AGENTS.md。
+0.5.0 更新：增加背词规划 vocabulary_planner、阅读创作 reading_author，现共10个任务Agent，旧配置自动补齐到主模型。启用 AI 后进入练习，有备选新词时会在后台请求一次选词（没有可选的就不请求）；词书生成、阅读创作与阅读点词/点句已经直接接入页面和本机记录。发送内容、JSON校验与失败策略见 LEARNING_AGENTS.md。
 
 0.4.0 更新：入口改为“我的 → AI 模型”（顶部设置也可进入），模型和任务分配折叠显示。阅读讲解/回答反馈要求结构化 JSON：feedback、evidence_quote、uncertainty、next_task，引用必须来自输入，格式不符会触发主模型回退。其余 Agent 仍是文本任务。输出、模型 ID、提示版本和原输入保存为 candidate，可标记可疑反馈；学习备份包含这些个人记录，模型密钥仍不包含。
 

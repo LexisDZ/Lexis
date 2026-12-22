@@ -33,6 +33,7 @@ export function TodayScreen({ session, overview, router }: { session: WordSessio
       {ready && session.remaining ? <div className="today-split" aria-label="任务构成">
         <span><i className="dot review" aria-hidden="true" />复习 {session.remainingReviews}</span>
         <span><i className="dot new" aria-hidden="true" />新词 {session.remainingNew}</span>
+        <span>约 {session.remainingMinutes} 分钟</span>
       </div> : null}
       {ready && !started && session.dueTotal > session.total ? <p className="today-more">共 {session.dueTotal} 项到期，先练这一轮就好。</p> : null}
       <button className="primary-button big" aria-label="开始主动回忆" disabled={!ready} onClick={() => router.push({ name: 'session' })}>

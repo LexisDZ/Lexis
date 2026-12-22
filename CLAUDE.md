@@ -11,11 +11,12 @@ All web commands run from the repo root with `--prefix web` (on Windows PowerShe
 ```powershell
 npm ci --prefix web
 npm run dev --prefix web            # Next dev server
-npm run lint --prefix web           # typecheck + offline-runtime (53) + model-router (9) + learning-agents (4) tests
+npm run lint --prefix web           # typecheck + offline-runtime (59) + model-router (9) + learning-agents (3) tests
 npm run build --prefix web          # next build → web/build, then generates content-hashed sw.js
 npm run test:browser --prefix web   # Playwright vs. built web/build (run build first)
 npm run test:mobile --prefix web
 npm run test:ai-vocabulary --prefix web
+node web/scripts/simulate-learning.mjs   # compares round/scheduling rules on a simulated learner (seconds, no network)
 npm run build:android --prefix web  # needs JDK21 + SDK36; outputs dist/Lexis-<version>-debug.apk + .sha256
 ```
 
@@ -32,12 +33,12 @@ npm run build:android --prefix web  # needs JDK21 + SDK36; outputs dist/Lexis-<v
 
 ```text
 LexisApp (composition root) → app/router.ts (history-backed stack) → screens/* (5 tabs: 今日/练习/阅读/词库/我的)
-session/useWordSession (queue + recall/compare/sentence steps; lives above the router so progress survives leaving)
-  api.ts → local-runtime.ts → local-content.ts / local-scheduler.ts
+session/useWordSession (queue + recall/compare steps; lives above the router so progress survives leaving)
+  api.ts → local-runtime.ts → local-content.ts / local-scheduler.ts / round.ts / spelling.ts
   screens → learning-hub.ts → learning-extension.ts
   local-store.ts → IndexedDB (learning projection + events journal)
   model-connection.ts → model-router.ts → native ModelGateway | browser fetch
-  learning-agents.ts / agent-learning-contracts.ts → planner + reading-author agents
+  learning-agents.ts / agent-learning-contracts.ts → planner (picks new words) + reading-author agents
   word-top-up.ts → ai-vocabulary.ts (propose → write) ↔ word-screening.ts (offline filter)
 lookup/LookupLayer.tsx (document-level tap → word, double tap → sentence) → lookup.ts → ecdict-lookup.json (lazy chunk)
 ```
@@ -47,7 +48,7 @@ lookup/LookupLayer.tsx (document-level tap → word, double tap → sentence) �
 - **Navigation**: depth 0 is always Today and tab roots sit at depth 1, so top-bar back, browser back and Android system back agree. On Android that holds only because `MainActivity` registers an `OnBackPressedCallback`: it first calls `window.lexisHandleBack()` (closes an open lookup sheet), then `webView.goBack()`, and leaves the app only from Today. History entries count for back only when a real user gesture created them, so test this with `adb shell input tap`, not scripted clicks. Reload restarts at Today. Screens with their own route instead of in-page state keep this working, so add a route rather than a local "active item" state.
 - **Storage**: IndexedDB `lexis-offline-v1`, version 2. `learning/state` is the schema-1 projection (kept for old backups) with `extension.version=1` (profile, catalog, practice events/audio, personal hooks, readings, tutor candidates). The `events` store journals Attempts/PracticeEvents; projection and journal are written in the **same transaction**. Keep `expected_reviews` and restore-epoch protection against stale/duplicate submits.
 - **Backup** (`lexis.offline-backup.v1`, 20 MiB cap, excludes model keys): replacement validates the full snapshot then clears/rebuilds both stores; manual merge (`backup-merge.ts`) previews, dedupes by ID, rejects same-ID-different-content, and asks the user to resolve progress conflicts.
-- **Scheduling**: `evidence-v2` heuristic (not FSRS): stability grows only by the days a memory survived, so same-day repeats earn nothing. Golden vectors (whole review histories) in `web/tests/fixtures/scheduler-evidence-v2.json`; bump the version for any rule change, including the hint mapping. A missed card is re-inserted into the running round by `useWordSession` *after* planning (`lib/relearning.ts`), because the planner contract requires unique `word:task` ids. Other task types of a word wait until its form was recalled on a later day. Add data to attempts as optional fields, not new enum values: older installs reject unknown enums and with them the whole backup. Due reviews rank by elapsed days ÷ interval, and a word is asked in only one task type per day (another type would show the answer). With AI enabled, the planner agent orders the round and picks its new words from `items` + `new_candidates`; it cannot drop a review, change the number of new words, or put a review after a new word. Local order is the fallback. A look-alike or synonym of a word that is not yet firm (`firmWords`: recalled unaided after 7+ days) is held back, then shown with `contrasts`; a meaning→form prompt must name known synonyms ("不是 …") or a right answer gets marked wrong.
+- **Scheduling**: `evidence-v3` heuristic (not FSRS): stability grows only by the days a memory survived, so same-day repeats earn nothing. Golden vectors (whole review histories) in `web/tests/fixtures/scheduler-evidence-v3.json`; bump the version for any rule change, including the hint mapping. A missed card is re-inserted into the running round by `useWordSession` (`lib/relearning.ts`), 10 cards later when there is room. Other task types of a word wait until its form was recalled on a later day. Add data to attempts as optional fields, not new enum values: older installs reject unknown enums and with them the whole backup. Due reviews rank by elapsed days ÷ interval, and a word is asked in only one task type per day (another type would show the answer). `lib/round.ts` fills a round by time (`dailyMinutes` and the learner's own pace), not by a fixed count, in this order: missed today, due form/meaning, new words, then sentences with whatever time is left. A meaning check is stretched to 4× its interval while the form, the harder direction, holds. Reviews are chosen and ordered on the device; with AI enabled the planner only picks the new words from `items` + `new_candidates`, in the background, and `placeNewWords` changes only cards not reached yet. Never make practice wait for a model. The simulation behind these choices is `web/scripts/simulate-learning.mjs`; rerun it before changing them. A look-alike or synonym of a word that is not yet firm (`firmWords`: recalled unaided after 7+ days) is held back, then shown with `contrasts`; a meaning→form prompt must name known synonyms ("不是 …") or a right answer gets marked wrong.
 - **AI**: five API formats (Chat, Responses, Anthropic, Gemini, Ollama), per-agent profile, at most two requests (dedicated model fails → main model once). No built-in LLM. Android `ModelGateway` seals keys with Keystore AES-GCM and never returns them to the WebView; browser keys are session-only. Legacy routing configs upgrade new agents to main; never delete old mappings.
 - **Native plugins** (`android/offline/app/src/main/java/com/lexis/ai`): ModelGateway, LearningAudio (TTS + ≤60s recording), LearningReminder (one-shot inexact AlarmManager notifications), LearningFiles (system document import/export).
 - Browser: theme in localStorage; optional static-only service worker generated by `web/scripts/build-offline-cache.mjs` (never caches keys or AI responses).

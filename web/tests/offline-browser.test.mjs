@@ -78,16 +78,17 @@ try {
   await page.keyboard.press('Enter');
   await page.locator('.answer-check').getByText('与参考一致', { exact: true }).waitFor();
   await page.locator('.rating-grid').getByText('天后', { exact: false }).first().waitFor();
+  // One tap on a rating saves and moves on; an optional sentence is saved with it.
+  await page.locator('summary').filter({ hasText: '用它造个句（可选）' }).click();
+  await page.locator('.word-card .reconstruction textarea').fill('Today I use ' + firstWord + ' in my work.');
+  await page.screenshot({path:resolve(web, '../.test-artifacts/compare-card.png')});
   await page.getByRole('button', { name: '还算顺利', exact: true }).click();
-  await page.locator('.word-card').getByText('本次回答已保存。', { exact: false }).waitFor();
-  state = await rawState();
-  assert.equal(state.attempts.length, 1);
-  const savedWord = state.attempts[0].word;
-  await page.locator('.word-card .reconstruction textarea').fill('Today I use ' + savedWord + ' in my work.');
-  await page.getByRole('button', { name: '保存造句，下一项', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('.queue-item.active')?.textContent?.includes('目标 2'));
+  await page.locator('.saved-note').getByText('已保存 · 3 天后', { exact: true }).waitFor();
+  assert.ok(await page.evaluate(() => document.activeElement?.tagName !== 'TEXTAREA'), 'a first meeting does not open the keyboard');
   state = await rawState();
   assert.equal(state.attempts.length, 2);
+  assert.equal(state.attempts[0].word, firstWord);
   assert.equal(state.attempts[1].phase, 'reconstruction');
   // Return to a saved card: its feedback remains and another rating is hidden.
   await page.locator('summary').filter({hasText: '本轮任务'}).click();
@@ -104,12 +105,12 @@ try {
   await page.getByText('项待完成', { exact: true }).waitFor();
   await page.getByRole('button', { name: '开始主动回忆', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('.queue-item.active')?.textContent?.includes('目标 2'));
-  // "Don't know" shows the answer and records the lapse in one tap; skipping the sentence writes nothing more.
+  // "Don't know" shows the answer, records the lapse and stays for study; moving on writes nothing more.
   const beforeSkip = (await rawState()).attempts.length;
   const roundSize = await page.locator('.queue-item').count();
   await page.getByRole('button', { name: '不认识', exact: true }).click();
   await page.locator('.word-card').getByText('隔几项会再问你一次。', { exact: false }).waitFor();
-  await page.getByRole('button', { name: '跳过造句，下一项', exact: true }).click();
+  await page.getByRole('button', { name: '下一项', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('.queue-item.active')?.textContent?.includes('目标 3'));
   state = await rawState();
   assert.equal(state.attempts.length, beforeSkip + 1, 'Skipping the sentence records only the review');
@@ -124,6 +125,13 @@ try {
   const missedWord = state.attempts.at(-1).word;
   assert.equal(await page.locator('.queue-item').count(), roundSize + 1);
   await page.locator('summary').filter({hasText: '本轮任务'}).click();
+  // One wrong letter is named as such, and there is no fine-grained rating for it.
+  await page.locator('.queue-item').nth(3).click();
+  const fourth = state.batches[0].words[3];
+  await page.locator('.word-card textarea').first().fill(fourth.slice(0, 2) + fourth.slice(3));
+  await page.keyboard.press('Enter');
+  await page.locator('.answer-check').getByText('只差一个字母，不算忘记', { exact: true }).waitFor();
+  assert.equal(await page.locator('.rating-button').count(), 2);
   await page.locator('.queue-item').last().click();
   await page.locator('.word-card').getByText('重练', { exact: true }).waitFor();
   await page.locator('.word-card textarea').first().fill(missedWord);
@@ -132,8 +140,6 @@ try {
   assert.equal(await page.locator('.rating-button').count(), 2);
   await page.screenshot({path:resolve(web, '../.test-artifacts/relearn-card.png')});
   await page.getByRole('button', { name: '想起来了', exact: true }).click();
-  await page.locator('.word-card').getByText('下次复习：明天。', { exact: false }).waitFor();
-  await page.getByRole('button', { name: '跳过造句，下一项', exact: true }).click();
   await page.getByRole('heading', { name: '本轮练习完成' }).waitFor();
   await page.screenshot({path:resolve(web, '../.test-artifacts/session-summary.png')});
   assert.equal((await rawState()).attempts.at(-1).gap_days, 0);

@@ -66,6 +66,8 @@ export interface LearningQueue {
   next_trigger: string;
   generation_state: WordGenerationState;
   session_id: string;
+  /** Seconds this learner needs per card, by task type; product estimates until enough answers are timed. */
+  card_seconds: Record<Exclude<TaskType, 'reading_retelling'>, number>;
   /** Every target due today or earlier, including those that did not fit in this round. */
   due_total: number;
   learning_objective: string;
