@@ -1,9 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 330" width="880" height="330" role="img" aria-labelledby="ti de">
-<title id="ti">Lexis 的 Agent 架构</title><desc id="de">选词：你的目标交给 AI 提候选词，本机筛选，AI 写词条，本机核对后入库。练习：本机安排一轮，AI 在后台从备选里挑新词，你回忆并评分，本机算出下次复习日，到期后再排进新的一轮。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 580" width="880" height="580" role="img" aria-labelledby="ti de">
+<title id="ti">Lexis 的 Agent 架构</title><desc id="de">对话：你说一句话，AI 从固定的工具里选，本机执行并逐条列出，可以撤销，结果改变目标、词和今天的课。选词：你的目标交给 AI 提候选词，本机筛选，AI 写词条，本机核对后入库。练习：本机安排一轮，AI 在后台从备选里挑新词，你回忆并评分，本机算出下次复习日，到期后再排进新的一轮。复盘：本机统计哪里总出错，AI 找原因、定练法，写进学习记忆；之后选词、词序、文章、讲解和对话都先读它，下次复盘由本机核对有没有好转。</desc>
 <style>text{font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}.t{font-size:15px;font-weight:650;text-anchor:middle}.s{font-size:12px;text-anchor:middle}.h{font-size:13px;font-weight:650;fill:#334155}.l{font-size:12px;fill:#475569}</style>
 <defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 8 4 0 8z" fill="#64748b"/></marker></defs>
-<rect x=".5" y=".5" width="879" height="329" rx="16" fill="#fff" stroke="#e2e8f0"/>
-<text x="20" y="40" class="h">选词</text>
+<rect x=".5" y=".5" width="879" height="579" rx="16" fill="#fff" stroke="#e2e8f0"/>
+<text x="20" y="40" class="h">对话</text>
+<rect x="20" y="58" width="148" height="62" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/><text x="94" y="85" class="t" fill="#78350f">你说一句话</text><text x="94" y="105" class="s" fill="#78350f">下周去日本出差</text>
+<rect x="193" y="58" width="148" height="62" rx="12" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/><text x="267" y="85" class="t" fill="#4c1d95">AI 选工具</text><text x="267" y="105" class="s" fill="#4c1d95">学习助手 Agent</text>
+<rect x="366" y="58" width="148" height="62" rx="12" fill="#e0ecff" stroke="#3b5bdb" stroke-width="1.5"/><text x="440" y="85" class="t" fill="#1e3a8a">本机执行</text><text x="440" y="105" class="s" fill="#1e3a8a">工具固定，不能改分</text>
+<rect x="539" y="58" width="148" height="62" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/><text x="613" y="85" class="t" fill="#78350f">你看到每一步</text><text x="613" y="105" class="s" fill="#78350f">不合适就撤销</text>
+<rect x="712" y="58" width="148" height="62" rx="12" fill="#e0ecff" stroke="#3b5bdb" stroke-width="1.5"/><text x="786" y="85" class="t" fill="#1e3a8a">今天的课</text><text x="786" y="105" class="s" fill="#1e3a8a">目标、词、主题都变</text>
+<path d="M171 89H189" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M344 89H362" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M517 89H535" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M690 89H708" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#a)"/>
+<g transform="translate(0 124)"><text x="20" y="40" class="h">选词</text>
 <rect x="20" y="58" width="148" height="62" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/><text x="94.0" y="85" class="t" fill="#78350f">你的目标</text><text x="94.0" y="105" class="s" fill="#78350f">主题、程度</text>
 <rect x="193" y="58" width="148" height="62" rx="12" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/><text x="267.0" y="85" class="t" fill="#4c1d95">AI 提候选词</text><text x="267.0" y="105" class="s" fill="#4c1d95">练习材料 Agent</text>
 <rect x="366" y="58" width="148" height="62" rx="12" fill="#e0ecff" stroke="#3b5bdb" stroke-width="1.5"/><text x="440.0" y="85" class="t" fill="#1e3a8a">本机筛选</text><text x="440.0" y="105" class="s" fill="#1e3a8a">词典、词频、易混词</text>
@@ -24,7 +34,19 @@
 <path d="M517 209.0H535" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#a)"/>
 <path d="M613.0 243V262H94.0V244" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#a)"/>
 <text x="353" y="280" class="l" text-anchor="middle">到期后再考</text>
-<rect x="20" y="299" width="14" height="14" rx="4" fill="#ede9fe" stroke="#7c3aed"/><text x="40" y="310" class="l">AI（需联网，可不开）</text>
-<rect x="190" y="299" width="14" height="14" rx="4" fill="#e0ecff" stroke="#3b5bdb"/><text x="210" y="310" class="l">本机规则</text>
-<rect x="285" y="299" width="14" height="14" rx="4" fill="#fef3c7" stroke="#d97706"/><text x="305" y="310" class="l">你</text>
-</svg>
+<text x="20" y="304" class="h">复盘</text>
+<rect x="20" y="318" width="148" height="62" rx="12" fill="#e0ecff" stroke="#3b5bdb" stroke-width="1.5"/><text x="94.0" y="345" class="t" fill="#1e3a8a">本机统计错处</text><text x="94.0" y="365" class="s" fill="#1e3a8a">忘了几次、写成什么</text>
+<rect x="193" y="318" width="148" height="62" rx="12" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/><text x="267.0" y="345" class="t" fill="#4c1d95">AI 找原因</text><text x="267.0" y="365" class="s" fill="#4c1d95">学习分析 Agent</text>
+<rect x="366" y="318" width="148" height="62" rx="12" fill="#e0ecff" stroke="#3b5bdb" stroke-width="1.5"/><text x="440.0" y="345" class="t" fill="#1e3a8a">学习记忆</text><text x="440.0" y="365" class="s" fill="#1e3a8a">一条一个弱点，可删</text>
+<rect x="539" y="318" width="148" height="62" rx="12" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/><text x="613.0" y="345" class="t" fill="#4c1d95">各 Agent 先读它</text><text x="613.0" y="365" class="s" fill="#4c1d95">选词 文章 讲解 对话</text>
+<rect x="712" y="318" width="148" height="62" rx="12" fill="#e0ecff" stroke="#3b5bdb" stroke-width="1.5"/><text x="786.0" y="345" class="t" fill="#1e3a8a">本机再核对</text><text x="786.0" y="365" class="s" fill="#1e3a8a">没好转就换办法</text>
+<path d="M171 349.0H189" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M344 349.0H362" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M517 349.0H535" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M690 349.0H708" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M786.0 383V402H94.0V384" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="440" y="420" class="l" text-anchor="middle">再学一阵后，下一次复盘</text>
+<rect x="20" y="427" width="14" height="14" rx="4" fill="#ede9fe" stroke="#7c3aed"/><text x="40" y="438" class="l">AI（需联网，可不开）</text>
+<rect x="190" y="427" width="14" height="14" rx="4" fill="#e0ecff" stroke="#3b5bdb"/><text x="210" y="438" class="l">本机规则</text>
+<rect x="285" y="427" width="14" height="14" rx="4" fill="#fef3c7" stroke="#d97706"/><text x="305" y="438" class="l">你</text>
+</g></svg>

@@ -136,6 +136,9 @@ export async function localTransaction<T>(write: boolean, fn: (state: LocalState
           const events = tx.objectStore('events');
           for (const attempt of state.attempts) if (!previousAttemptIds.has(attempt.id)) events.add({ id: attempt.id, type: 'attempt', value: attempt });
           for (const event of state.extension?.events ?? []) if (!previousPracticeIds.has(event.id)) events.add({ id: event.id, type: 'practice', value: event });
+          // A rating taken back leaves the journal in the same transaction.
+          const kept = new Set(state.attempts.map((attempt) => attempt.id));
+          for (const id of previousAttemptIds) if (!kept.has(id)) events.delete(id);
         }
       } catch (error) { failure = error; tx.abort(); }
     };

@@ -1,0 +1,427 @@
+{
+ "format": "lexis.articles.v1",
+ "author": "Claude（离线编写）",
+ "written_at": "2026-12-22T00:00:00.000Z",
+ "articles": [
+  {
+   "id": "daily-umbrella",
+   "pack": "daily",
+   "title": "The Borrowed Umbrella",
+   "level": "容易",
+   "focus_words": [
+    "borrow",
+    "neighbour",
+    "promise",
+    "remind",
+    "apologize"
+   ],
+   "paragraphs": [
+    "It started to rain on Friday morning, and Mia could not find her umbrella. She knocked on her neighbour's door. \"Can I borrow yours?\" she asked. \"Of course,\" said Mr. Hall, \"but promise to bring it back. It was a gift from my wife.\"",
+    "Mia had a busy day. She bought bread at the grocery, went to work, and came home late and tired. The rain had stopped, and the umbrella was still on the bus.",
+    "She did not sleep well. In the morning she went next door to apologize. Mr. Hall only laughed. \"The bus driver is my brother,\" he said. \"He called to remind me that I should look after my things.\" The umbrella was already dry and standing by the door."
+   ],
+   "questions": [
+    {
+     "question": "Why was the umbrella special to Mr. Hall?",
+     "answer": "It was a gift from his wife.",
+     "evidence_quote": "It was a gift from my wife."
+    },
+    {
+     "question": "How did the umbrella come back?",
+     "answer": "The bus driver was Mr. Hall's brother.",
+     "evidence_quote": "\"The bus driver is my brother,\" he said."
+    }
+   ]
+  },
+  {
+   "id": "daily-soup",
+   "pack": "daily",
+   "title": "Too Much Salt",
+   "level": "容易",
+   "focus_words": [
+    "recipe",
+    "ingredient",
+    "stir",
+    "guest",
+    "honest"
+   ],
+   "paragraphs": [
+    "Tom wanted to cook dinner for his parents. He found a recipe for tomato soup. It looked easy: there were only six ingredients. He put everything in a pot, let it boil, and began to stir.",
+    "Then the phone rang. When he came back, he could not remember if he had added the salt. So he added it again.",
+    "His father sat down like a guest in a restaurant. He took one spoon and drank a whole glass of water. \"Be honest,\" said Tom. \"Is it too salty?\" His mother smiled. \"It is a very good recipe,\" she said, \"for four people and a horse.\" They ordered pizza, and Tom kept the recipe. The next time, he turned off his phone first. The main ingredient, he says now, is attention."
+   ],
+   "questions": [
+    {
+     "question": "Why did Tom add salt twice?",
+     "answer": "He could not remember if he had added it.",
+     "evidence_quote": "he could not remember if he had added the salt"
+    },
+    {
+     "question": "What did the family eat in the end?",
+     "answer": "Pizza.",
+     "evidence_quote": "They ordered pizza"
+    }
+   ]
+  },
+  {
+   "id": "travel-gate",
+   "pack": "travel",
+   "title": "Gate Nineteen",
+   "level": "容易",
+   "focus_words": [
+    "flight",
+    "passport",
+    "delay",
+    "passenger",
+    "luggage"
+   ],
+   "paragraphs": [
+    "Our flight to Lisbon had a two-hour delay, so nobody was in a hurry. A small boy sat next to me at gate nineteen. He was holding a passport and a plastic dinosaur.",
+    "\"Are you a passenger too?\" he asked. \"Yes,\" I said. \"Are you travelling alone?\" He shook his head and pointed at a woman who was asleep between two large bags. \"My mother is tired. I am looking after the luggage.\"",
+    "When the screen finally changed, everyone stood up at once. The boy touched his mother's arm and said quietly, \"It is time.\" She opened her eyes and looked for her bag, her coat, and the tickets. He had already put them on her knees. On the plane I saw him again. He was asleep before we left the ground, and the dinosaur was wearing the seat belt."
+   ],
+   "questions": [
+    {
+     "question": "Why was nobody in a hurry?",
+     "answer": "The flight was two hours late.",
+     "evidence_quote": "Our flight to Lisbon had a two-hour delay"
+    },
+    {
+     "question": "What had the boy done for his mother?",
+     "answer": "He had put her things on her knees.",
+     "evidence_quote": "He had already put them on her knees."
+    }
+   ]
+  },
+  {
+   "id": "travel-island",
+   "pack": "travel",
+   "title": "The Wrong Island",
+   "level": "适中",
+   "focus_words": [
+    "reservation",
+    "harbour",
+    "island",
+    "map",
+    "local"
+   ],
+   "paragraphs": [
+    "We had a reservation at a small hotel, and we had a map. What we did not have was the right boat. In the harbour there were two, both white, both leaving at noon, and we chose the one with more seats.",
+    "An hour later we stepped onto an island that was not on our map. There was one road, one shop, and a very surprised local man with a bicycle. \"The next boat is tomorrow,\" he said. \"But my sister has a spare room.\"",
+    "His sister gave us fish, bread, and a towel each. In the evening the whole village came to look at us. Nobody spoke much English, and we did not need it. When I look at the photos now, I can hardly remember the hotel we had booked. The wrong island is the one we go back to every summer."
+   ],
+   "questions": [
+    {
+     "question": "What mistake did the travellers make?",
+     "answer": "They took the wrong boat.",
+     "evidence_quote": "What we did not have was the right boat."
+    },
+    {
+     "question": "Where did they spend the night?",
+     "answer": "In a spare room at the local man's sister's house.",
+     "evidence_quote": "\"But my sister has a spare room.\""
+    }
+   ]
+  },
+  {
+   "id": "work-deadline",
+   "pack": "work",
+   "title": "The Quiet Deadline",
+   "level": "适中",
+   "focus_words": [
+    "deadline",
+    "client",
+    "draft",
+    "colleague",
+    "confirm"
+   ],
+   "paragraphs": [
+    "The client wanted the report by Friday at noon. On Wednesday Lena had a title and a cup of cold coffee. She worked late, wrote a rough draft, and did not like any of it.",
+    "On Thursday a colleague stopped at her desk. \"Did you confirm the deadline?\" he asked. Lena had not. She called the client, a little embarrassed. \"Friday?\" said the voice on the phone. \"Oh, you can have until the end of the month. We only need the summary this week.\"",
+    "She wrote the summary in twenty minutes. Then she sat back and thought about the two nights she had lost. Nobody had asked for them. Since then she has kept a small note next to her screen. It does not say work harder. It says ask first."
+   ],
+   "questions": [
+    {
+     "question": "What did the client really need that week?",
+     "answer": "Only the summary.",
+     "evidence_quote": "We only need the summary this week."
+    },
+    {
+     "question": "What did Lena learn?",
+     "answer": "To ask before she starts.",
+     "evidence_quote": "It says ask first."
+    }
+   ]
+  },
+  {
+   "id": "work-interview",
+   "pack": "work",
+   "title": "One Question",
+   "level": "适中",
+   "focus_words": [
+    "interview",
+    "candidate",
+    "experience",
+    "pressure",
+    "career"
+   ],
+   "paragraphs": [
+    "The interview had gone badly. Omar had forgotten the name of the company, spilled his water, and called the manager by the wrong name twice. Outside sat one candidate after another, and all of them wore better shoes.",
+    "\"Last question,\" said the manager. \"Tell me about a time you worked under pressure.\" Omar looked at the wet table. \"The past thirty minutes,\" he said.",
+    "There was a silence. Then the manager began to laugh, and so did the woman beside her. They talked for another half hour, mostly about things that go wrong and what people do next. Omar had less experience than the others, and he said so. A week later the phone rang. It was the beginning of his career, and he still keeps a cloth in his bag when he meets a new client."
+   ],
+   "questions": [
+    {
+     "question": "Which answer changed the interview?",
+     "answer": "He said that the past thirty minutes were his time under pressure.",
+     "evidence_quote": "\"The past thirty minutes,\" he said."
+    },
+    {
+     "question": "Did Omar hide his lack of experience?",
+     "answer": "No, he said it openly.",
+     "evidence_quote": "Omar had less experience than the others, and he said so."
+    }
+   ]
+  },
+  {
+   "id": "cet4-market",
+   "pack": "cet4",
+   "title": "The Saturday Market",
+   "level": "适中",
+   "focus_words": [
+    "community",
+    "rural",
+    "previously",
+    "investment",
+    "improvement"
+   ],
+   "paragraphs": [
+    "For years nothing happened on the square of our village. Like many rural places, it had previously been lively, and then the shops closed one after another. The young people left, and the bus came only twice a day.",
+    "It was the baker's idea to open a market on Saturdays. The first week there were four tables. It was not an enormous success, but people stayed to talk. The next month there were twenty tables, a man who repaired bicycles, and a choir.",
+    "The whole investment was a box of lamps and some wood. Nobody has become rich. The improvement is of a different kind: people know each other's names again. A community, the baker says, is like bread. It needs time, warmth, and somebody who gets up early."
+   ],
+   "questions": [
+    {
+     "question": "What had happened to the village before the market?",
+     "answer": "The shops closed and young people left.",
+     "evidence_quote": "the shops closed one after another"
+    },
+    {
+     "question": "What does the baker compare a community to?",
+     "answer": "Bread.",
+     "evidence_quote": "A community, the baker says, is like bread."
+    }
+   ]
+  },
+  {
+   "id": "cet4-noise",
+   "pack": "cet4",
+   "title": "Learning in Noise",
+   "level": "较难",
+   "focus_words": [
+    "concentration",
+    "stimulate",
+    "rhythm",
+    "frequently",
+    "impact"
+   ],
+   "paragraphs": [
+    "Many students say that they study better with music. Is it true? The answer depends on the task and on the person.",
+    "Quiet music with a steady rhythm can stimulate a tired brain, and it hides sudden noises that would break your concentration. For simple work, such as sorting notes, it may do no harm at all. Songs with words are another matter. When you read, your brain has to deal with language, and a singer brings a second stream of it. The two compete, and reading usually loses.",
+    "There is an easy way to find out what the impact is for you. Study one page with music and one without, and close the book each time. Then write down what you remember. People are frequently surprised by the result, because feeling focused and learning well are not the same thing."
+   ],
+   "questions": [
+    {
+     "question": "Why can songs with words make reading harder?",
+     "answer": "They bring a second stream of language.",
+     "evidence_quote": "a singer brings a second stream of it"
+    },
+    {
+     "question": "How can you find out what works for you?",
+     "answer": "Study one page each way and write down what you remember.",
+     "evidence_quote": "Study one page with music and one without"
+    }
+   ]
+  },
+  {
+   "id": "cet6-repair",
+   "pack": "cet6",
+   "title": "The Right to Repair",
+   "level": "较难",
+   "focus_words": [
+    "premise",
+    "controversy",
+    "initially",
+    "monopoly",
+    "hamper"
+   ],
+   "paragraphs": [
+    "When a phone breaks, most people buy a new one. A growing number of citizens reject the premise behind this habit. They argue that whoever owns a machine should be able to open it, understand it, and fix it.",
+    "Initially the idea sounded like a hobby for engineers. It turned into a public controversy when farmers could not repair their own tractors without a code from the maker. Critics said that companies were building a monopoly on repair. The companies answered that untrained hands are dangerous, and that open designs would hamper safety.",
+    "Both sides have a point. A badly repaired battery can burn. But a repair guide costs very little, and throwing away a good machine because of one small part costs everyone something. The question is no longer whether people may repair things, but who has to help them do it."
+   ],
+   "questions": [
+    {
+     "question": "What made the idea a public controversy?",
+     "answer": "Farmers could not repair their tractors without a code from the maker.",
+     "evidence_quote": "farmers could not repair their own tractors without a code from the maker"
+    },
+    {
+     "question": "What do the companies fear?",
+     "answer": "That untrained people get hurt and open designs reduce safety.",
+     "evidence_quote": "untrained hands are dangerous"
+    }
+   ]
+  },
+  {
+   "id": "cet6-memory",
+   "pack": "cet6",
+   "title": "What We Forget",
+   "level": "较难",
+   "focus_words": [
+    "perception",
+    "cognitive",
+    "trivial",
+    "intuition",
+    "underestimate"
+   ],
+   "paragraphs": [
+    "Ask someone to draw a coin that they use every day, and the result is usually wrong. The numbers are missing, or the head looks the other way. We have seen the coin a thousand times, yet our perception never kept the details, because they were trivial for our purpose. We only needed to know that it was money.",
+    "Cognitive scientists often use examples like this one. Seeing something again and again gives us the feeling of knowing it, and intuition tells us that the feeling is reliable. It is not. We underestimate how much we have never really looked at.",
+    "The cure is simple and a little uncomfortable: close your eyes and try to bring the thing back. What comes back is what you know. The gaps show you exactly where to look next."
+   ],
+   "questions": [
+    {
+     "question": "Why do people draw the coin badly?",
+     "answer": "They never kept details that did not matter for their purpose.",
+     "evidence_quote": "they were trivial for our purpose"
+    },
+    {
+     "question": "What does the writer suggest doing?",
+     "answer": "Trying to bring the thing back with closed eyes.",
+     "evidence_quote": "close your eyes and try to bring the thing back"
+    }
+   ]
+  },
+  {
+   "id": "ielts-roof",
+   "pack": "ielts",
+   "title": "Gardens in the Air",
+   "level": "较难",
+   "focus_words": [
+    "mitigate",
+    "congestion",
+    "habitat",
+    "outweigh",
+    "climate"
+   ],
+   "paragraphs": [
+    "On a hot afternoon a dark roof can become too hot to touch. Some cities now ask builders to cover flat roofs with soil and plants. Supporters say that these gardens mitigate the heat, hold back rain water, and offer a habitat for insects and birds.",
+    "They are not a cure for everything. A garden on a roof does nothing about traffic congestion, and it is heavy, so old buildings may need stronger walls. The first years are expensive as well, because young plants need care.",
+    "Whether the idea is viable depends on the building and on the climate. For a new school in a hot city, the benefits often outweigh the cost. For a small house in a rainy town, a few trees in the street may do more. The best projects begin with a simple question: what problem are we trying to solve?"
+   ],
+   "questions": [
+    {
+     "question": "Name one thing a roof garden cannot do.",
+     "answer": "It does nothing about traffic congestion.",
+     "evidence_quote": "A garden on a roof does nothing about traffic congestion"
+    },
+    {
+     "question": "When do the benefits often outweigh the cost?",
+     "answer": "For a new school in a hot city.",
+     "evidence_quote": "For a new school in a hot city, the benefits often outweigh the cost."
+    }
+   ]
+  },
+  {
+   "id": "ielts-language",
+   "pack": "ielts",
+   "title": "When a Language Falls Silent",
+   "level": "较难",
+   "focus_words": [
+    "linguistic",
+    "dwindle",
+    "curriculum",
+    "resilience",
+    "vulnerable"
+   ],
+   "paragraphs": [
+    "Many of the world's languages are spoken only by small groups, and the number of speakers continues to dwindle. A language becomes vulnerable when children stop using it at home. Parents may choose the national language because they want good jobs for their children, and nobody can blame them.",
+    "What disappears is more than a list of words. A small language may have names for twenty kinds of ice, or a song that tells sailors where the rocks are. Linguistic knowledge of this kind is rarely written down.",
+    "There are signs of resilience. In some places grandparents now visit nurseries once a week and speak only the old language. Elsewhere it has entered the school curriculum, first as a game and later as a subject. None of this is quick. But a language, unlike a building, can be brought back by people who simply decide to talk."
+   ],
+   "questions": [
+    {
+     "question": "When does a language become vulnerable?",
+     "answer": "When children stop using it at home.",
+     "evidence_quote": "A language becomes vulnerable when children stop using it at home."
+    },
+    {
+     "question": "What do grandparents do in some places?",
+     "answer": "They visit nurseries and speak only the old language.",
+     "evidence_quote": "grandparents now visit nurseries once a week and speak only the old language"
+    }
+   ]
+  },
+  {
+   "id": "paper-tea",
+   "pack": "paper",
+   "title": "The Tea Experiment",
+   "level": "适中",
+   "focus_words": [
+    "hypothesis",
+    "experiment",
+    "random",
+    "evidence",
+    "conclusion"
+   ],
+   "paragraphs": [
+    "A woman once claimed that she could taste whether the milk or the tea had been poured into the cup first. Most people at the table laughed. One of them, a scientist, proposed an experiment.",
+    "He prepared eight cups. In four of them the milk went in first, and in four the tea. The cups were handed to her in random order, so that she could not guess from a pattern. His hypothesis was the boring one: she cannot tell the difference, and any success is luck.",
+    "The beauty of the design is that it tells us how much evidence is enough. Getting all eight cups right by luck alone would happen only once in seventy tries. So a perfect score would lead to a clear conclusion, and one mistake would leave us in doubt. The story became famous because it shows, with a tray of tea, how to turn a claim into a test."
+   ],
+   "questions": [
+    {
+     "question": "Why were the cups given in random order?",
+     "answer": "So that she could not guess from a pattern.",
+     "evidence_quote": "so that she could not guess from a pattern"
+    },
+    {
+     "question": "How often would luck alone give a perfect score?",
+     "answer": "Once in seventy tries.",
+     "evidence_quote": "would happen only once in seventy tries"
+    }
+   ]
+  },
+  {
+   "id": "paper-abstract",
+   "pack": "paper",
+   "title": "How to Read a Paper Backwards",
+   "level": "较难",
+   "focus_words": [
+    "abstract",
+    "method",
+    "sample",
+    "limitation",
+    "assumption"
+   ],
+   "paragraphs": [
+    "Few people read a research paper from the first line to the last. Experienced readers begin with the abstract, look at the figures, and then jump to the end. They want to know what was found before they decide whether to trust it.",
+    "Only then do they turn to the method. How large was the sample? Who was left out? What was compared with what? A surprising result from twelve people deserves interest, not belief. Good authors help at this point: they name each limitation of their work, and they say which assumption would change the result if it were false.",
+    "The introduction can wait. It explains why the question matters, and by now you know whether the answer does. Reading in this order feels strange at first. It saves time, and it trains a useful habit: asking how the authors know, not only what they say."
+   ],
+   "questions": [
+    {
+     "question": "What do experienced readers look at first?",
+     "answer": "The abstract, then the figures and the end.",
+     "evidence_quote": "begin with the abstract, look at the figures, and then jump to the end"
+    },
+    {
+     "question": "What habit does this order train?",
+     "answer": "Asking how the authors know what they say.",
+     "evidence_quote": "asking how the authors know, not only what they say"
+    }
+   ]
+  }
+ ]
+}

@@ -2,9 +2,10 @@ import { localTransaction, readLocalState } from './local-store';
 import { emptyExtension, validateExtension, type LearnerProfile, type CatalogEntry, type PracticeEvent, type ReadingMaterial, type TutorRecord } from './learning-extension';
 import { WORDS, activateCatalog, cleanAnswer, getWord, localDate, scoreResponse } from './local-content';
 import { checkSpelling } from './spelling';
+import { waitingWords } from './word-packs';
 
 export async function getLearningHub() {
- const state=await readLocalState(); return { extension: structuredClone(state.extension ?? emptyExtension()), attempts:state.attempts, words:structuredClone(WORDS), progress:state.progress };
+ const state=await readLocalState(); return { extension: structuredClone(state.extension ?? emptyExtension()), attempts:state.attempts, words:structuredClone(WORDS), progress:state.progress, waiting:waitingWords(state) };
 }
 export function saveProfile(profile: LearnerProfile) { return localTransaction(true,state=>{ const extension=state.extension??emptyExtension(); extension.profile=structuredClone(profile);validateExtension(extension);state.extension=extension; }); }
 export function savePersonalHook(word:string,text:string) { return localTransaction(true,state=>{const e=state.extension??emptyExtension();e.hooks[word]=text.trim();validateExtension(e);state.extension=e;}); }
@@ -67,10 +68,6 @@ export async function delayedTasks() {
   const due=new Date(source.created_at);due.setDate(due.getDate()+days);
   return {word:source.word,source:source.id,days,due:localDate(due),ready:localDate(due)<=today&&!seenToday.has(source.word),done:hub.extension.events.some(e=>e.activity==='delayed'&&e.target===source.word&&e.delay_days===days)};
  })).filter(x=>!x.done).sort((a,b)=>a.due.localeCompare(b.due));
-}
-export async function exportResearch():Promise<string> {
- const hub=await getLearningHub();if(!hub.extension.profile.researchConsent)throw Error('先在学习计划中同意导出匿名指标。');
- return JSON.stringify({format:'lexis.research-metrics.v1',created_at:new Date().toISOString(),events:hub.extension.events.map(({activity,strand,correctness,hints,duration_ms,delay_days,rubric})=>({activity,strand,correctness,hints,duration_ms,delay_days,rubric}))},null,2);
 }
 /** A word met while reading enters the library as an unreviewed candidate, carrying the dictionary's source and licence. */
 export function addLookupWord(card:{word:string;phonetic:string;meaning_zh:string},source:{source_url:string;license:string;version:string}):Promise<number>{

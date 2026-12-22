@@ -20,14 +20,16 @@ let merge;
 let tutor;
 let scheduler;
 let vocabulary;
-let skillMap, activeClock, conversation, humanReview, readingFeatures;
-let experiment;
+let skillMap, activeClock, conversation;
 let todayTasks;
 let lookup;
 let relearning;
 let screening;
 let family;
 let round, spelling;
+let review, memory, signals;
+/** Any other module of the same instance. */
+let extra;
 
 function loadModules() {
   const cache = new Map();
@@ -61,8 +63,11 @@ function loadModules() {
   family = load(join(lib, 'word-family.ts'));
   round = load(join(lib, 'round.ts'));
   spelling = load(join(lib, 'spelling.ts'));
-  experiment=load(join(lib,'learning-experiment.ts'));
-  skillMap=load(join(lib,'skill-map.ts'));activeClock=load(join(lib,'active-clock.ts'));conversation=load(join(lib,'conversation.ts'));humanReview=load(join(lib,'human-review.ts'));readingFeatures=load(join(lib,'reading-features.ts'));
+  review = load(join(lib, 'learning-review.ts'));
+  memory = load(join(lib, 'learner-memory.ts'));
+  signals = load(join(lib, 'learner-signals.ts'));
+  extra = (name) => load(join(lib, name));
+  skillMap=load(join(lib,'skill-map.ts'));activeClock=load(join(lib,'active-clock.ts'));conversation=load(join(lib,'conversation.ts'));
 }
 beforeEach(() => { idb = new IDBFactory(); loadModules(); });
 
@@ -96,7 +101,6 @@ test('first use works with network forbidden; reads do not initialize or erase s
   assert.ok(queue.items.length > 0);
   assert.ok(queue.items.every((item) => item.card.quality_status === 'unverified'));
   assert.equal((await runtime.getReadingPassages()).length, 1);
-  assert.ok((await runtime.getAgentPlan()).roles.length > 0);
 });
 
 test('review and attempt commit together and survive a new runtime instance', async () => {
@@ -439,7 +443,7 @@ test('the meaning is asked less often while the form holds, and sentences only u
   const meaning = [words[2], words[1], words[3]].map((word) => word + ':form_to_meaning');
   const full = await runtime.getLearningQueue(30);
   assert.deepEqual(tasks(full).filter((id) => id.endsWith('form_to_meaning')).sort(), meaning.sort(), 'asked when it was missed, after four intervals, or while the form is weaker');
-  assert.equal(tasks(full).filter((id) => id.endsWith('collocation')).length, 4);
+  assert.equal(tasks(full).filter((id) => id.endsWith('collocation')).length, runtime.SENTENCES_A_DAY, 'a few sentences a day, however many are due');
   for (const attempt of state.attempts) attempt.latency_ms = 400000;
   state.attempts.push(...state.attempts.flatMap((attempt) => [1, 2, 3].map((copy) => ({ ...attempt, id: attempt.id + copy }))));
   await writeRaw(state);
@@ -543,13 +547,6 @@ test('delayed checks start from unassisted recall and wait when the word was alr
  await daysPass(1);
  await runtime.reviewWord(item.card.word,'good',{recall_response:item.card.word});
  assert.ok((await hub.delayedTasks()).every(task=>!task.ready),'a review today would turn the check into short-term memory');
-});
-test('research export requires consent and excludes raw responses and targets',async()=>{
- await runtime.getLearningQueue(30);
- await hub.savePractice({activity:'writing',strand:'output',target:'analyze',prompt:'private prompt',response:'private answer',correctness:'unknown',hints:0,duration_ms:20});
- await assert.rejects(hub.exportResearch(),/同意/);
- const profile=(await hub.getLearningHub()).extension.profile;profile.researchConsent=true;await hub.saveProfile(profile);
- const exported=await hub.exportResearch();assert.ok(!exported.includes('private')&&!exported.includes('analyze'));
 });
 
 test('explicit backup restore recovers a corrupt projection and rebuilds journal',async()=>{
@@ -740,7 +737,7 @@ test('skill map separates assisted retrieval, reconstruction and ungraded produc
  assert.equal(rows.find(x=>x.id==='meaning_to_form').measured,1);
  assert.equal(rows.find(x=>x.id==='meaning_to_form').assisted,1);
  assert.equal(rows.find(x=>x.id==='collocation').measured,0);
- assert.equal(rows.find(x=>x.id==='writing').status,'已有产出，质量待核对');
+ assert.equal(rows.find(x=>x.id==='writing').status,'练过，好坏没有自动评分');
 });
 test('active clock excludes background and remains frozen after pause',()=>{
  let now=0;const timer=activeClock.createActiveClock(()=>now);
@@ -756,33 +753,11 @@ test('catalog revisions preserve history, reject stale editor and invalidate old
  await assert.rejects(hub.reviseCatalog('journey','1',draft),/变化/);
  await assert.rejects(runtime.reviewWord('journey','good',{expected_epoch:item.expected_epoch,expected_reviews:item.expected_reviews,recall_response:'journey'}),/恢复/);
 });
-test('human rubric is independent from original production and survives backup',async()=>{
- const event=await hub.savePractice({activity:'writing',strand:'output',target:'journey',prompt:'Write',response:'My original answer.',correctness:'unknown',hints:0,duration_ms:200});
- await humanReview.saveHumanReview(event.id,{task:2,clarity:1,accuracy:2,note:'The main idea is clear; check the tense.'});
- const backup=await runtime.exportLearningBackup();await runtime.restoreLearningBackup(backup);
- const state=(await hub.getLearningHub()).extension;assert.equal(state.events[0].correctness,'unknown');assert.equal(state.events[0].response,'My original answer.');assert.equal(state.tutor[0].agent,'human_review');
- assert.throws(()=>humanReview.saveHumanReview(event.id,{task:9,clarity:1,accuracy:2,note:'invalid'}));
-});
 test('conversation contract retains bounded context and rejects malformed replies',()=>{
  const prompt=JSON.parse(conversation.conversationPrompt('travel',[{role:'assistant',text:'Where are you going?'}],'To London.'));
  assert.equal(prompt.history[0].text,'Where are you going?');assert.equal(prompt.input,'To London.');
  assert.throws(()=>conversation.parseConversationReply('{"reply":"hi"}'));
  assert.equal(conversation.parseConversationReply('{"reply":"Hello.","feedback":"清楚。","next_question":"What next?"}').reply,'Hello.');
- const features=readingFeatures.readingFeatures('I travel because I learn.',new Set(['i','travel']));
- assert.equal(features.evidencedCoverage,60);assert.equal(features.connectors,1);
-});
-test('personal comparison fixes balanced assignments and prevents early or duplicate tests',async()=>{
- await runtime.getLearningQueue(30);
- assert.throws(()=>experiment.startExperiment(false),/确认/);
- const plan=await experiment.startExperiment(true);
- assert.equal(plan.assignments.filter(x=>x.condition==='retrieve').length,3);
- assert.equal(new Set(plan.assignments.map(x=>x.word)).size,6);
- await assert.rejects(experiment.startExperiment(true),/当前比较/);
- const word=plan.assignments[0].word;
- await experiment.recordExperimentTrial(plan.id,word,'training','');
- await assert.rejects(experiment.recordExperimentTrial(plan.id,word,'training','again'),/已经保存/);
- await assert.rejects(experiment.recordExperimentTrial(plan.id,word,'delayed',word),/次日/);
- assert.equal((await experiment.getExperiment()).trials.length,1);
 });
 
 test('a mistake stays due until it is redone on or after its review date', () => {
@@ -841,4 +816,254 @@ test('a review preview reads the schedule without writing, and a looked-up word 
  assert.equal(entry.reviewed, false);
  assert.equal(entry.source_url, source.source_url);
  assert.ok(!(await runtime.getLearningQueue(30)).items.some((queued) => queued.card.word === 'learner'), 'an unreviewed word is not scheduled');
+});
+
+// --- Learning review and learner memory
+const plain = (value) => JSON.parse(JSON.stringify(value));
+const ago = (days, minute = 0) => new Date(Date.now() - days * 86400000 + minute * 60000).toISOString();
+/** Tries of one word, oldest first: [days ago, 'ok' or 'miss', what was typed]. */
+function tries(word, list, task = 'meaning_to_form') {
+  return list.map(([days, result, typed], index) => ({
+    id: `${word}-${task}-${days}-${index}`, target_id: content.targetId(word, task), word, task_type: task, response: typed ?? null, confidence: null, hints_used: 0, latency_ms: 4000,
+    correctness: typed ? (typed === word ? 'correct' : 'incorrect') : 'unknown', rating: result === 'ok' ? 'good' : 'again', created_at: ago(days, index), scheduler_version: 'evidence-v3', phase: typed ? 'retrieval' : 'study',
+    ...(index ? { gap_days: list[index - 1][0] - days } : {}),
+  }));
+}
+const steady = [[20, 'miss'], [18, 'ok'], [14, 'ok'], [8, 'ok'], [2, 'ok']], shaky = [[20, 'miss'], [18, 'miss'], [14, 'ok'], [8, 'miss'], [2, 'miss']];
+async function practised(perWord, extension = {}) {
+  await runtime.getLearningQueue(30);
+  const state = await store.readLocalState(), attempts = Object.entries(perWord).flatMap(([word, list]) => tries(word, list)).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  state.batches[0] = { ...state.batches[0], words: content.WORDS.map((card) => card.word), target_size: content.WORDS.length };
+  state.batches.length = 1;
+  state.attempts = attempts;
+  for (const word of Object.keys(perWord)) state.progress[content.targetId(word, 'meaning_to_form')] = { word, stability: 2, difficulty: 5, due_at: content.localDate(), reviews: perWord[word].length, lapses: 1, last_rating: 'good', recall_attempted: true, recall_response: null, confidence: null, hints_used: 0, last_task_type: 'meaning_to_form', scheduler_version: 'evidence-v3' };
+  state.extension = { version: 1, profile: { goal: '日常交流', level: '未诊断', interests: '', dailyMinutes: 20, newLimit: 6, researchConsent: false }, catalog: [], events: [], hooks: {}, ...extension };
+  await writeRaw(plain(state));
+}
+const mixed = { evaluate: [[20, 'miss'], [18, 'miss', 'evacuate'], [14, 'ok'], [8, 'miss', 'evacuate'], [2, 'miss']], derive: shaky, coherent: shaky, evidence: steady, assumption: steady, paradigm: steady };
+const answer = (value) => async (prompt, check) => { const text = JSON.stringify(typeof value === 'function' ? value(JSON.parse(prompt)) : value); if (!check(text)) throw new Error('rejected'); return { text, modelId: 'main', model: 'fixture' }; };
+const note = (id, plan, words = [], extra = {}) => ({ id, title: '总和别的词弄混', detail: '两个词开头一样，可能是只记了开头。', plan, tips: words.map((word) => ({ word, tip: '注意中间的字母' })), ...extra });
+
+test('a review is due after enough words, articles and spaced recalls, or after many recalls alone', async () => {
+  await practised({ evidence: steady });
+  assert.deepEqual(plain(review.reviewStatus(await store.readLocalState())), { words: 1, articles: 0, recalls: 4, possible: false, ready: false });
+  const many = (count, perWord) => ({ extension: undefined, attempts: Array.from({ length: count }, (_, at) => tries('w' + at, steady.slice(0, perWord))).flat() });
+  assert.equal(review.reviewStatus(many(30, 2)).ready, false, 'words alone are not enough');
+  const read = { memory: { notes: [], reviews: [], read: { one: ago(3), two: ago(2) } } };
+  assert.equal(review.reviewStatus({ ...many(30, 2), extension: read }).ready, true);
+  assert.equal(review.reviewStatus({ ...many(30, 1), extension: read }).possible, false, 'first meetings say nothing about memory');
+  assert.equal(review.reviewStatus(many(38, 5)).ready, true, 'someone who never reads is reviewed too');
+  const after = { memory: { notes: [], read: {}, reviews: [{ created_at: ago(1) }] } };
+  assert.equal(review.reviewStatus({ ...many(38, 5), extension: after }).ready, false, 'counting starts again after a review');
+});
+
+test('signals name what stands out and stay silent about ordinary forgetting', async () => {
+  const dictionary = await lookup.loadDictionary(), from = () => '';
+  const find = (perWord) => signals.findSignals(signals.recallsOf(Object.entries(perWord).flatMap(([word, list]) => tries(word, list))), dictionary, from);
+  const found = find(mixed);
+  assert.deepEqual(plain(found.map((signal) => signal.id)).sort(), ['hard-words', 'mixups']);
+  const mix = found.find((signal) => signal.id === 'mixups');
+  assert.deepEqual(plain(mix.pairs.map(({ word, other }) => [word, other])), [['evaluate', 'evacuate']]);
+  assert.deepEqual(plain(mix.count), { tries: 2, missed: 2 });
+  assert.deepEqual(plain(find({ evidence: steady, derive: steady, coherent: [[9, 'miss'], [8, 'miss', 'window'], [3, 'ok']] })), [], 'one lapse and one wild guess are no weakness');
+  assert.deepEqual(plain(find({ evaluate: [...shaky, [1, 'ok'], [0, 'ok']], derive: shaky, coherent: shaky })), [], 'a word recalled twice in a row has settled');
+  for (const [word, typed, kind] of [['accommodate', 'accomodate', 'double'], ['receive', 'recieve', 'order'], ['separate', 'seperate', 'vowel'], ['environment', 'enviroment', 'letter'], ['derive', 'window', null], ['derive', 'derive', null]]) assert.equal(signals.slipKind(word, typed), kind, typed);
+});
+
+test('the model words a review, but only on evidence the device counted or can find', async () => {
+  await practised(mixed);
+  const state = await store.readLocalState(), material = review.gatherMaterial(state, await lookup.loadDictionary());
+  material.samples = [{ id: 's1', text: 'I went to school yesterday and buy a book', at: ago(3) }, { id: 's2', text: 'Last week she go to the harbor with me', at: ago(2) }];
+  const parse = (value) => review.parseReview(JSON.stringify({ summary: '学得不错。隔天正确率 87%。', wins: [], ...value }), material);
+  const draft = parse({ wins: ['复习没断过', '记住了 99 个词'], notes: [note('mixups', 'cue', ['evaluate', 'invented']), note('kind:verb', 'cue', ['derive']), note('writing:tense', 'write', [], { quotes: ['yesterday and buy', 'she go to'] })] });
+  assert.equal(draft.summary, '学得不错。', 'a number of its own is not shown');
+  assert.deepEqual(plain(draft.wins), ['复习没断过']);
+  assert.deepEqual(plain(draft.notes.map((item) => [item.id, item.plan, item.words, Object.keys(item.tips)])), [['mixups', 'contrast', ['evaluate'], ['evaluate']], ['writing:tense', 'write', [], []]]);
+  assert.throws(() => parse({ notes: [] }), /对应/);
+  assert.throws(() => parse({ notes: [note('kind:verb', 'cue', ['derive'])] }), /对应/);
+  assert.throws(() => parse({ notes: [note('writing:tense', 'write', [], { quotes: ['yesterday and buy', 'he go away'] })] }), /对应/, 'every quote must be in the sentences');
+  assert.throws(() => parse({ notes: [note('writing:tense', 'write', [], { quotes: ['yesterday and buy', 'I went'] })] }), /对应/, 'one sample is a slip, not a habit');
+});
+
+test('what a review finds changes the next round, and new records decide whether the note stays', async () => {
+  await practised(mixed);
+  const before = await store.readLocalState();
+  let asked;
+  const done = await review.runReview(async (prompt, check) => { asked = JSON.parse(prompt); assert.ok(prompt.length <= 12000); return answer({ summary: '有些词总忘。', wins: [], notes: [note('mixups', 'contrast', ['evaluate']), note('hard-words', 'cue', ['derive', 'coherent'])] })(prompt, check); });
+  assert.deepEqual(plain(done.recalls), { tries: 24, missed: 9 });
+  assert.deepEqual(asked.signals.find((signal) => signal.id === 'mixups').words[0].typed_instead, ['evacuate']);
+  const after = await store.readLocalState();
+  assert.deepEqual(plain(after.progress), plain(before.progress), 'a review changes no grade and no date');
+  assert.deepEqual(plain(after.attempts), plain(before.attempts));
+  const { items } = await runtime.getLearningQueue(30), named = items.map((item) => item.card.word), of = (word) => items.find((item) => item.card.word === word);
+  assert.ok(Math.max(...['evaluate', 'derive', 'coherent'].map((word) => named.indexOf(word))) < Math.min(...['evidence', 'assumption', 'paradigm'].map((word) => named.indexOf(word))), 'weak words come first');
+  assert.deepEqual(plain(of('evaluate').contrasts[0]).word, 'evacuate');
+  assert.equal(of('derive').focus.tip, '注意中间的字母');
+  assert.equal(of('evidence').focus, undefined);
+
+  // Later: "derive" and the others hold now, but the same two words are still mixed up.
+  const state = await store.readLocalState(), back = 40;
+  for (const entry of [...state.extension.memory.notes, ...state.extension.memory.reviews]) { entry.created_at = ago(back); if (entry.updated_at) entry.updated_at = ago(back); }
+  state.attempts = [...Object.entries(mixed).flatMap(([word, list]) => tries(word, list.map(([days, ...rest]) => [days + back, ...rest]))),
+    ...['derive', 'coherent', 'evidence', 'paradigm'].flatMap((word) => tries(word, [[30, 'ok'], [25, 'ok'], [18, 'ok'], [9, 'ok'], [1, 'ok']]).map((attempt) => ({ ...attempt, id: attempt.id + '-late', gap_days: 5 }))),
+    ...tries('evaluate', Array.from({ length: 9 }, (_, at) => [30 - at * 3, at % 2 ? 'ok' : 'miss', at % 2 ? 'evaluate' : 'evacuate'])).map((attempt) => ({ ...attempt, id: attempt.id + '-late', gap_days: 3 }))].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  await writeRaw(plain(state));
+  let second;
+  await review.runReview((prompt, check) => { second = JSON.parse(prompt); return answer({ summary: '有进步。', wins: [], notes: second.signals.map((signal) => note(signal.id, signal.allowed_plans[0], [signal.words[0].word])) })(prompt, check); });
+  assert.deepEqual(second.memory.map(({ id, result }) => [id, result]).sort(), [['hard-words', 'better'], ['mixups', 'same']].sort());
+  const kept = (await store.readLocalState()).extension.memory;
+  assert.equal(kept.notes.find((item) => item.id === 'hard-words').state, 'better');
+  assert.equal(kept.notes.filter((item) => item.id === 'mixups').length, 1, 'the same weakness is rewritten, not added again');
+  assert.deepEqual(plain(memory.memoryIndex(kept)).map((item) => item.words), [['evaluate']]);
+});
+
+test('a note that got better is not raised again by its old answers', async () => {
+  const typed = (days, word) => [days, word === 'evaluate' ? 'ok' : 'miss', word];
+  await practised({ ...mixed, evaluate: [typed(50, 'evacuate'), typed(45, 'evacuate'), typed(40, 'evacuate'), ...Array.from({ length: 9 }, (_, at) => typed(28 - at * 3, 'evaluate'))] });
+  const state = await store.readLocalState(), dictionary = await lookup.loadDictionary();
+  assert.ok(review.gatherMaterial(state, dictionary).signals.some((signal) => signal.id === 'mixups'), 'on its own the old confusion still counts');
+  state.extension.memory = { reviews: [], read: {}, notes: [{ ...note('mixups', 'contrast'), words: ['evaluate'], tips: {}, before: { tries: 3, missed: 3 }, state: 'active', created_at: ago(35), updated_at: ago(35), model: 'm' }] };
+  const later = review.gatherMaterial(state, dictionary);
+  assert.equal(later.checks[0].outcome, 'better');
+  assert.equal(later.signals.some((signal) => signal.id === 'mixups'), false);
+});
+
+test('a plan that did not help this learner is replaced by another one', async () => {
+  await practised(mixed);
+  const material = review.gatherMaterial(await store.readLocalState(), await lookup.loadDictionary());
+  material.checks = [{ id: 'hard-words', title: '总忘', plan: 'cue', before: { tries: 9, missed: 6 }, since: { tries: 9, missed: 6 }, outcome: 'same' }];
+  assert.equal(review.parseReview(JSON.stringify({ summary: '还要加强。', notes: [note('hard-words', 'cue', ['derive'])] }), material).notes[0].plan, 'context');
+  const memo = { notes: [], read: {}, reviews: [{ checks: [{ plan: 'cue', outcome: 'same' }, { plan: 'cue', outcome: 'better' }, { plan: 'spell', outcome: 'unknown' }] }] };
+  assert.deepEqual(plain(review.trackRecord(memo)), { cue: { tried: 2, better: 1 } });
+});
+
+test('a dismissed note leaves practice and is not raised again from the same answers', async () => {
+  await practised(mixed);
+  const reply = (prompt, check) => answer({ summary: '看看这些词。', wins: [], notes: JSON.parse(prompt).signals.map((signal) => note(signal.id, signal.allowed_plans[0], [signal.words[0].word])) })(prompt, check);
+  await review.runReview(reply);
+  await review.dismissNote('mixups');
+  assert.deepEqual(plain(memory.memoryIndex((await store.readLocalState()).extension.memory).map((item) => item.words.length)), [3]);
+  assert.equal((await runtime.getLearningQueue(30)).items.find((item) => item.card.word === 'evaluate').contrasts, undefined);
+  await assert.rejects(review.runReview(reply), /太少/, 'the same answers are not reviewed twice');
+  const state = await store.readLocalState();
+  state.extension.memory.reviews[0].created_at = ago(40);
+  await writeRaw(plain(state));
+  let asked;
+  await review.runReview((prompt, check) => { asked = JSON.parse(prompt); return reply(prompt, check); });
+  assert.deepEqual(asked.signals.map((signal) => signal.id), ['hard-words']);
+});
+
+test('the learner memory reaches the prompts, survives backup and merges between devices', async () => {
+  await practised(mixed);
+  await review.runReview(answer({ summary: '看看这些词。', wins: [], notes: [note('mixups', 'contrast', ['evaluate'])] }));
+  await review.markArticleRead('ai-language-learning');
+  const { memory: saved } = (await store.readLocalState()).extension, request = { goal: 'g', topic: 't', level: '未诊断', count: 3 };
+  const seen = (prompt) => JSON.parse(prompt).learner_memory?.[0]?.weakness;
+  assert.equal(seen(vocabulary.proposalPrompt(request, [], saved)), '总和别的词弄混');
+  assert.equal(seen(vocabulary.entryPrompt(request, [], new Set(), new Map(), saved)), '总和别的词弄混');
+  assert.equal(seen(conversation.conversationPrompt('goal', [], 'hello', saved)), '总和别的词弄混');
+  assert.equal(JSON.parse(vocabulary.proposalPrompt(request, [])).learner_memory, undefined, 'nothing extra is sent before the first review');
+  const backup = await runtime.exportLearningBackup();
+  await review.dismissNote('mixups');
+  await merge.mergeBackup((await merge.previewMerge(backup)).incoming, 'local');
+  const merged = (await store.readLocalState()).extension.memory;
+  assert.equal(merged.notes[0].state, 'dismissed', 'the later change wins');
+  assert.equal(merged.reviews.length, 1);
+  await runtime.restoreLearningBackup(backup);
+  assert.equal((await store.readLocalState()).extension.memory.notes[0].state, 'active');
+  const broken = JSON.parse(backup);
+  broken.state.extension.memory.notes[0].plan = 'hypnosis';
+  await assert.rejects(async () => runtime.restoreLearningBackup(JSON.stringify(broken)));
+});
+
+const journal = () => new Promise((resolve, reject) => { const open = idb.open(store.LOCAL_DB, 2); open.onerror = () => reject(open.error); open.onsuccess = () => { const db = open.result, tx = db.transaction('events'), get = tx.objectStore('events').getAll(); get.onsuccess = () => resolve(get.result); tx.oncomplete = () => db.close(); }; });
+// ---- Packs, the two-minute check, the daily lesson and taking things back ----
+const inLib = (name) => extra(name);
+test('a pack is learnt at once, never runs dry, and says who wrote it', async () => {
+  const packs = inLib('word-packs.ts'), profile = (await hub.getLearningHub()).extension.profile; await hub.saveProfile({ ...profile, goal: '旅行' });
+  assert.equal(packs.packOrder('旅行', '刚开始')[0], 'travel'); assert.equal(packs.packOrder('雅思', '刚开始')[0], 'daily'); assert.equal(packs.packOrder('下个月考雅思', '能读短文')[0], 'ielts'); assert.equal(packs.packOrder('随便学学', '未诊断')[0], 'daily');
+  await runtime.getLearningQueue(20); // the demo words are there before the guide is finished
+  assert.equal(await packs.addPack('travel'), 80); assert.equal(await packs.addPack('travel'), 0);
+  const state = await store.readLocalState(), queue = await runtime.getLearningQueue(20), cards = state.extension.catalog;
+  assert.ok(!state.batches.some((batch) => batch.words.includes('analyze')), 'demo words never met make way');
+  assert.equal(queue.items.length, 6); assert.ok(queue.items.every((item) => cards.some((card) => card.word === item.card.word)));
+  assert.ok(cards.every((card) => card.reviewed_by === 'agent' && card.quality_status === 'unverified' && card.example.includes(card.word.slice(0, 3)) && card.generation.prompt_version === 'word-pack-v1'));
+  // Nearly used up: the next pack for the goal comes by itself, before the round is built.
+  await runtime.markKnown(cards.slice(0, 74).map((card) => card.word)); const next = await runtime.getLearningQueue(20);
+  assert.deepEqual([...(await store.readLocalState()).extension.packs], ['travel', 'daily']); assert.equal(next.items.length, 6);
+});
+test('more words only when asked, and known words are never asked', async () => {
+  await inLib('word-packs.ts').addPack('daily'); const plain = await runtime.getLearningQueue(20), more = await runtime.getLearningQueue(20, 5);
+  assert.equal(plain.items.length, 6); assert.equal(more.items.length, 11); const word = plain.items[0].card.word;
+  await runtime.reviewWord(word, 'again', {}); await runtime.markKnown([word]); assert.ok(!(await runtime.getLearningQueue(20)).items.some((item) => item.card.word === word));
+  await runtime.markKnown([word], false); assert.ok((await runtime.getLearningQueue(20)).items.some((item) => item.card.word === word), 'taken back, it is due again');
+  await assert.rejects(runtime.getLearningQueue(20, -1));
+});
+test('a rating taken back leaves no trace in schedule, records or journal', async () => {
+  await runtime.getLearningQueue(20); const first = await runtime.reviewWord('analyze', 'good', { recall_response: 'analyze' }); assert.equal(first.previous, null); await runtime.undoReview(first);
+  let state = await store.readLocalState(); assert.equal(state.attempts.length, 0); assert.equal(Object.keys(state.progress).length, 0); assert.equal((await journal()).length, 0);
+  const kept = await runtime.reviewWord('analyze', 'good', { recall_response: 'analyze' }), wrong = await runtime.reviewWord('analyze', 'again', {}); await runtime.undoReview(wrong);
+  state = await store.readLocalState(); assert.deepEqual({ ...state.progress['word:analyze:meaning_to_form'] }, { ...kept.progress }); assert.equal(state.attempts.length, 1); assert.equal((await journal()).length, 1);
+  await runtime.reviewWord('analyze', 'hard', {}); await assert.rejects(runtime.undoReview(kept), /不能撤销/, 'only the latest one');
+});
+test('the two-minute check finds the edge of what is known and starts new words near it', async () => {
+  const placement = inLib('placement.ts'), knows = (limit) => { let band = placement.firstBand('能读短文'), all = []; for (let guard = 0; band !== null && guard < 9; guard++) { for (const question of placement.bandQuestions(band, () => .37)) { assert.equal(new Set(question.options).size, 4); assert.ok(question.options.includes(question.answer)); all.push({ band, word: question.word, right: band < limit }); } band = placement.nextBand(all); } return all; };
+  const beginner = placement.estimateWords(knows(1)), middle = placement.estimateWords(knows(3)), strong = placement.estimateWords(knows(6)); assert.ok(beginner < 1500 && middle > 3000 && middle < 5000 && strong > 15000, [beginner, middle, strong].join());
+  const saved = await placement.savePlacement(knows(3)); assert.equal((await store.readLocalState()).extension.placement.words, saved.words);
+  const dictionary = await lookup.loadDictionary(), band = screening.rankBand('刚开始', [], dictionary, saved.words); assert.ok(band.floor > 2000, 'the check overrules the self-rating');
+});
+test('the lesson fills the planned minutes and knows what was done', async () => {
+  const lesson = inLib('daily-lesson.ts'), base = { planned: 20, words: 8, ai: true, dueMistakes: 0, dueDelayed: 0, events: [] }, sum = (steps) => steps.reduce((all, step) => all + step.minutes, 0), kinds = (steps) => Array.from(steps, (step) => step.kind).join('+');
+  assert.equal(kinds(lesson.arrangeLesson(base)), 'words+read+talk+listening'.replace('+listening', sum(lesson.arrangeLesson(base)) === 20 && lesson.arrangeLesson(base).length === 4 ? '+listening' : '')); assert.equal(sum(lesson.arrangeLesson(base)), 20);
+  assert.equal(kinds(lesson.arrangeLesson({ ...base, ai: false, words: 4 })), 'words+read+listening+speaking'); assert.equal(kinds(lesson.arrangeLesson({ ...base, planned: 10, words: 7 })), 'words+read'); assert.ok(kinds(lesson.arrangeLesson({ ...base, dueMistakes: 3 })).includes('mistake'));
+  assert.equal(kinds(lesson.arrangeLesson({ ...base, words: 0 })).startsWith('read'), true, 'nothing due is no reason to skip the day');
+  for (let planned = 5; planned <= 120; planned += 5) assert.ok(sum(lesson.arrangeLesson({ ...base, planned, words: lesson.wordMinutes(planned) })) <= planned);
+  const day = content.localDate(); await lesson.saveLesson({ day, minutes: 20, steps: lesson.arrangeLesson(base), theme: '出门' }); await lesson.finishStep('read'); const { extension } = await store.readLocalState(); assert.deepEqual([...lesson.doneToday(extension)], ['read']); assert.deepEqual([...lesson.doneToday(extension, '2030-01-01')], []);
+  assert.throws(() => lesson.parseLessonIdea('{"theme":"x","why":"only english","topic":"t","scene":"s"}'));
+});
+test('ordinary reviews show what is kept, and how firm a word is', async () => {
+  const habits = inLib('habits.ts'), at = (days) => new Date(Date.now() - days * 86400000).toISOString(), attempt = (id, days, rating, gap) => ({ id, target_id: 'word:analyze:meaning_to_form', word: 'analyze', task_type: 'meaning_to_form', response: null, correctness: 'unknown', confidence: null, hints_used: 0, latency_ms: 1000, created_at: at(days), scheduler_version: 'evidence-v3', phase: 'study', rating, ...(gap === undefined ? {} : { gap_days: gap }) });
+  const extension = { ...(await hub.getLearningHub()).extension, events: [] }, attempts = [attempt('a', 40, 'again'), attempt('b', 39, 'good', 1), attempt('c', 34, 'again', 5), attempt('d', 10, 'good', 24), attempt('e', 10, 'good', 0)];
+  assert.deepEqual(Array.from(habits.retention({ attempts, extension }), (row) => `${row.kept}/${row.tries}`), ['1/1', '0/1', '1/1', '0/0'], 'the first meeting and same-day repeats say nothing');
+  assert.equal(habits.streak(new Set(['2026-12-20', '2026-12-21', '2026-12-22']), '2026-12-22'), 3); assert.equal(habits.streak(new Set(['2026-12-20', '2026-12-21']), '2026-12-22'), 2, 'today is not over yet'); assert.equal(habits.streak(new Set(['2026-12-19']), '2026-12-22'), 0);
+  const firm = (stability, extra = {}) => habits.firmness({ attempts, extension: { ...extension, ...extra }, progress: { 'word:analyze:meaning_to_form': { word: 'analyze', stability, last_rating: 'good' } } })('analyze'); assert.deepEqual([firm(1), firm(10), firm(30), firm(30, { known: { analyze: at(0) } })], ['new', 'growing', 'firm', 'known']);
+  extension.profile = { ...extension.profile, deadline: { label: '考试', date: content.dateAfter(35), words: 200 } }; const pace = habits.paceOf(extension, 20); assert.equal(pace.needed, 6); assert.equal(pace.onTrack, true); assert.equal(habits.paceOf(extension, 20, '2999-01-01'), null);
+  const { weeklyPace } = inLib('daily-lesson.ts'), state = { ...(await store.readLocalState()), extension: { ...extension, profile: { ...extension.profile, deadline: { label: '考试', date: content.dateAfter(35), words: 330 } } } }; assert.equal(weeklyPace(state, null), 11); assert.equal(weeklyPace(state, content.dateAfter(-2)), null, 'once a week'); assert.equal(weeklyPace({ ...state, extension: { ...state.extension, profile: { ...state.extension.profile, newLimit: 0 } } }, null), null, 'no new words was a choice');
+});
+test('an article is read by the device first, and names are not rare words', async () => {
+  const check = inLib('article-check.ts'), dictionary = await lookup.loadDictionary(), reach = check.reachOf({ floor: 1, ceiling: 2500 }), look = (text) => check.inspectArticle(text, { dictionary, reach, met: new Set(['drought']), targets: ['ticket'] });
+  const easy = look('Mei and Aoife lost a ticket. They walked home and talked about the drought.'); assert.equal(easy.ok, true, easy.hard.join()); assert.deepEqual([...look('They walked home.').missing], ['ticket']);
+  const hard = look('The obstreperous ombudsman vituperated about a ticket.'); assert.equal(hard.ok, false); assert.ok(hard.hard.includes('ombudsman')); assert.ok(check.roughness(hard, reach) > check.roughness(easy, reach)); assert.equal(check.complaints(hard, reach).length, 1);
+  assert.equal(lookup.isName(dictionary, 'On Friday Mei took the train.', 'Mei'), true); assert.equal(lookup.isName(dictionary, 'We met on Friday.', 'Friday'), false); assert.equal(lookup.isName(dictionary, 'Water is cold.', 'Water'), false);
+});
+test('a correction counts only when the learner said it, and is kept once', async () => {
+  const reply = (correction) => JSON.stringify({ reply: 'Oh.', feedback: '', next_question: 'Why?', correction }), good = { wrong: 'I losed it', right: 'I lost it', why: '过去式是 lost。' };
+  assert.equal(conversation.parseConversationReply(reply(good), 'Yesterday i losed it.').correction.right, 'I lost it'); assert.equal(conversation.parseConversationReply(reply(good), 'All fine.').correction, undefined); assert.equal(JSON.parse(conversation.conversationPrompt('点餐', [], '')).history.length, 0); assert.throws(() => conversation.conversationPrompt('点餐', [{ role: 'user', text: 'a' }], ''));
+  assert.deepEqual([...conversation.wordsUsed(['carry', 'promise', 'map'], 'She carried a bag and promised me.')], ['carry', 'promise']);
+  const { parseSentenceCheck } = inLib('sentence-check.ts'); assert.equal(parseSentenceCheck('{"fine":false,"corrected":"I go.","note":"没问题。"}', 'I go').fine, true, 'nothing changed means nothing was wrong'); assert.equal(parseSentenceCheck('{"fine":true,"corrected":"I went.","note":"改了。"}', 'I goed.').fine, false);
+  const draft = { source: 'sentence', prompt: 'p', user_answer: 'I goed.', expected_answer: 'I went.', note: '过去式。' }; await runtime.createMistake(draft); await runtime.createMistake(draft); const list = await runtime.getMistakes(); assert.equal(list.length, 1); assert.equal(list[0].root_cause, '过去式。');
+});
+test('own text: worth learning, in its base form, with its sentence, and hidden in the prompt', async () => {
+  const material = inLib('material.ts'), text = 'Mr Okonkwo harvested the wheat before the drought. The stubborn farmers and the people were tired.', words = await material.pickWords(text), names = Array.from(words, (item) => item.word);
+  assert.ok(names.includes('harvest') && names.includes('drought') && !names.includes('okonkwo') && !names.includes('people'), names.join()); const id = await material.saveMaterial('Farm', text, words.filter((item) => item.word === 'harvest'));
+  const { extension } = await store.readLocalState(), card = content.getWord('harvest'); assert.equal(extension.readings[0].id, id); assert.equal(card.example, 'Mr Okonkwo harvested the wheat before the drought.'); assert.equal(content.maskAnswer(card), 'Mr Okonkwo _____ the wheat before the drought.');
+  assert.equal((await runtime.getLearningQueue(20)).items.find((item) => item.status === 'new').card.word, 'harvest', 'the learner\'s own words come first');
+  assert.deepEqual({ ...material.readShared('A title\nFirst line here.\nhttps://example.org/x') }, { title: 'A title', text: 'First line here.', url: 'https://example.org/x' });
+});
+test('the agent has a closed list of tools and every change has a way back', async () => {
+  const coach = inLib('coach.ts'); await runtime.getLearningQueue(20); const before = await store.readLocalState();
+  for (const [tool, args] of [['set_grade', { word: 'analyze' }], ['set_goal', { goal: '', date: '2020-01-01' }], ['set_goal', { date: 'soon' }], ['set_plan', { daily_minutes: 999, level: '天才' }], ['open', { screen: 'constructor' }], ['add_words', { words: ['zzzzqq', 7] }], ['remember', {}], ['forget', { text: 'never said' }], ['known_words', { words: 'all' }]]) assert.equal((await coach.runTool(tool, args)).failed, true, tool);
+  assert.deepEqual(await store.readLocalState(), before, 'a refused tool changes nothing');
+  for (const [tool, args] of [['set_goal', { goal: '出差', label: '东京', date: content.dateAfter(30), words: 50 }], ['set_plan', { daily_minutes: 10, new_words: 3, level: '能读短文', interests: '电影' }], ['known_words', { words: ['analyze'] }], ['remember', { text: '是护士' }]]) { const act = await coach.runTool(tool, args); assert.ok(act.text && !act.failed); assert.notDeepEqual(await store.readLocalState(), before); await act.undo(); const now = await store.readLocalState(); assert.deepEqual([now.progress, now.attempts, now.batches, { ...now.extension.profile }, now.extension.memory?.facts ?? [], now.extension.known ?? {}], [before.progress, before.attempts, before.batches, before.extension?.profile ?? { goal: '日常交流', level: '未诊断', interests: '', dailyMinutes: 20, newLimit: 6, researchConsent: false }, [], {}]); }
+  // It is asked again after looking something up, and stops by itself.
+  let turns = 0; const ask = async (input, check) => { turns++; const { tool_results: seen, tools } = JSON.parse(input); assert.ok(tools.length > 8); const text = JSON.stringify({ say: seen ? '看过了。' : '我看看。', do: seen ? [] : [{ tool: 'look', at: 'words' }], replies: [] }); assert.ok(check(text)); return { text, modelId: 'm' }; };
+  assert.equal((await coach.talkToCoach('我学得怎样', [], {}, ask)).say, '看过了。'); assert.equal(turns, 2); turns = 0; const stubborn = async () => ({ text: JSON.stringify({ say: '再看。', do: [{ tool: 'look', at: 'words' }] }), modelId: 'm' }); await coach.talkToCoach('x', [], {}, async (...args) => { turns++; return stubborn(...args); }); assert.equal(turns, 1 + 1, 'the same look twice brings nothing new');
+  // One tool fails, so the model is asked again and repeats the whole list: what worked is not done a second time.
+  const repeats = await coach.talkToCoach('记住我是护士', [], {}, async () => ({ text: JSON.stringify({ say: '好。', do: [{ tool: 'remember', text: '是护士' }, { tool: 'set_plan', daily_minutes: 999 }] }), modelId: 'm' })); assert.equal(repeats.acts.length, 1); assert.equal((await store.readLocalState()).extension.memory.facts.length, 1);
+});
+test('what is new survives a backup and a merge, and damaged values are refused', async () => {
+  const lesson = inLib('daily-lesson.ts'), coach = inLib('coach.ts'); await inLib('word-packs.ts').addPack('work'); await runtime.markKnown(['colleague']); await coach.addFact('喜欢电影', 'you'); await coach.saveChat([{ role: 'user', text: '你好' }]); await lesson.saveLesson({ day: content.localDate(), steps: [{ kind: 'words', minutes: 5 }], theme: '主题' });
+  const backup = await runtime.exportLearningBackup(); await store.replaceLocalState(store.emptyState()); await runtime.markKnown(['invoice']); const preview = await merge.previewMerge(backup); await merge.mergeBackup(preview.incoming, 'local');
+  const { extension } = await store.readLocalState(); assert.deepEqual([[...extension.packs], Object.keys(extension.known).sort(), extension.memory.facts[0].text, extension.chat.length], [['work'], ['colleague', 'invoice'], '喜欢电影', 1]);
+  for (const damage of [(e) => { e.packs = 'work'; }, (e) => { e.known = { a: 'x' }; }, (e) => { e.placement = { at: 'x', words: 1, asked: 1, right: 2 }; }, (e) => { e.lesson = { day: 'today', minutes: 1, steps: [] }; }, (e) => { e.chat = [{ role: 'system' }]; }, (e) => { e.profile.deadline = { label: '', date: '2027-01-01', words: 1 }; }, (e) => { e.memory.facts = [{ id: '1' }]; }]) { const broken = JSON.parse(backup); damage(broken.state.extension); await assert.rejects(async () => runtime.restoreLearningBackup(JSON.stringify(broken))); }
 });

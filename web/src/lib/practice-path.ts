@@ -1,6 +1,6 @@
 export const PRACTICE_PATH = [
- {label:'建立表达',context:'给朋友解释一个真实决定',instruction:'用目标词写2–3句，表达一个清楚的意思。'},
- {label:'换个语境',context:'给同事提出一个工作建议',instruction:'不要照抄上一段，换角色和表达目的，仍使用同一目标词。'},
- {label:'简化重述',context:'向不了解背景的人说明',instruction:'用更简单的英语重述上一段，保留核心意思，再用目标词总结。'},
+ {label:'讲给朋友',context:'给朋友讲一个真实的决定',instruction:'写 2–3 句。'},
+ {label:'换个场合',context:'给同事提出一个工作建议',instruction:'重新写一段，别照抄上一段。'},
+ {label:'说得更简单',context:'讲给不了解情况的人听',instruction:'用更简单的英语说一遍上一段。'},
 ] as const;
-export function practicePathPrompt(word:string,index:number){const step=PRACTICE_PATH[index];if(!step)throw Error('无效练习步骤');return `${step.label}：${step.context}。${step.instruction}目标词：${word}。`;}
+export function practicePathPrompt(word:string,index:number){const step=PRACTICE_PATH[index];if(!step)throw Error('无效练习步骤');return `用 ${word}，${step.context}。${step.instruction}`;}

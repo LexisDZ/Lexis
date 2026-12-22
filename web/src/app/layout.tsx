@@ -10,13 +10,17 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#f6f5f1',
+  themeColor: '#eef1f7',
   viewportFit: 'cover',
 };
 
+/** Before the first paint, or a dark phone would flash a light page. ThemeControl keeps it up to date afterwards. */
+const FIRST_LOOK = "try{var d=document.documentElement,t=localStorage.getItem('lexis-theme'),g=localStorage.getItem('lexis-glass');d.dataset.theme=t==='dark'||t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(g==='off')d.dataset.glass='off'}catch(e){}";
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="zh-CN">
+    <html lang="zh-CN" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: FIRST_LOOK }} /></head>
       <body>{children}</body>
     </html>
   );

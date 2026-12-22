@@ -18,10 +18,18 @@ public class LearningReminderPlugin extends Plugin {
   if(!androidx.core.app.NotificationManagerCompat.from(getContext()).areNotificationsEnabled()){call.reject("系统通知已关闭，请在应用设置中启用。");return;}
   Context context=getContext();AlarmManager manager=(AlarmManager)context.getSystemService(Context.ALARM_SERVICE);
   manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,time.longValue(),pending(context));
-  context.getSharedPreferences("learning-reminder",Context.MODE_PRIVATE).edit().putLong("at",time.longValue()).apply();
+  context.getSharedPreferences("learning-reminder",Context.MODE_PRIVATE).edit().putLong("at",time.longValue()).putBoolean("daily",Boolean.TRUE.equals(call.getBoolean("daily",false))).apply();
   call.resolve();
  }
  static PendingIntent pending(Context context){return PendingIntent.getBroadcast(context,502,new Intent(context,LearningReminderReceiver.class),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
- @PluginMethod public void cancel(PluginCall call){((AlarmManager)getContext().getSystemService(Context.ALARM_SERVICE)).cancel(pending(getContext()));getContext().getSharedPreferences("learning-reminder",Context.MODE_PRIVATE).edit().clear().apply();call.resolve();}
- @PluginMethod public void status(PluginCall call){JSObject value=new JSObject();value.put("at",getContext().getSharedPreferences("learning-reminder",Context.MODE_PRIVATE).getLong("at",0));call.resolve(value);}
+ /** What the next notification should know: the last day practised, and a line about what waits. */
+ @PluginMethod public void note(PluginCall call){
+  SharedPreferences.Editor edit=getContext().getSharedPreferences("learning-reminder",Context.MODE_PRIVATE).edit();
+  String day=call.getString("day"),text=call.getString("text");
+  if(day!=null)edit.putString("studied",day.substring(0,Math.min(10,day.length())));
+  if(text!=null)edit.putString("text",text.substring(0,Math.min(120,text.length())));
+  edit.apply();call.resolve();
+ }
+ @PluginMethod public void cancel(PluginCall call){((AlarmManager)getContext().getSystemService(Context.ALARM_SERVICE)).cancel(pending(getContext()));getContext().getSharedPreferences("learning-reminder",Context.MODE_PRIVATE).edit().remove("at").remove("daily").apply();call.resolve();}
+ @PluginMethod public void status(PluginCall call){JSObject value=new JSObject();value.put("at",getContext().getSharedPreferences("learning-reminder",Context.MODE_PRIVATE).getLong("at",0));value.put("daily",getContext().getSharedPreferences("learning-reminder",Context.MODE_PRIVATE).getBoolean("daily",false));call.resolve(value);}
 }

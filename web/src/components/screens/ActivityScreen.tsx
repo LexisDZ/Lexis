@@ -1,32 +1,33 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { delayedTasks, getLearningHub, savePractice } from '@/lib/learning-hub';
+import { focusWords } from '@/lib/learner-memory';
 import { localDate } from '@/lib/local-content';
 import type { PracticeEvent } from '@/lib/learning-extension';
 import { PRACTICE_PATH, practicePathPrompt } from '@/lib/practice-path';
-import { AiAssistantPanel } from '../AiAssistantPanel';
+import { LessonNext } from '../LessonNext';
+import { SentenceFeedback } from '../practice/SentenceFeedback';
+import { NO_HELP } from '../session/WordSession';
+import type { LessonState } from '../app/useLesson';
+import type { Router } from '../app/router';
 import { AppIcon } from '../AppIcon';
-import { ScalePicker } from '../ScalePicker';
 import { useActiveClock } from '../useActiveClock';
 import { audioToDataUrl, speakText, useRecorder } from '../practice/audio';
 import type { ActivityId } from '../practice/activities';
 
 type Hub = Awaited<ReturnType<typeof getLearningHub>>;
-const RUBRIC_LEVELS = ['尚未做到', '需要较多帮助', '基本做到', '能够独立做到'];
-const RUBRIC_ITEMS = [['task', '完成表达目的'], ['clarity', '清楚可理解'], ['accuracy', '形式与用词准确']] as const;
-type RubricKey = typeof RUBRIC_ITEMS[number][0];
-const STRAND: Partial<Record<ActivityId, PracticeEvent['strand']>> = { reading: 'input', speaking: 'fluency', writing: 'output' };
-const SELF_RATED: ActivityId[] = ['writing', 'speaking', 'reading'];
+const STRAND: Partial<Record<ActivityId, PracticeEvent['strand']>> = { speaking: 'fluency', writing: 'output' };
 
 /** One exercise type on its own screen; the activity comes from the route, not a dropdown. */
-export function ActivityScreen({ activity, onSaved }: { activity: ActivityId; onSaved: () => void }) {
+/** How many of a kind make up its part of the daily lesson. */
+const PART: Record<ActivityId, number> = { listening: 5, speaking: 3, writing: 1, delayed: 5 };
+export function ActivityScreen({ activity, onSaved, aiEnabled, lesson, router }: { activity: ActivityId; onSaved: () => void; aiEnabled: boolean; lesson: LessonState; router: Router }) {
+  const [count, setCount] = useState(0);
   const [hub, setHub] = useState<Hub | null>(null);
   const [due, setDue] = useState<Awaited<ReturnType<typeof delayedTasks>>>([]);
   const [selected, setSelected] = useState('');
   const [pathStep, setPathStep] = useState(0);
   const [response, setResponse] = useState('');
-  const [rubric, setRubric] = useState<Partial<Record<RubricKey, number>>>({});
-  const [hintUsed, setHintUsed] = useState(false);
   const [result, setResult] = useState<PracticeEvent | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -35,6 +36,11 @@ export function ActivityScreen({ activity, onSaved }: { activity: ActivityId; on
 
   async function refresh() {
     const next = await getLearningHub();
+    // Words the last review named come first, then the usual order.
+    const weak = focusWords(next.extension.memory, activity === 'listening' ? ['listen', 'spell'] : ['context', 'write']), place = (word: string) => { const at = weak.indexOf(word); return at < 0 ? weak.length : at; };
+    // Words met so far, the latest first: dictation of a word never seen is a guess.
+    const met = [...new Set(next.attempts.map((attempt) => attempt.word))].reverse(), seen = (word: string) => { const at = met.indexOf(word); return at < 0 ? met.length : at; }, known = next.extension.known ?? {};
+    next.words = next.words.filter((word) => !Object.hasOwn(known, word.word) && (!met.length || met.includes(word.word))).sort((a, b) => place(a.word) - place(b.word) || seen(a.word) - seen(b.word));
     setHub(next);
     setDue(await delayedTasks());
     setSelected((value) => value || next.words[0]?.word || '');
@@ -48,24 +54,21 @@ export function ActivityScreen({ activity, onSaved }: { activity: ActivityId; on
   const card = hub?.words.find((word) => word.word === selected);
 
   const livePrompt = activity === 'delayed' ? hub?.words.find((word) => word.word === pending?.word)?.meaning_zh ?? ''
-    : activity === 'listening' ? '听声音，写出你听到的词。'
-    : activity === 'speaking' || activity === 'reading' ? card?.example || card?.word || ''
-    : activity === 'diagnostic' ? card?.meaning_zh ?? ''
-    : activity === 'reflection' ? '今天哪一步最费力？下一次想怎样练？'
+    : activity === 'listening' ? '听发音，写出这个词。'
+    : activity === 'speaking' ? card?.example || card?.word || ''
     : practicePathPrompt(card?.word ?? '目标词', pathStep);
   // A saved delayed check leaves the due list immediately; keep showing what was answered.
   const prompt = result?.prompt ?? livePrompt;
+  // A recording is an answer by itself; writing about it is up to the learner.
+  const ready = Boolean(response.trim() || (activity === 'speaking' && recorder.audio)) && (activity !== 'delayed' || Boolean(pending));
 
   async function submit() {
-    if (!response.trim() || lock.current) return;
-    const rated = Object.keys(rubric).length;
-    if (rated && rated < RUBRIC_ITEMS.length) { setMessage('自评请把三项都选上，或者都不选。'); return; }
+    if (!ready || lock.current) return;
     lock.current = true;
     setBusy(true);
     setMessage('');
     try {
       const target = pending ? pending.word : selected;
-      const exact = activity === 'listening' || activity === 'diagnostic';
       const audioData = activity === 'speaking' && recorder.audio ? await audioToDataUrl(recorder.audio) : undefined;
       const saved = await savePractice({
         ...(audioData ? { audio_data: audioData } : {}),
@@ -73,17 +76,15 @@ export function ActivityScreen({ activity, onSaved }: { activity: ActivityId; on
         strand: STRAND[activity] ?? 'focus',
         target,
         prompt: livePrompt,
-        response: response.trim(),
-        correctness: exact ? (response.trim().toLowerCase() === target ? 'correct' : 'incorrect') : 'unknown',
-        hints: hintUsed ? 1 : 0,
+        response: response.trim() || '（只有录音）',
+        correctness: activity === 'listening' ? (response.trim().toLowerCase() === target ? 'correct' : 'incorrect') : 'unknown',
+        hints: 0,
         duration_ms: clock.elapsed(),
         ...(pending ? { delay_days: pending.days, source_attempt: pending.source } : {}),
-        // Untouched scales are not a self-report.
-        ...(SELF_RATED.includes(activity) && Object.keys(rubric).length ? { rubric: rubric as Record<RubricKey, number> } : {}),
-        note: 'rubric 为自评；' + (activity === 'writing' ? 'task-path-v1 step ' + pathStep : 'practice-v1'),
+        note: activity === 'writing' ? 'task-path-v1 step ' + pathStep : 'practice-v1',
       });
       setResult(saved);
-      setMessage('练习已保存。');
+      setCount((value) => value + 1);
       await refresh();
       onSaved();
     } catch (e) {
@@ -99,8 +100,6 @@ export function ActivityScreen({ activity, onSaved }: { activity: ActivityId; on
     recorder.clear();
     setResponse('');
     setResult(null);
-    setHintUsed(false);
-    setRubric({});
     setMessage('');
   }
 
@@ -110,7 +109,7 @@ export function ActivityScreen({ activity, onSaved }: { activity: ActivityId; on
       setPathStep(pathStep + 1);
     } else {
       setPathStep(0);
-      if (hub?.words.length && activity !== 'reflection' && activity !== 'delayed') {
+      if (hub?.words.length && activity !== 'delayed') {
         const position = hub.words.findIndex((word) => word.word === selected);
         setSelected(hub.words[(position + 1) % hub.words.length].word);
       }
@@ -120,47 +119,36 @@ export function ActivityScreen({ activity, onSaved }: { activity: ActivityId; on
 
   if (!hub) return <p className="loading" role="status">{message || '正在读取学习资料…'}</p>;
 
-  const blind = activity === 'listening' || activity === 'diagnostic';
-  const noDelayed = activity === 'delayed' && !pending && !result;
+  if (activity === 'delayed' && !pending && !result) return <section className="stack">
+    <div className="panel empty-state">
+      <span className="empty-icon"><AppIcon name="check" size={34} /></span>
+      <h2>现在没有要抽查的</h2>
+      <p>{due.length ? (due[0].due <= today ? '今天刚背过这些词，明天再考才准。' : `下一次在 ${due[0].due}。`) : '背过的词，过 1、7、30 天会在这里再考一次。'}</p>
+    </div>
+  </section>;
   return <section className="stack learning-hub">
-    {noDelayed ? <div className="panel empty-state">
-      <span className="empty-icon"><AppIcon name="check" size={28} /></span>
-      <h2>现在没有到期的复测</h2>
-      <p>{due.length ? (due[0].due <= today ? '今天已经练过这些词，明天再测才准。' : `下一次在 ${due[0].due}。`) : '先做几次单词练习，之后这里会按 1 / 7 / 30 天安排复测。'}</p>
-    </div> : <div className="panel stack">
-      {activity === 'delayed' ? <div className="task-kicker"><span>{result?.delay_days ?? pending?.days} 日复测</span><span>{result ? `还有 ${dueNow.length} 项` : `共 ${dueNow.length} 项到期`}</span></div> : null}
-      {activity !== 'delayed' && activity !== 'reflection' ? <label>{blind ? '题目' : '目标词'}
-        <select disabled={recorder.recording || busy} value={selected} onChange={(event) => { setSelected(event.target.value); setPathStep(0); resetTask(); }}>
-          {hub.words.map((word, index) => <option value={word.word} key={word.word}>{blind ? `第 ${index + 1} 题` : word.word}</option>)}
-        </select>
-      </label> : null}
-      {activity === 'writing' ? <ol className="step-list" aria-label="写作步骤">{PRACTICE_PATH.map((step, index) => <li key={step.label} className={index === pathStep ? 'current' : index < pathStep ? 'done' : ''}>{step.label}</li>)}</ol> : null}
+    <div className="panel stack">
+      {activity === 'delayed' ? <div className="session-top"><span>{result?.delay_days ?? pending?.days} 天前背的</span><span>{result ? `还有 ${dueNow.length} 个` : `共 ${dueNow.length} 个`}</span></div>
+        : activity === 'listening' ? <div className="session-top"><span>第 {hub.words.findIndex((word) => word.word === selected) + 1} 个，共 {hub.words.length} 个</span></div>
+        : <select aria-label="练哪个词" disabled={recorder.recording || busy} value={selected} onChange={(event) => { setSelected(event.target.value); setPathStep(0); resetTask(); }}>
+          {hub.words.map((word) => <option value={word.word} key={word.word}>{word.word}</option>)}
+        </select>}
+      {activity === 'writing' ? <ol className="step-list" aria-label="写作步骤">{PRACTICE_PATH.map((step, index) => <li key={step.label} className={index === pathStep ? 'current' : ''}>{step.label}</li>)}</ol> : null}
       <p className="selected-quote">{prompt}</p>
-      {activity === 'listening' || activity === 'speaking' || activity === 'reading' ? <button className="secondary-button" onClick={() => speakText(activity === 'listening' ? card?.word ?? '' : card?.example || card?.word || '', setMessage)}>播放英语</button> : null}
+      {activity === 'listening' || activity === 'speaking' ? <button className="secondary-button" onClick={() => speakText(activity === 'listening' ? card?.word ?? '' : card?.example || card?.word || '', setMessage)}>听发音</button> : null}
       {activity === 'speaking' ? <>
-        <button className="secondary-button" disabled={!!result} onClick={recorder.toggle}>{recorder.recording ? '停止录音' : '录音 / 重新录制'}</button>
-        {recorder.audio ? <audio controls src={recorder.audio} /> : null}
-        <small>最长 60 秒；保存练习后录音随本机记录与学习备份保留。听两次录音，比较清晰度和停顿；不按口音判优劣。</small>
+        <button className="secondary-button" disabled={!!result} onClick={recorder.toggle}>{recorder.recording ? '停止录音' : recorder.audio ? '重新录音' : '录音'}</button>
+        {recorder.audio ? <audio controls src={recorder.audio} /> : <small>最长 60 秒，录音只存在本机和你导出的备份里。</small>}
       </> : null}
-      <label>{activity === 'reflection' ? '你的感受' : '你的回答 / 练习观察'}<textarea rows={4} maxLength={12000} value={response} disabled={!!result} onChange={(event) => setResponse(event.target.value)} /></label>
-      {SELF_RATED.includes(activity) ? <fieldset className="stack"><legend>自评（0–3，可不填）</legend>
-        {RUBRIC_ITEMS.map(([key, label]) => <ScalePicker key={key} label={label} labels={RUBRIC_LEVELS} value={rubric[key] ?? null} disabled={!!result} onChange={(value) => setRubric({ ...rubric, [key]: value })} />)}
-      </fieldset> : null}
-      {activity === 'delayed'
-        ? <p>请不查看词库或提示。记录反映本次无提示表现，不等于掌握全部用法。</p>
-        : <label><input type="checkbox" checked={hintUsed} disabled={!!result} onChange={(event) => setHintUsed(event.target.checked)} />本次使用了提示或看过参考</label>}
-      {!result ? <button className="primary-button" disabled={busy || recorder.recording || !response.trim() || (activity === 'delayed' && !pending)} onClick={submit}>保存练习</button> : null}
-      {result ? <div className="hook-box stack">
-        <p>{result.correctness === 'correct' ? '本次精确校验通过。' : result.correctness === 'incorrect' ? `请对照核对：${result.target}` : '产出已保存，语言质量未自动判定。'}</p>
-        {activity === 'delayed' && !pending
-          ? <p>今天到期的复测都做完了。</p>
-          : <button className="primary-button" onClick={next}>{activity === 'writing' && pathStep < PRACTICE_PATH.length - 1 ? '进入下一步：换一种表达' : activity === 'delayed' ? '下一项复测' : '继续练习'}</button>}
-      </div> : null}
-    </div>}
-    {message ? <p role="status" className="hook-box">{message}</p> : null}
-    {!noDelayed && activity !== 'delayed' ? <details className="fold"><summary>需要 AI 反馈或变式？</summary><div><AiAssistantPanel selectedText={prompt + '\n学习者回答：' + response} /></div></details> : null}
-    {activity === 'delayed' && due.length ? <details className="fold"><summary>复测计划<span className="fold-meta">{due.length} 项</span></summary><div className="stack">
-      {due.slice(0, 30).map((task) => <p key={task.source + ':' + task.days}>{task.due} · {task.days} 日复测{task.due > today ? '（尚未到期）' : task.ready ? '' : '（今天练过，明天再测）'}</p>)}
-    </div></details> : null}
+      <label>{activity === 'speaking' ? '听完觉得怎么样（可不写）' : '你的回答'}<textarea rows={activity === 'writing' ? 4 : 2} maxLength={12000} value={response} disabled={!!result} {...(activity === 'listening' || activity === 'delayed' ? NO_HELP : {})} onChange={(event) => setResponse(event.target.value)} /></label>
+      {!result ? <button className="primary-button" disabled={busy || recorder.recording || !ready} onClick={submit}>保存</button> : <>
+        <p role="status">{result.correctness === 'correct' ? '对了。' : result.correctness === 'incorrect' ? `正确答案：${result.target}` : '已保存。'}</p>
+        {activity === 'delayed' && !pending ? <p className="tip">今天要抽查的都考完了。</p>
+          : <button className="primary-button" onClick={next}>{activity === 'writing' && pathStep < PRACTICE_PATH.length - 1 ? '下一步' : '下一个'}</button>}
+      </>}
+      {message ? <p role="alert">{message}</p> : null}
+    </div>
+    {activity === 'writing' && aiEnabled && response.trim() ? <SentenceFeedback word={card?.word} meaning={card?.meaning_zh} sentence={response.trim().slice(0, 2000)} source="writing" prompt={prompt} /> : null}
+    {count >= PART[activity] && result ? <LessonNext lesson={lesson} router={router} after={activity} /> : null}
   </section>;
 }

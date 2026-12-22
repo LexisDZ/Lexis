@@ -3,12 +3,14 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { requireCurrentApk } from './android-current.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const serial = process.env.LEXIS_ANDROID_SERIAL ?? 'emulator-5554';
 if (!serial.startsWith('emulator-')) throw new Error('This smoke test only operates on an isolated emulator.');
 const adbPath = join(process.env.ANDROID_HOME || join(root, '.android-sdk'), 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb');
 const adb = (...args) => execFileSync(adbPath, ['-s', serial, ...args], { encoding: 'utf8', timeout: 20000 });
+requireCurrentApk(root, adb);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let socket;
 let sequence = 0;
@@ -73,15 +75,16 @@ const state = () => evaluate('(async()=>new Promise((resolve,reject)=>{const ope
 try{
  adb('shell','pm','grant','com.lexis.ai','android.permission.POST_NOTIFICATIONS');
  adb('shell','am','force-stop','com.lexis.ai');adb('shell','am','start','-n','com.lexis.ai/.MainActivity');
- await connect();await until("!!document.querySelector('[aria-label=\"开始主动回忆\"]') && !document.querySelector('[aria-label=\"开始主动回忆\"]').disabled");
- const before=await state();await click('我的');await until('document.body.innerText.includes("下次学习提醒")');
- const result=await evaluate('(async()=>{const at=Date.now()+5000;await Capacitor.nativePromise("LearningReminder","schedule",{at});return await Capacitor.nativePromise("LearningReminder","status",{});})()');
- assert.ok(result.at>0);
- let notifications='';
- for(let attempt=0;attempt<12;attempt++){await wait(2500);notifications=adb('shell','dumpsys','notification','--noredact');if(notifications.includes('给英语一点时间'))break;}
- assert.ok(notifications.includes('给英语一点时间'),'Scheduled reminder did not appear');
+ await connect();await until("!!document.querySelector('.start-button:not(:disabled), .welcome')");if(await evaluate('!!document.querySelector(".welcome")'))await click('跳过');await until("!!document.querySelector('.start-button:not(:disabled)')");
+ const before=await state();await click('设置');await until('document.body.innerText.includes("每天提醒我")');
+ const reminder=(method,args={})=>evaluate('Capacitor.nativePromise("LearningReminder",'+JSON.stringify(method)+','+JSON.stringify(args)+')'),line='设备测试的一句话 '+Date.now();
+ /** Sets a daily reminder a few seconds ahead and waits until the phone has moved it to tomorrow by itself. */
+ const daily=async()=>{const at=Date.now()+4000;await reminder('schedule',{at,daily:true});for(let attempt=0;attempt<24;attempt++){await wait(1500);const next=await reminder('status');if(next.at>at){assert.equal(next.daily,true);assert.equal(next.at-at,86400000,'the same time tomorrow');return;}}throw Error('The daily alarm did not go off');};
+ const today=await evaluate('new Date().toLocaleDateString("sv-SE")'),shown=()=>adb('shell','dumpsys','notification','--noredact').includes(line);
+ await reminder('note',{day:today,text:line});await daily();assert.equal(shown(),false,'quiet on a day that was already practised');
+ await reminder('note',{day:'2000-01-01',text:line});await daily();assert.ok(shown(),'Daily reminder did not appear');
  await evaluate('Capacitor.nativePromise("LearningReminder","cancel",{})');
  assert.equal((await evaluate('Capacitor.nativePromise("LearningReminder","status",{})')).at,0);
  assert.deepEqual((await state()).attempts,before.attempts);
- console.log('PASS: Android notification permission, scheduled delivery and cancellation; no learning state mutation.');
+ console.log('PASS: Android notification permission, daily delivery at the same time, silence after practice, and cancellation; no learning state mutation.');
 }finally{if(socket)socket.close();try{adb('forward','--remove','tcp:9224');}catch{}}

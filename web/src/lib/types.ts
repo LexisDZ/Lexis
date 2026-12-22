@@ -1,3 +1,5 @@
+import type { WordFocus } from './learner-memory';
+
 export type Rating = 'again' | 'hard' | 'good' | 'easy';
 export type TaskType = 'meaning_to_form' | 'form_to_meaning' | 'collocation' | 'reading_retelling';
 
@@ -33,7 +35,9 @@ export interface LearningQueueItem {
   /** Set on a card asked again in the same round after a miss: 1 for the first retry. */
   relearn?: number;
   /** Known words this one is easily mixed up with, for telling them apart on the card. */
-  contrasts?: Array<{ word: string; meaning_zh: string; kind: 'meaning' | 'spelling' }>;
+  contrasts?: Array<{ word: string; meaning_zh: string; kind: 'meaning' | 'spelling' | 'mixed' }>;
+  /** Set when a learning review named this word: how to practise it, and the tip written for this learner. */
+  focus?: WordFocus;
   /** Already asked today, so the answer was seen recently. */
   seen_today?: boolean;
 }
@@ -91,6 +95,8 @@ export interface WordProgress {
 
 export interface ReviewResult {
   progress: WordProgress;
+  /** The schedule before this rating, for taking it back; null for a first meeting. */
+  previous?: WordProgress | null;
   next_interval_days: number;
   reinforcement_task: string;
   evidence_id: string;
@@ -159,15 +165,4 @@ export interface MistakeRecord {
   correction: string;
   micro_drills: string[];
   next_review: string;
-}
-
-export interface AgentPlan {
-  roles: Array<{
-    name: string;
-    responsibility: string;
-    memory_scope: string[];
-    output: string;
-  }>;
-  workflow: string[];
-  vector_memory_policy: string[];
 }

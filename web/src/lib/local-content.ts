@@ -73,12 +73,19 @@ function formsOf(word: string): string[] {
   return [word, ...(Object.hasOwn(inflections, word) ? inflections[word] : [])];
 }
 
+/** The word with any regular ending, for finding it in running text: fail → failed, carry → carries, plan → planning. */
+export function inflected(word: string): RegExp {
+  const stem = word.slice(0, -1), last = word.at(-1)!;
+  const forms = [word + '(?:s|es|d|ed|ing)?', ...(last === 'e' ? [stem + 'ing'] : []), ...(last === 'y' ? [stem + '(?:ies|ied)'] : []), ...(/[^aeiouwxy]$/.test(word) ? [word + last + '(?:ed|ing)'] : [])];
+  return new RegExp('\\b(?:' + forms.join('|') + ')\\b', 'ig');
+}
 export function maskAnswer(card: WordCard): string {
   let sentence = card.example;
   for (const form of formsOf(card.word)) {
     sentence = sentence.replace(new RegExp('\\b' + form + '\\b', 'ig'), '_____');
   }
-  return sentence;
+  // A sentence from the learner's own text may hold another form of the word, which would show it just the same.
+  return sentence.replace(inflected(card.word), '_____');
 }
 
 /** A typed answer without surrounding punctuation, extra spaces or capitals. */

@@ -1,0 +1,56 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { MAX_MATERIAL, pickWords, readPhoto, readShared, saveMaterial, sensesInText, type MaterialWord } from '@/lib/material';
+import { wordsIn } from '@/lib/lookup';
+import type { Router } from '../app/router';
+
+/** The learner's own text: shared from another app, pasted or photographed. Words first, then the text itself. */
+export function MaterialScreen({ text: given, aiEnabled, router, onChanged }: { text?: string; aiEnabled: boolean; router: Router; onChanged: () => void }) {
+  const first = useRef(given ? readShared(given) : null);
+  const [title, setTitle] = useState(first.current?.title ?? '');
+  const [text, setText] = useState(first.current?.text ?? '');
+  const [words, setWords] = useState<MaterialWord[] | null>(null);
+  const [left, setLeft] = useState<string[]>([]);
+  const [busy, setBusy] = useState('');
+  const [message, setMessage] = useState('');
+  const lock = useRef(false);
+  async function act(label: string, run: () => Promise<void>) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(label);
+    setMessage('');
+    try { await run(); } catch (error) { setMessage(error instanceof Error ? error.message : '没有成功，请重试。'); } finally { lock.current = false; setBusy(''); }
+  }
+  const choose = (body: string) => act('正在挑词…', async () => {
+    if (wordsIn(body).length < 5) throw Error('这段英文太短了。');
+    const found = await pickWords(body);
+    setWords(found);
+    // The dictionary lists every sense; a model can tell which one this text means. Without it, the first ones stand.
+    if (aiEnabled && found.length) setWords(await sensesInText(found).catch(() => found));
+  });
+  useEffect(() => { if (first.current && wordsIn(first.current.text).length >= 5) choose(first.current.text); }, []);
+  const photo = (file: File | undefined) => file && act('正在读照片…', async () => { const found = await readPhoto(file); setText(found); setTitle((now) => now || wordsIn(found).slice(0, 6).join(' ')); });
+
+  if (words) {
+    const kept = words.filter((item) => !left.includes(item.word));
+    return <section className="stack">
+      <p className="lead">{words.length ? `从这篇里挑了 ${words.length} 个你大概不会的词。会的就去掉勾。` : '这篇里没有挑到新词，直接读吧。'}</p>
+      {words.length ? <div className="menu-group">{words.map((item) => <label className="pick-row" key={item.word}><input type="checkbox" checked={!left.includes(item.word)} onChange={(event) => setLeft(event.target.checked ? left.filter((word) => word !== item.word) : [...left, item.word])} /><span><strong>{item.word}</strong> {item.meaning_zh}{item.sentence ? <small>{item.sentence}</small> : null}</span></label>)}</div> : null}
+      <label>标题<input maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} /></label>
+      <button className="primary-button big center" disabled={Boolean(busy)} onClick={() => act('正在保存…', async () => { const id = await saveMaterial(title, text, kept, first.current?.url); onChanged(); router.replace({ name: 'reader', source: 'personal', id }); })}>{busy || (kept.length ? `学这 ${kept.length} 个词，去读原文` : '去读原文')}</button>
+      {kept.length ? <p className="tip center">这些词会排在今天新词的最前面。</p> : null}
+      {message ? <p role="alert" className="hook-box">{message}</p> : null}
+      <button className="text-button center" disabled={Boolean(busy)} onClick={() => setWords(null)}>改一下原文</button>
+    </section>;
+  }
+  return <section className="stack">
+    <p className="lead">放进一段英文：新闻、邮件、课本、说明书都行。</p>
+    <div className="panel stack">
+      <label>英文<textarea rows={8} maxLength={MAX_MATERIAL} value={text} disabled={Boolean(busy)} placeholder="粘贴在这里" onChange={(event) => setText(event.target.value)} /></label>
+      <button className="primary-button" disabled={Boolean(busy) || !text.trim()} onClick={() => { setTitle(title || readShared(text).title); choose(text); }}>{busy || '挑出值得学的词'}</button>
+      {aiEnabled ? <label className="file-button">拍照或选图片<input type="file" accept="image/*" disabled={Boolean(busy)} onChange={(event) => photo(event.target.files?.[0])} /></label> : <p className="tip">连接能看图片的 AI 后，还可以拍照识别。</p>}
+    </div>
+    {message ? <p role="alert" className="hook-box">{message}</p> : null}
+    <p className="tip center">也可以在别的 App 里选中文字或点“分享”，选 Lexis。</p>
+  </section>;
+}

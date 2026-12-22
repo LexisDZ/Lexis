@@ -1,11 +1,19 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getEvidence, getMistakes } from '@/lib/api';
 import { delayedTasks, getLearningHub } from '@/lib/learning-hub';
 import { localDate } from '@/lib/local-content';
+import { markArticleRead, reviewStatus } from '@/lib/learning-review';
 import { loadModelConfig } from '@/lib/model-connection';
+import { reviewSeen } from '@/lib/review-trigger';
 import { dueMistakes } from '@/lib/today-tasks';
-import { emptyExtension, type LearnerProfile } from '@/lib/learning-extension';
+import type { AttemptRecord } from '@/lib/types';
+import { emptyExtension, type LearnerProfile, type Lesson, type PracticeEvent, type StepKind } from '@/lib/learning-extension';
+import { builtInArticles, nextArticle } from '@/lib/articles';
+import { doneToday } from '@/lib/daily-lesson';
+import { loadNotice, type Notice } from '@/lib/day-agent';
+import { activeDays, paceOf, streak, type Pace } from '@/lib/habits';
+import { useActiveClock } from '../useActiveClock';
 
 /** Hides the bottom nav and sticky bars while the on-screen keyboard is up. */
 export function useKeyboardOpen() {
@@ -35,28 +43,69 @@ export function useKeyboardOpen() {
 }
 
 export interface Overview {
+  /** False until the first read, so nothing is decided about a new learner from placeholder zeros. */
+  loaded: boolean;
   dueDelayed: number;
   dueMistakes: number;
   pendingWords: number;
   records: number;
   mistakes: number;
+  /** Enough was learnt since the last review for the agent to start one. */
+  reviewReady: boolean;
+  /** A finished review the learner has not opened yet. */
+  newReview: boolean;
   profile: LearnerProfile;
+  aiEnabled: boolean;
+  lesson: Lesson | null;
+  /** Parts of today's lesson with a record from today. */
+  done: Set<StepKind>;
+  /** A word was asked today. */
+  recalledToday: boolean;
+  events: PracticeEvent[];
+  streak: number;
+  /** The last seven days, oldest first: whether anything was practised. */
+  week: boolean[];
+  pace: Pace | null;
+  article: { source: 'builtin' | 'personal'; id: string; title: string } | null;
+  notice: Notice | null;
+  chatted: boolean;
+  /** Words first met today, for a talk after the round is over. */
+  metToday: string[];
+  /** Words the schedule brings back by tomorrow. */
+  dueTomorrow: number;
+  /** New words still in store. */
+  stock: number;
 }
-const EMPTY: Overview = { dueDelayed: 0, dueMistakes: 0, pendingWords: 0, records: 0, mistakes: 0, profile: emptyExtension().profile };
+const EMPTY: Overview = { loaded: false, dueDelayed: 0, dueMistakes: 0, pendingWords: 0, records: 0, mistakes: 0, reviewReady: false, newReview: false, profile: emptyExtension().profile, aiEnabled: false, lesson: null, done: new Set(), recalledToday: false, events: [], streak: 0, week: [], pace: null, article: null, notice: null, chatted: false, metToday: [], dueTomorrow: 0, stock: 0 };
 
-/** Counts behind Today and the Practice hub. Re-read on every route change so they never go stale. */
+/** Words asked today for the first time; on a day without new ones, the last words that were asked. */
+function firstMet(attempts: AttemptRecord[], today: string): string[] {
+  const first = new Map<string, string>();
+  for (const attempt of attempts) if (attempt.phase !== 'reading_retelling' && !first.has(attempt.word)) first.set(attempt.word, localDate(new Date(attempt.created_at)));
+  const met = [...first].filter(([, day]) => day === today).map(([word]) => word);
+  return met.length ? met : [...new Set(attempts.slice(-12).filter((attempt) => attempt.phase !== 'reading_retelling').map((attempt) => attempt.word))].slice(0, 5);
+}
+/** Counts behind Today and the practice list. Re-read on every route change so they never go stale. */
 export function useOverview(routeKey: string) {
   const [overview, setOverview] = useState<Overview>(EMPTY);
   const refresh = useCallback(async () => {
-    const [hub, delayed, mistakes, evidence] = await Promise.all([getLearningHub(), delayedTasks(), getMistakes(), getEvidence()]);
-    const today = localDate();
+    const [hub, delayed, mistakes, evidence, config, articles] = await Promise.all([getLearningHub(), delayedTasks(), getMistakes(), getEvidence(), loadModelConfig().catch(() => null), builtInArticles().catch(() => [])]);
+    const today = localDate(), review = hub.extension.memory?.reviews.at(-1), { extension } = hub, days = activeDays(hub), lesson = extension.lesson?.day === today ? extension.lesson : null;
+    const read = extension.memory?.read ?? {}, own = (extension.readings ?? []).find((item) => item.id === lesson?.article) ?? (extension.readings ?? []).find((item) => !Object.hasOwn(read, item.id)), ready = own ?? nextArticle(articles, extension.packs ?? [], read);
+    const daysAgo = (count: number) => { const date = new Date(); date.setDate(date.getDate() - count); return localDate(date); };
     setOverview({
+      loaded: true,
       dueDelayed: delayed.filter((task) => task.ready).length,
       dueMistakes: dueMistakes(mistakes, hub.extension.events, today).length,
       pendingWords: hub.extension.catalog.filter((word) => !word.reviewed).length,
       records: evidence.reduce((sum, item) => sum + item.objective_attempts, 0),
       mistakes: mistakes.length,
+      reviewReady: reviewStatus(hub).ready,
+      newReview: Boolean(review && !reviewSeen(review.id)),
       profile: hub.extension.profile,
+      aiEnabled: Boolean(config?.enabled), lesson, done: doneToday(extension, today), recalledToday: hub.attempts.some((attempt) => localDate(new Date(attempt.created_at)) === today && attempt.phase !== 'reading_retelling'), events: extension.events,
+      streak: streak(days, today), week: [6, 5, 4, 3, 2, 1, 0].map((count) => days.has(daysAgo(count))), pace: paceOf(extension, Object.keys(hub.progress).filter((id) => id.endsWith(':meaning_to_form')).length, today),
+      article: ready ? { source: own ? 'personal' : 'builtin', id: ready.id, title: ready.title } : null, notice: loadNotice(), chatted: Boolean(extension.chat?.length), metToday: firstMet(hub.attempts, today), stock: hub.waiting.length, dueTomorrow: Object.values(hub.progress).filter((item) => item.due_at <= daysAgo(-1) && !Object.hasOwn(extension.known ?? {}, item.word)).length,
     });
   }, []);
   useEffect(() => { refresh().catch(() => {}); }, [routeKey, refresh]);
@@ -72,4 +121,42 @@ export function useAiEnabled() {
     return () => { live = false; };
   }, []);
   return enabled;
+}
+
+/**
+ * Counts an article as read once its end was on screen and enough time was spent on it: opening it is not reading.
+ * Put the returned ref on an element after the last paragraph.
+ */
+export function useArticleRead(id: string, text: string | undefined) {
+  const end = useRef<HTMLDivElement>(null), clock = useActiveClock(id);
+  useEffect(() => {
+    if (!text || !end.current) return;
+    // 400 words a minute, faster than a learner reads.
+    const needed = Math.max(15000, text.split(/\s+/).length * 150);
+    let reached = false;
+    const observer = new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) reached = true; });
+    observer.observe(end.current);
+    const timer = setInterval(() => {
+      if (!reached || clock.elapsed() < needed) return;
+      stop();
+      markArticleRead(id).catch(() => { /* Only a count towards the next review. */ });
+    }, 1000);
+    const stop = () => { clearInterval(timer); observer.disconnect(); };
+    return stop;
+  }, [id, text]);
+  return end;
+}
+
+/** Teaches by showing: a tip appears the first few times it applies, then never again. `key` names the occasion. */
+export function useTip(id: string, times: number, when: boolean, key: unknown) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (!when) { setShow(false); return; }
+    try {
+      const seen = Number(localStorage.getItem('lexis-tip-' + id) ?? 0);
+      if (seen < times) localStorage.setItem('lexis-tip-' + id, String(seen + 1));
+      setShow(seen < times);
+    } catch { setShow(true); }
+  }, [id, times, when, key]);
+  return show;
 }

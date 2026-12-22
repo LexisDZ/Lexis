@@ -1,0 +1,81 @@
+# 学术论文|读论文|摘要、方法、结果、讨论里反复出现的词
+hypothesis|假设|Our hypothesis was wrong.|test a hypothesis; propose a hypothesis
+method|方法|We describe the method in section two.|a new method; a method of measuring
+data|数据|The data come from three hospitals.|collect data; analyse the data
+sample|样本|The sample was too small.|a random sample; a blood sample
+variable|变量|Age was the only variable that changed.|an independent variable; control a variable
+correlation|相关|There is a weak correlation between height and income.|a strong correlation; find a correlation
+experiment|实验|The experiment lasted six weeks.|carry out an experiment; a simple experiment
+measurement|度量|Each measurement was repeated three times.|an accurate measurement; take a measurement
+observe|注意到|We observe the same effect in mice.|observe a change; carefully observe
+participant|参与者|Each participant answered ten questions.|a study participant; an active participant
+procedure|程序|The procedure takes ten minutes.|a standard procedure; follow the procedure
+outcome|结果|The outcome was the same in both groups.|a positive outcome; the final outcome
+evidence|证据|There is little evidence for this claim.|strong evidence; provide evidence
+conclusion|结论|Our conclusion is based on two studies.|draw a conclusion; reach a conclusion
+abstract|摘要|Read the abstract first.|write an abstract; an abstract idea
+section|部分|This section explains the design.|the next section; a section of the paper
+literature|著作|The literature on this topic is large.|a literature review; medical literature
+cite|引用|Many papers cite this study.|cite a source; cite an example
+reference|参考|The full reference is on the last page.|a reference list; with reference to
+theory|理论|The theory predicts a different result.|in theory; a theory of learning
+framework|结构|We use a simple framework with three parts.|a legal framework; within this framework
+formula|公式|The formula has only two parts.|a chemical formula; use a formula
+technique|技术|The technique works well on small samples.|a useful technique; develop a technique
+algorithm|算法|The algorithm finds the shortest path.|a search algorithm; run an algorithm
+parameter|参数|We changed one parameter at a time.|a key parameter; set a parameter
+simulate|模拟|We simulate the flow of air in a room.|simulate a system; simulate the effect
+derive|起源|Many English words derive from Latin.|derive from; derive pleasure from
+assumption|假定|This assumption is not always true.|a basic assumption; make an assumption
+constant|常数|The temperature was kept constant.|a constant speed; remain constant
+ratio|比率|The ratio of men to women was two to one.|a high ratio; the ratio of X to Y
+proportion|比例|A large proportion of patients got better.|a small proportion; in proportion to
+average|平均|The average age was thirty.|on average; above average
+distribution|分布|The figure shows the distribution of ages.|a normal distribution; the distribution of wealth
+deviation|偏差|The deviation from the mean was small.|standard deviation; a large deviation
+error|错误|The error is less than one percent.|a margin of error; an error rate
+bias|偏见|Asking only friends leads to bias.|a selection bias; reduce bias
+random|随机的|Patients were placed in random groups.|a random sample; at random
+valid|有效的|The test is not valid for children.|a valid argument; statistically valid
+reliable|可靠的|We need more reliable numbers.|reliable data; a reliable source
+robust|强健的|The result is robust across countries.|a robust method; a robust result
+precise|精确的|We cannot give a precise date.|precise details; to be precise
+approximately|近似地|The trip takes approximately two hours.|approximately equal; approximately half
+subsequent|后来的|Subsequent studies found no effect.|subsequent events; subsequent to
+preliminary|初步的|These are only preliminary results.|preliminary results; a preliminary study
+previous|早先的|Previous work used smaller groups.|previous research; the previous year
+novel|新奇的|We present a novel way to store heat.|a novel approach; a novel idea
+considerable|可观的|The work took considerable time.|considerable progress; a considerable number
+substantial|实质上的|We saw a substantial drop in cost.|a substantial amount; substantial evidence
+moderate|中等的|The drug has a moderate effect.|a moderate increase; moderate exercise
+negligible|可以忽略的|The difference is negligible.|a negligible effect; almost negligible
+illustrate|说明|Two examples illustrate the point.|illustrate a point; illustrate with an example
+demonstrate|证明|The results demonstrate a clear link.|demonstrate an effect; clearly demonstrate
+indicate|指出|The numbers indicate a slow change.|indicate a problem; results indicate that
+reveal|显示|A closer look will reveal the cause.|reveal a pattern; reveal the truth
+imply|暗示|This does not imply a cause.|imply that; seem to imply
+propose|提议|We propose a new model.|propose a method; propose a change
+investigate|调查|We investigate how plants store water.|investigate the cause; investigate a claim
+assess|评定|It is too early to assess the damage.|assess the risk; assess a student
+compare|比较|We compare two ways of teaching.|compare results; compare with
+distinguish|区别|The test cannot distinguish the two types.|distinguish between; distinguish A from B
+classify|分类|We classify the images into five groups.|classify data; classify books
+exclude|排除|We exclude children from the study.|exclude a case; exclude the possibility
+obtain|获得|We obtain similar numbers from both tests.|obtain a result; obtain permission
+conduct|实施|They will conduct a survey in spring.|conduct research; conduct a survey
+yield|出产|The two fields yield the same amount of rice.|a high yield; yield results
+contribute|有助于|Many factors contribute to the disease.|contribute to; contribute an idea
+constrain|限制|Low budgets constrain the research.|constrain growth; constrain the choice
+overcome|克服|The new design can overcome this problem.|overcome a difficulty; overcome a limit
+limitation|限制|One limitation is the small sample.|a serious limitation; the limitation of the study
+implication|含义|The finding has an important implication for schools.|a practical implication; the wider implication
+mechanism|机理|The mechanism behind sleep is not clear.|a control mechanism; the mechanism of action
+phenomenon|现象|This phenomenon is common in cold water.|a natural phenomenon; a strange phenomenon
+criterion|标准|Price was not the only criterion.|a key criterion; meet a criterion
+context|上下文|The meaning depends on the context.|in this context; out of context
+perspective|视角|We look at the problem from a new perspective.|a global perspective; from my perspective
+domain|领域|The model fails outside its own domain.|in the public domain; a new domain
+underlying|基础的|The underlying cause is still unknown.|the underlying cause; an underlying problem
+furthermore|此外|The test is cheap; furthermore, it is fast.|and furthermore; furthermore, we found
+nevertheless|然而|It was a small study; nevertheless, it is useful.|but nevertheless; nevertheless, it helps
+whereas|然而|Group A slept well, whereas group B did not.|whereas others; whereas before

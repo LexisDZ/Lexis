@@ -13,6 +13,7 @@
     "test:learning-agents": "node --test tests/learning-agents.test.mjs",
     "test:browser": "node tests/offline-browser.test.mjs",
     "test:mobile": "node tests/mobile-layout.test.mjs",
+    "test:features": "node tests/feature-inventory.test.mjs",
     "test:ai-vocabulary": "node tests/ai-vocabulary-browser.test.mjs",
     "test:android:audio": "node tests/android-audio-theme.test.mjs",
     "test:android:reminder": "node tests/android-reminder.test.mjs",

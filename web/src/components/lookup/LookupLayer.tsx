@@ -1,10 +1,12 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import type { ReadingExplanation } from '@/lib/agent-learning-contracts';
-import { explainInReading, translateSentence } from '@/lib/learning-agents';
+import type { ReadingExplanation, SentenceParse } from '@/lib/agent-learning-contracts';
+import { breakDownSentence, explainInReading, savedBreakdown, translateSentence } from '@/lib/learning-agents';
+import { markKnown } from '@/lib/api';
 import { addLookupWord, getLearningHub } from '@/lib/learning-hub';
 import { glossSentence, learnableForms, loadDictionary, lookupWord, sentenceAt, wordAt, wordsIn, type Dictionary, type DictionaryEntry } from '@/lib/lookup';
 import { AppIcon } from '../AppIcon';
+import { onBack } from '../app/back';
 import { speakText } from '../practice/audio';
 
 /** What a screen can add to lookups that start inside one of its elements. */
@@ -108,6 +110,7 @@ type TextView = { id: number; kind: 'word' | 'sentence'; word: string; sentence:
 type View = TextView | { id: number; kind: 'notice'; message: string };
 type Library = { words: Map<string, string>; pending: Set<string> };
 type Translation = { status: 'loading' } | { status: 'done'; text: string; model: string; fallback: boolean; saved: boolean } | { status: 'disabled' } | { status: 'error'; message: string };
+type Breakdown = { status: 'loading' } | { status: 'done'; value: SentenceParse; model: string; fallback: boolean } | { status: 'error'; message: string };
 type Explanation = { status: 'loading' } | { status: 'done'; value: ReadingExplanation; model: string; fallback: boolean } | { status: 'error'; message: string };
 
 /**
@@ -115,8 +118,10 @@ type Explanation = { status: 'loading' } | { status: 'done'; value: ReadingExpla
  * the sentence. It listens at the document, so screens need no wiring; a prompt
  * that tests recall opts out with `data-no-lookup`.
  */
-export function LookupProvider({ routeKey, onOpenAiSettings, onLibraryChanged, children }: {
+export function LookupProvider({ routeKey, onOpenAiSettings, onLibraryChanged, request, children }: {
   routeKey: string;
+  /** A word to open from outside the page, such as one selected in another app. */
+  request?: { word: string; id: number } | null;
   onOpenAiSettings: () => void;
   onLibraryChanged: () => void;
   children: ReactNode;
@@ -127,6 +132,7 @@ export function LookupProvider({ routeKey, onOpenAiSettings, onLibraryChanged, c
   const [library, setLibrary] = useState<Library | null>(null);
   const [translation, setTranslation] = useState<Translation | null>(null);
   const [explanation, setExplanation] = useState<Explanation | null>(null);
+  const [breakdown, setBreakdown] = useState<Breakdown | null>(null);
   const [added, setAdded] = useState<string[]>([]);
   const [message, setMessage] = useState('');
   const [space, setSpace] = useState(0);
@@ -155,10 +161,17 @@ export function LookupProvider({ routeKey, onOpenAiSettings, onLibraryChanged, c
     loadDictionary().then(setDictionary).catch(() => setDictionaryError(true));
   }, []);
 
+  /** A sentence taken apart before opens that way again; nothing is sent. */
+  const restoreBreakdown = useCallback((owner: number, sentence: string) => {
+    setBreakdown(null);
+    savedBreakdown(sentence).then((saved) => { if (saved && current.current === owner) setBreakdown((now) => now ?? { status: 'done', ...saved }); }).catch(() => {});
+  }, []);
+
   const show = useCallback((next: View) => {
     current.current = next.id;
     setTranslation(null);
     setExplanation(null);
+    setBreakdown(null);
     setAdded([]);
     setMessage('');
     setView(next);
@@ -171,6 +184,7 @@ export function LookupProvider({ routeKey, onOpenAiSettings, onLibraryChanged, c
     if (next.kind === 'sentence') {
       const owner = next.id;
       setTranslation({ status: 'loading' });
+      restoreBreakdown(owner, next.sentence);
       translateSentence(next.sentence)
         .then((result) => { if (current.current === owner) setTranslation({ status: 'done', ...result }); })
         .catch((reason) => {
@@ -179,13 +193,14 @@ export function LookupProvider({ routeKey, onOpenAiSettings, onLibraryChanged, c
           setTranslation(text.includes('AI 未启用') ? { status: 'disabled' } : { status: 'error', message: text });
         });
     }
-  }, [openDictionary]);
+  }, [openDictionary, restoreBreakdown]);
 
   useEffect(() => {
     function onClick(event: MouseEvent) {
       if (event.defaultPrevented || event.button !== 0 || !(event.target instanceof Element)) return;
       const target = event.target;
-      if (sheet.current?.contains(target)) return;
+      // By the path of the click, not by where the target is now: a button in the sheet that opened another word is already gone.
+      if (sheet.current && event.composedPath().includes(sheet.current)) return;
       if (target.closest(INTERACTIVE)) { close(); return; }
       const hit = hitAt(event.clientX, event.clientY, target);
       if (!hit) { close(); return; }
@@ -226,16 +241,15 @@ export function LookupProvider({ routeKey, onOpenAiSettings, onLibraryChanged, c
   }, [close, show]);
 
   useEffect(() => close, [routeKey, close]);
+  useEffect(() => { if (request) show({ id: ++serial.current, kind: 'word', word: request.word, sentence: request.word, action: null }); }, [request, show]);
 
   // The Android shell asks this before it navigates back, so the back key closes an open sheet first.
   useEffect(() => {
-    const host = window as unknown as { lexisHandleBack?: () => boolean };
-    host.lexisHandleBack = () => {
+    return onBack(() => {
       if (!current.current) return false;
       close();
       return true;
-    };
-    return () => { delete host.lexisHandleBack; };
+    });
   }, [close]);
 
   // Warm the dictionary shortly after start, so a first tap is instant and still works if the network drops later.
@@ -273,9 +287,17 @@ export function LookupProvider({ routeKey, onOpenAiSettings, onLibraryChanged, c
   function explain(target: TextView) {
     const owner = target.id;
     setExplanation({ status: 'loading' });
-    explainInReading(target.kind === 'word' ? target.word : target.sentence, target.sentence, target.kind === 'word' ? 'word' : 'sentence')
+    explainInReading(target.word, target.sentence)
       .then((result) => { if (current.current === owner) setExplanation({ status: 'done', ...result }); })
       .catch((reason) => { if (current.current === owner) setExplanation({ status: 'error', message: reason instanceof Error ? reason.message : '讲解失败，请重试。' }); });
+  }
+
+  function takeApart(target: TextView) {
+    const owner = target.id;
+    setBreakdown({ status: 'loading' });
+    breakDownSentence(target.sentence)
+      .then((result) => { if (current.current === owner) setBreakdown({ status: 'done', ...result }); })
+      .catch((reason) => { if (current.current === owner) setBreakdown({ status: 'error', message: reason instanceof Error ? reason.message : '拆解失败，请重试。' }); });
   }
 
   function openAiSettings() { close(); onOpenAiSettings(); }
@@ -291,9 +313,11 @@ export function LookupProvider({ routeKey, onOpenAiSettings, onLibraryChanged, c
     async function add(form: DictionaryEntry) {
       if (!dictionary) return;
       try {
+        // Asking for a word overrules "I know it" from earlier.
+        await markKnown([form.word], false);
         await addLookupWord({ word: form.word, phonetic: form.phonetic, meaning_zh: form.senses.join('；') }, dictionary);
         setAdded((words) => [...words, form.word]);
-        setMessage('已把 ' + form.word + ' 加入词库。开启 AI 时会自动写好词条并开始学习（每天最多处理一次）；也可以现在到“待核对”确认。');
+        setMessage('已把 ' + form.word + ' 加入词库。在“词库 → 确认新词”里点一下就开始背；连接了 AI 会自动处理。');
         onLibraryChanged();
       } catch (reason) {
         setMessage(reason instanceof Error ? reason.message : '加入失败，请重试。');
@@ -310,14 +334,27 @@ export function LookupProvider({ routeKey, onOpenAiSettings, onLibraryChanged, c
       </div>
 
       {target.kind === 'sentence' ? <p className="lookup-quote">{target.sentence}</p> : null}
-      {target.parent ? <button className="text-button lookup-back" onClick={() => { const parent = target.parent!; current.current = parent.id; if (ranges.current) paint(ranges.current.sentence); setExplanation(null); setMessage(''); setView(parent); }}>← 回到整句</button> : null}
+      {target.parent ? <button className="text-button lookup-back" onClick={() => { const parent = target.parent!; current.current = parent.id; if (ranges.current) paint(ranges.current.sentence); setExplanation(null); restoreBreakdown(parent.id, parent.sentence); setMessage(''); setView(parent); }}>← 回到整句</button> : null}
 
       {target.kind === 'sentence' && translation ? <div className="lookup-translation">
         {translation.status === 'loading' ? <p role="status" className="muted">正在翻译这句话…</p> : null}
-        {translation.status === 'done' ? <><p>{translation.text}</p><small>{translation.saved ? '本机已保存的翻译' : `${translation.model} · AI 候选翻译`}{translation.fallback ? ' · 已转主模型' : ''}</small></> : null}
-        {translation.status === 'disabled' ? <div className="lookup-gate"><span>整句翻译需要联网 AI；下面是离线的逐词释义。</span><button className="text-button" onClick={openAiSettings}>去开启 AI</button></div> : null}
+        {translation.status === 'done' ? <><p>{translation.text}</p><small>{translation.saved ? '本机已保存的翻译' : `${translation.model} · AI 翻译，没有人工核对`}{translation.fallback ? ' · 已转主模型' : ''}</small></> : null}
+        {translation.status === 'disabled' ? <div className="lookup-gate"><span>整句翻译要先连接 AI，下面是每个词的释义。</span><button className="text-button" onClick={openAiSettings}>去连接 AI</button></div> : null}
         {translation.status === 'error' ? <div role="alert" className="lookup-gate"><span>{translation.message}</span><button className="text-button" onClick={() => show({ ...target, id: ++serial.current })}>重试</button></div> : null}
       </div> : null}
+
+      {/* Right under the translation: below the word list nobody would find it. */}
+      {target.kind === 'sentence' && breakdown?.status === 'done' ? <div className="lookup-breakdown">
+        <h3>先看主干</h3>
+        <p className="breakdown-core"><b>{breakdown.value.core.text}</b><span>{breakdown.value.core.zh}</span></p>
+        <h3>再一块一块加上去</h3>
+        <ol>{breakdown.value.parts.map((part, index) => <li key={index}><b>{part.text}</b><span>{part.zh}</span><small>{part.role}</small></li>)}</ol>
+        <h3>连起来</h3>
+        <p>{breakdown.value.whole}</p>
+        {breakdown.value.tricky ? <div className="hook-box"><strong>容易看错的地方</strong><p>{breakdown.value.tricky}</p></div> : null}
+        <small>{breakdown.fallback ? '已转主模型 · ' : ''}{breakdown.model} · AI 拆解，没有人工核对</small>
+      </div> : null}
+      {target.kind === 'sentence' && breakdown?.status === 'error' ? <div role="alert" className="lookup-gate"><span>{breakdown.message}</span>{breakdown.message.includes('AI 未启用') ? <button className="text-button" onClick={openAiSettings}>去连接 AI</button> : null}</div> : null}
 
       {own ? <p className="lookup-own"><span className="badge tone-blue">词库</span>{library!.words.get(own)}</p> : null}
       {!dictionary && !dictionaryError ? <p role="status" className="muted">正在打开词典…</p> : null}
@@ -335,23 +372,24 @@ export function LookupProvider({ routeKey, onOpenAiSettings, onLibraryChanged, c
           const status = statusOf(form.word);
           // With one form there is nothing to tell apart; with two the learner sees which word each button means.
           const name = forms.length > 1 ? form.word + ' ' : '';
-          return status === 'new' ? <button key={form.word} className="secondary-button" onClick={() => add(form)}>{name ? `加入 ${form.word}` : '加入生词本'}</button>
-            : status === 'pending' ? <span key={form.word} className="badge">{name}已在待核对词库</span>
-            : status === 'learning' ? <span key={form.word} className="badge tone-green">{name}学习中</span> : null;
+          return status === 'new' ? <button key={form.word} className="secondary-button" onClick={() => add(form)}>{name ? `加入 ${form.word}` : '加入词库'}</button>
+            : status === 'pending' ? <span key={form.word} className="badge">{name}等你确认</span>
+            : status === 'learning' ? <span key={form.word} className="badge tone-green">{name}在学</span> : null;
         })}
-        {target.kind === 'sentence' && target.action ? <button className="primary-button" onClick={() => { const action = target.action!; close(); action.run(target.sentence); }}>{target.action.label}</button> : null}
-        {explanation?.status !== 'done' ? <button className="secondary-button" disabled={explanation?.status === 'loading'} onClick={() => explain(target)}>{explanation?.status === 'loading' ? '正在讲解…' : target.kind === 'word' ? 'AI 语境讲解' : 'AI 句子讲解'}</button> : null}
+        {target.kind === 'sentence' && breakdown?.status !== 'done' ? <button className="primary-button" disabled={breakdown?.status === 'loading'} onClick={() => takeApart(target)}>{breakdown?.status === 'loading' ? '正在拆解…' : '看不懂？拆开讲'}</button> : null}
+        {target.kind === 'sentence' && target.action ? <button className="secondary-button" onClick={() => { const action = target.action!; close(); action.run(target.sentence); }}>{target.action.label}</button> : null}
+        {target.kind === 'word' && explanation?.status !== 'done' ? <button className="secondary-button" disabled={explanation?.status === 'loading'} onClick={() => explain(target)}>{explanation?.status === 'loading' ? '正在讲解…' : 'AI 语境讲解'}</button> : null}
       </div>
 
       {glosses.length ? <ul className="gloss-list" aria-label="逐词释义">{glosses.map((row) => <li key={row.token}>
         <button onClick={() => show({ id: ++serial.current, kind: 'word', word: row.token, sentence: target.sentence, action: target.action, parent: target })}><strong>{row.token}</strong><span>{row.gloss}</span></button>
       </li>)}</ul> : null}
 
-      {explanation?.status === 'error' ? <div role="alert" className="lookup-gate"><span>{explanation.message}</span>{explanation.message.includes('AI 未启用') ? <button className="text-button" onClick={openAiSettings}>去开启 AI</button> : null}</div> : null}
+      {explanation?.status === 'error' ? <div role="alert" className="lookup-gate"><span>{explanation.message}</span>{explanation.message.includes('AI 未启用') ? <button className="text-button" onClick={openAiSettings}>去连接 AI</button> : null}</div> : null}
       {explanation?.status === 'done' ? <div className="lookup-explanation">
-        <small>{explanation.fallback ? '已转主模型 · ' : ''}{explanation.model} · AI 候选解释</small>
+        <small>{explanation.fallback ? '已转主模型 · ' : ''}{explanation.model} · AI 讲解，没有人工核对</small>
         <h3>语境译义</h3><p>{explanation.value.translation}</p>
-        <h3>{target.kind === 'word' ? '这个词怎么用' : '句子如何理解'}</h3><p>{explanation.value.explanation}</p><p>{explanation.value.usage}</p>
+        <h3>这个词怎么用</h3><p>{explanation.value.explanation}</p><p>{explanation.value.usage}</p>
         <div className="hook-box"><strong>试着用一用</strong><p>{explanation.value.practice}</p></div>
         <small>{explanation.value.uncertainty}</small>
       </div> : null}

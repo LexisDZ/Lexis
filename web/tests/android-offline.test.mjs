@@ -3,12 +3,14 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { requireCurrentApk } from './android-current.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const serial = process.env.LEXIS_ANDROID_SERIAL ?? 'emulator-5554';
 if (!serial.startsWith('emulator-')) throw new Error('This smoke test only operates on an isolated emulator.');
 const adbPath = join(process.env.ANDROID_HOME || join(root, '.android-sdk'), 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb');
 const adb = (...args) => execFileSync(adbPath, ['-s', serial, ...args], { encoding: 'utf8', timeout: 20000 });
+requireCurrentApk(root, adb);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let socket;
 let sequence = 0;
@@ -76,26 +78,26 @@ try {
   adb('shell', 'am', 'force-stop', 'com.lexis.ai');
   adb('shell', 'am', 'start', '-n', 'com.lexis.ai/.MainActivity');
   await connect();
-  await until("!!document.querySelector('[aria-label=\"开始主动回忆\"]') && !document.querySelector('[aria-label=\"开始主动回忆\"]').disabled");
+  await until("!!document.querySelector('.start-button:not(:disabled), .welcome')");if(await evaluate('!!document.querySelector(".welcome")'))await click('跳过');await until("!!document.querySelector('.start-button:not(:disabled)')");
   assert.equal(await evaluate('isSecureContext && !!indexedDB && !!crypto.randomUUID && location.origin==="https://localhost"'), true);
   await evaluate('window.fetch=()=>{throw Error("Network forbidden")}; window.XMLHttpRequest=class {constructor(){throw Error("XHR forbidden")}}');
-  await click('开始主动回忆');
+  await evaluate('document.querySelector(".start-button").click()');
   await until('!!document.querySelector(".queue-item")');
   const before = await state();
   const word = before.batches[0].words[0];
   await fill('.word-card textarea', word);
-  await click('显示答案并进入反馈');
+  await click('看答案');
   // With saved progress the first card may be another word; a wrong typed answer offers only the lapse button.
-  await until('[...document.querySelectorAll(".word-card button")].some(b=>["还算顺利","记为没想起来，继续"].includes(b.getAttribute("aria-label")||b.textContent.trim()))');
-  const rated = await evaluate('[...document.querySelectorAll(".word-card button")].some(b=>b.getAttribute("aria-label")==="还算顺利")');
-  assert.equal(await evaluate('document.querySelectorAll(".word-card .rating-grid").length + [...document.querySelectorAll(".word-card button")].filter(b=>b.textContent.trim()==="记为没想起来，继续").length'), 1, 'Either the rating grid or the lapse button, never both');
+  await until('[...document.querySelectorAll(".word-card button")].some(b=>["记得","知道了，等会儿再问我"].includes(b.getAttribute("aria-label")||b.textContent.trim()))');
+  const rated = await evaluate('[...document.querySelectorAll(".word-card button")].some(b=>b.getAttribute("aria-label")==="记得")');
+  assert.equal(await evaluate('document.querySelectorAll(".word-card .rating-grid").length + [...document.querySelectorAll(".word-card button")].filter(b=>b.textContent.trim()==="知道了，等会儿再问我").length'), 1, 'Either the rating grid or the lapse button, never both');
   // The emulator keeps earlier runs' progress, so the first card may be any task. A collocation
   // card already holds the learner's sentence and offers no second one.
   const reconstructs = await evaluate('!!document.querySelector(".word-card .reconstruction textarea")');
   if (reconstructs) await fill('.word-card .reconstruction textarea', 'Today I use ' + word + ' in a different sentence.');
-  await click(rated ? '还算顺利' : '记为没想起来，继续');
-  await until('document.querySelector(".queue-item.active")?.textContent.includes("目标 2")');
-  await until('document.querySelector(".saved-note")?.innerText.includes("已保存")');
+  await click(rated ? '记得' : '知道了，等会儿再问我');
+  await until('document.querySelector(".queue-item.active")?.textContent.startsWith("2")');
+  await until('document.querySelector(".saved-note")?.innerText.includes("上一个：")');
   const saved = await state();
   assert.equal(saved.attempts.length, before.attempts.length + (reconstructs ? 2 : 1));
   await click('退出练习');await until("!!document.querySelector('.bottom-nav')");
@@ -119,7 +121,7 @@ try {
   adb('shell', 'am', 'force-stop', 'com.lexis.ai');
   adb('shell', 'am', 'start', '-n', 'com.lexis.ai/.MainActivity');
   await connect();
-  await until('!!document.querySelector(".stat-row strong")');
+  await until('!!document.querySelector(".today-page")');
   const restarted = await state();
   assert.deepEqual(restarted.progress, recorded.progress);
   assert.deepEqual(restarted.attempts, recorded.attempts);

@@ -1,48 +1,148 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { AGENTS, API_FORMATS, defaultRoutingConfig, type RoutingConfig, type ModelProfile } from '@/lib/model-router';
-import { isNativeModelStorage, loadModelConfig, resetModelConfig, saveModelConfig } from '@/lib/model-connection';
-import { AiAssistantPanel } from './AiAssistantPanel';
-const labels = { openai_chat: 'OpenAI Chat / 兼容接口', openai_responses: 'OpenAI Responses', anthropic: 'Anthropic Messages', gemini: 'Gemini generateContent', ollama: 'Ollama Chat' };
-export function ModelSettingsPanel() {
+import { costOf, loadPrice, savePrice, usageSummary, type Price } from '@/lib/model-usage';
+import { isNativeModelStorage, listModels, loadModelConfig, resetModelConfig, runAgent, saveModelConfig } from '@/lib/model-connection';
+
+const FORMATS = { openai_chat: 'OpenAI Chat / 兼容接口', openai_responses: 'OpenAI Responses', anthropic: 'Anthropic Messages', gemini: 'Gemini generateContent', ollama: 'Ollama Chat' };
+/** Fills in the address and format, so a known service needs only a model name and a key. */
+const SERVICES: ReadonlyArray<{ name: string; format: ModelProfile['format']; baseUrl: string; keys: string }> = [
+  { name: 'DeepSeek', format: 'openai_chat', baseUrl: 'https://api.deepseek.com', keys: 'platform.deepseek.com' },
+  { name: 'OpenAI', format: 'openai_chat', baseUrl: 'https://api.openai.com/v1', keys: 'platform.openai.com' },
+  { name: 'Anthropic', format: 'anthropic', baseUrl: 'https://api.anthropic.com', keys: 'console.anthropic.com' },
+  { name: 'Gemini', format: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com', keys: 'aistudio.google.com' },
+];
+const OTHER = '其他';
+const serviceOf = (profile: ModelProfile) => SERVICES.find((service) => service.baseUrl === profile.baseUrl && service.format === profile.format)?.name;
+
+/** `onConnected` lets the agent start at once: words and a theme for the goal, instead of waiting for tomorrow. */
+export function ModelSettingsPanel({ onConnected, working, onHome }: { onConnected?: () => void; working?: string; onHome?: () => void }) {
+  const [names, setNames] = useState<string[]>([]);
+  const [justConnected, setJustConnected] = useState(false);
   const [config, setConfig] = useState<RoutingConfig>(defaultRoutingConfig);
+  const [connected, setConnected] = useState(false);
+  const [service, setService] = useState(SERVICES[0].name);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState('');
   const [resetConfirm, setResetConfirm] = useState(false);
   const lock = useRef(false);
-  useEffect(() => { let active = true; loadModelConfig().then((value) => { if (active) setConfig(value); }).catch(() => { if (active) setMessage('模型配置无法读取，请清除配置后重设；学习记录不受影响。'); }).finally(() => { if (active) setBusy(false); }); return () => { active = false; }; }, []);
+  const main = config.models.find((item) => item.id === config.mainModelId) ?? config.models[0];
+
+  /** Shows what is stored. An empty profile starts from the first service, so nobody faces a blank address. */
+  function show(value: RoutingConfig) {
+    const stored = value.models.find((item) => item.id === value.mainModelId) ?? value.models[0];
+    setConnected(value.enabled);
+    setService(stored.baseUrl ? serviceOf(stored) ?? OTHER : SERVICES[0].name);
+    setConfig(stored.baseUrl ? value : { ...value, models: value.models.map((item) => item.id === stored.id ? { ...item, format: SERVICES[0].format, baseUrl: SERVICES[0].baseUrl } : item) });
+  }
+  useEffect(() => {
+    let active = true;
+    loadModelConfig().then((value) => { if (active) show(value); })
+      .catch(() => { if (active) setMessage('AI 设置读取不了，请在“更多”里清除后重新填写。学习记录不受影响。'); })
+      .finally(() => { if (active) setBusy(false); });
+    return () => { active = false; };
+  }, []);
+
   function update(id: string, patch: Partial<ModelProfile>) { setConfig((value) => ({ ...value, models: value.models.map((item) => item.id === id ? { ...item, ...patch } : item) })); }
-  async function save() {
-    if (lock.current) return; lock.current = true; setBusy(true); setMessage('');
-    try { await saveModelConfig(config); setConfig(await loadModelConfig()); setMessage('模型配置已保存。'); }
-    catch (reason) { setMessage(reason instanceof Error ? reason.message : '保存失败。'); }
+  function chooseService(name: string) {
+    const known = SERVICES.find((item) => item.name === name);
+    setService(name);
+    setNames([]);
+    update(main.id, known ? { format: known.format, baseUrl: known.baseUrl, hasKey: false } : { baseUrl: '', hasKey: false });
+  }
+  /** The service knows its own model names, so nobody has to type one. Works before anything is saved. */
+  async function findModels() {
+    if (lock.current) return;
+    lock.current = true; setBusy(true); setMessage('正在向服务商要模型列表…');
+    try {
+      const found = await listModels(main);
+      if (!found.length) throw Error();
+      setNames(found);
+      if (!main.model || !found.includes(main.model)) update(main.id, { model: found[0] });
+      setMessage(`找到 ${found.length} 个模型，先替你选了一个，可以换。`);
+    } catch { setMessage('没有拿到列表。请检查密钥，或者直接填模型名。'); }
+    finally { lock.current = false; setBusy(false); }
+  }
+  async function save(enabled: boolean, done: string) {
+    if (lock.current) return;
+    lock.current = true; setBusy(true); setMessage('');
+    try {
+      await saveModelConfig({ ...config, enabled }); show(await loadModelConfig());
+      if (enabled) {
+        // A wrong key should show here, not the first time an article is asked for.
+        setMessage('已保存，正在试着连接…');
+        const answered = await runAgent('translation', 'Hello.').then(() => true, () => false);
+        setMessage(answered ? '连上了。' : '已保存，但没有收到回答。请检查模型名、密钥和网络。');
+        if (answered) { setJustConnected(true); onConnected?.(); }
+      } else setMessage(done);
+    } catch (reason) { setMessage(reason instanceof Error ? reason.message : '保存失败。'); }
     finally { lock.current = false; setBusy(false); }
   }
   async function reset() {
-    if (lock.current) return; lock.current = true; setBusy(true);
-    try { await resetModelConfig(); setConfig(defaultRoutingConfig()); setResetConfirm(false); setMessage('模型配置和密钥已清除，学习记录保留。'); }
-    catch { setMessage('清除失败。'); } finally { lock.current = false; setBusy(false); }
+    if (lock.current) return;
+    lock.current = true; setBusy(true);
+    try { await resetModelConfig(); show(defaultRoutingConfig()); setResetConfirm(false); setMessage('AI 设置和密钥已清除，学习记录还在。'); }
+    catch { setMessage('清除失败。'); }
+    finally { lock.current = false; setBusy(false); }
   }
-  return <div className="stack model-settings"><section className="panel stack"><h2>你的 AI 助手</h2>
-    <p>{isNativeModelStorage() ? '手机加密保存模型配置和密钥，学习备份不包含密钥。' : '浏览器仅在当前页面内存中保存配置与密钥，刷新后需重新填写；服务需允许浏览器跨域请求。'}</p>
-    <label><input type="checkbox" aria-label="启用联网 AI" disabled={busy} checked={config.enabled} onChange={(event) => setConfig({ ...config, enabled: event.target.checked })} />启用联网 AI</label>
-    <p>启用后，进入练习会把备选新词及释义、本轮要复习的单词和学习计划（目标、兴趣、程度等）发给背词规划 Agent，由它挑今天的新词；新词快用完或有查词加入的词时，还会把目标、兴趣、程度和已有词发给练习材料 Agent 选新词（可在词库关闭）。阅读生成发送目标与近期词条。点单词查释义用本机词典，不联网；双击句子会把这一句发给翻译 Agent，点“AI 讲解”会发送所选文字及当前句。失败回退可能使用另一服务。</p>
-    {config.models.map((profile) => <details key={profile.id} className="fold model-fold"><summary><span>{profile.name}<br /><small>{profile.model || '尚未配置'} · {labels[profile.format]}</small></span></summary><fieldset className="stack"><legend className="sr-only">{profile.name}</legend>
-      <label>显示名称<input aria-label={profile.id + ' 名称'} value={profile.name} disabled={busy} onChange={(event) => update(profile.id, { name: event.target.value })} /></label>
-      <label>API 格式<select aria-label={profile.id + ' API格式'} value={profile.format} disabled={busy} onChange={(event) => update(profile.id, { format: event.target.value as ModelProfile['format'] })}>{API_FORMATS.map((format) => <option key={format} value={format}>{labels[format]}</option>)}</select></label>
-      <label>API 基础地址<input aria-label={profile.id + ' 地址'} placeholder="https://服务域名/v1" value={profile.baseUrl} disabled={busy} onChange={(event) => update(profile.id, { baseUrl: event.target.value.trim(), hasKey: false })} /></label>
-      <label>模型名<input aria-label={profile.id + ' 模型'} value={profile.model} disabled={busy} onChange={(event) => update(profile.id, { model: event.target.value })} /></label>
-      <label>API Key<input aria-label={profile.id + ' 密钥'} type="password" autoComplete="off" value={profile.apiKey ?? ''} disabled={busy} placeholder={profile.hasKey ? '已保存；留空保持（地址不变时）' : '无鉴权服务可留空'} onChange={(event) => update(profile.id, { apiKey: event.target.value })} /></label>
-      <label><input type="checkbox" checked={!!profile.allowInsecure} disabled={busy} onChange={(event) => update(profile.id, { allowInsecure: event.target.checked })} />允许无密钥的本地 HTTP（文本不加密）</label>
-      <button className="secondary-button" disabled={busy || config.models.length <= 1 || config.mainModelId === profile.id || AGENTS.some((agent) => config.routes[agent.id] === profile.id)} onClick={() => setConfig({ ...config, models: config.models.filter((item) => item.id !== profile.id) })}>删除此模型</button>
-    </fieldset></details>)}
-    <button className="secondary-button" disabled={busy || config.models.length >= 10} onClick={() => setConfig({ ...config, models: [...config.models, { id: crypto.randomUUID(), name: '专用模型', format: 'openai_chat', baseUrl: '', model: '' }] })}>添加模型</button>
-    <label>主模型<select aria-label="主模型" disabled={busy} value={config.mainModelId} onChange={(event) => setConfig({ ...config, mainModelId: event.target.value })}>{config.models.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-    <details className="fold"><summary>任务与模型分配</summary><div className="stack">{AGENTS.map((agent) => <label key={agent.id}>{agent.name}<select aria-label={agent.name + ' 路由'} disabled={busy} value={config.routes[agent.id]} onChange={(event) => setConfig({ ...config, routes: { ...config.routes, [agent.id]: event.target.value } })}>{config.models.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>)}</div></details>
-    <p>翻译、词汇提示、句子简化默认走轻量模型，其余走主模型。任何专用模型超时、HTTP 错误、空回答或响应异常都会转主模型一次；主模型不会循环重试。</p>
-    <div className="model-actions"><button className="primary-button" disabled={busy} onClick={save}>保存模型配置</button></div>
-    <button className="secondary-button" disabled={busy} onClick={() => setResetConfirm(true)}>清除模型配置和密钥</button>
-    {resetConfirm ? <div><p>确认清除全部模型设置？学习记录不会删除。</p><button disabled={busy} onClick={reset}>确认清除模型配置</button><button disabled={busy} onClick={() => setResetConfirm(false)}>取消</button></div> : null}
-    {message ? <p role="status">{message}</p> : null}
-    </section><AiAssistantPanel /></div>;
+  const fields = (profile: ModelProfile) => <>
+    <label>接口格式<select aria-label={profile.id + ' API格式'} value={profile.format} disabled={busy} onChange={(event) => update(profile.id, { format: event.target.value as ModelProfile['format'] })}>{API_FORMATS.map((format) => <option key={format} value={format}>{FORMATS[format]}</option>)}</select></label>
+    <label>服务地址<input aria-label={profile.id + ' 地址'} placeholder="https://服务域名/v1" value={profile.baseUrl} disabled={busy} onChange={(event) => update(profile.id, { baseUrl: event.target.value.trim(), hasKey: false })} /></label>
+  </>;
+  const access = (profile: ModelProfile) => <>
+    <label>密钥（API Key）<input aria-label={profile.id + ' 密钥'} type="password" autoComplete="off" value={profile.apiKey ?? ''} disabled={busy} placeholder={profile.hasKey ? '已保存，不改就留空' : '在服务商网站申请'} onChange={(event) => update(profile.id, { apiKey: event.target.value })} /></label>
+    <label>模型名<input aria-label={profile.id + ' 模型'} list={profile.id === main.id && names.length ? 'model-names' : undefined} placeholder={profile.id === main.id ? '点下面的按钮自动填' : '例如服务商文档里的名字'} value={profile.model} disabled={busy} onChange={(event) => update(profile.id, { model: event.target.value })} /></label>
+  </>;
+  const insecure = (profile: ModelProfile) => <label><input type="checkbox" checked={!!profile.allowInsecure} disabled={busy} onChange={(event) => update(profile.id, { allowInsecure: event.target.checked })} />允许不加密的本地地址（不能带密钥）</label>;
+
+  return <section className="stack model-settings">
+    <div className="panel stack">
+      {connected ? <p className="connected"><i aria-hidden="true" />正在使用 {main.model}</p> : <p>选一家大模型服务，填上模型名和密钥。不连接也能背词和查词。</p>}
+      <label>服务商<select aria-label="服务商" disabled={busy} value={service} onChange={(event) => chooseService(event.target.value)}>{[...SERVICES.map((item) => item.name), OTHER].map((name) => <option key={name}>{name}</option>)}</select></label>
+      {service === OTHER ? fields(main) : null}
+      {access(main)}
+      {names.length ? <><datalist id="model-names">{names.map((name) => <option key={name} value={name} />)}</datalist><label>选一个模型<select aria-label="选一个模型" disabled={busy} value={names.includes(main.model) ? main.model : ''} onChange={(event) => update(main.id, { model: event.target.value })}>{names.includes(main.model) ? null : <option value="">自己填的</option>}{names.map((name) => <option key={name}>{name}</option>)}</select></label></>
+        : <button className="secondary-button" disabled={busy || !main.baseUrl || !(main.apiKey || main.hasKey || service === OTHER)} onClick={findModels}>自动找模型名</button>}
+      {SERVICES.find((item) => item.name === service) && !main.hasKey ? <p className="tip">密钥在 {SERVICES.find((item) => item.name === service)!.keys} 里申请，粘贴过来就行。</p> : null}
+      {service === OTHER ? insecure(main) : null}
+      <button className="primary-button" disabled={busy} onClick={() => save(true, '')}>{connected ? '保存' : '连接'}</button>
+      {message ? <p role="status">{message}</p> : null}
+      {justConnected ? <div className="hook-box"><p>{working || '准备好了，首页已经按你的目标排好。'}</p>{onHome ? <button className="primary-button" onClick={onHome}>去看今天的课</button> : null}</div> : null}
+      <small>点“{connected ? '保存' : '连接'}”会发一句 Hello 试试。连接后，学习计划、词库里的单词，以及你查的句子和写的回答，会发给这家服务。{isNativeModelStorage() ? '密钥加密存在手机里，备份不会带上它。' : '浏览器只在当前页面记住密钥，刷新后要重填。'}</small>
+      {connected ? <button className="text-button center" disabled={busy} onClick={() => save(false, '已断开，填过的内容还在。')}>断开</button> : null}
+    </div>
+    {connected ? <UsagePanel /> : null}
+    <details className="fold quiet"><summary>更多</summary><div className="more-list">
+      <div><h3>什么时候会发送</h3><p>每天第一次打开时，AI 定今天的主题，新词快用完时再选一次词，可在“添加新词”里关掉；开始背词时，它从备选里挑今天的新词，并写好今天的文章。文章写完会先自查，太难会重写一次。跟它聊天时，会发送你的计划、进度和对话。你写的句子会发去批改。学够一定数量后自动复盘，会发送总出错的词、你写错的答案和最近写的英文句子，可在“学习复盘”里关掉。复盘记下的弱点，之后会随选词、写文章、讲解和对话一起发送。写文章、双击句子、拆解句子、点“AI 语境讲解”和对话时，会发送相关的内容。点一下单词只查手机里的词典，不联网。</p></div>
+      <div><h3>给不同任务用不同模型</h3><p>翻译、提示和句子简化默认用“轻量模型”，没填就用主模型。指定的模型出错时，会换主模型再试一次。</p></div>
+      {config.models.filter((profile) => profile.id !== main.id).map((profile) => <details key={profile.id} className="fold model-fold"><summary><span>{profile.name}<br /><small>{profile.model || '没填，用主模型'}</small></span></summary><div className="stack">
+        <label>名称<input aria-label={profile.id + ' 名称'} value={profile.name} disabled={busy} onChange={(event) => update(profile.id, { name: event.target.value })} /></label>
+        {fields(profile)}{access(profile)}{insecure(profile)}
+        <button className="secondary-button" disabled={busy || AGENTS.some((agent) => config.routes[agent.id] === profile.id)} onClick={() => setConfig({ ...config, models: config.models.filter((item) => item.id !== profile.id) })}>删除这个模型</button>
+      </div></details>)}
+      <button className="secondary-button" disabled={busy || config.models.length >= 10} onClick={() => setConfig({ ...config, models: [...config.models, { id: crypto.randomUUID(), name: '新模型', format: 'openai_chat', baseUrl: '', model: '' }] })}>添加模型</button>
+      <label>主模型的名称<input aria-label={main.id + ' 名称'} value={main.name} disabled={busy} onChange={(event) => update(main.id, { name: event.target.value })} /></label>
+      <label>主模型<select aria-label="主模型" disabled={busy} value={config.mainModelId} onChange={(event) => { const next = config.models.find((item) => item.id === event.target.value)!; setConfig({ ...config, mainModelId: next.id }); setService(serviceOf(next) ?? OTHER); }}>{config.models.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+      <details className="fold"><summary>每个任务用哪个模型</summary><div className="stack">{AGENTS.map((agent) => <label key={agent.id}>{agent.name}<select aria-label={agent.name + ' 路由'} disabled={busy} value={config.routes[agent.id]} onChange={(event) => setConfig({ ...config, routes: { ...config.routes, [agent.id]: event.target.value } })}>{config.models.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>)}</div></details>
+      <button className="secondary-button" disabled={busy} onClick={() => save(connected, '已保存。')}>保存更多设置</button>
+      {resetConfirm ? <div className="stack"><p>确认清除全部 AI 设置和密钥？学习记录不会删。</p><div className="card-actions"><button className="secondary-button" disabled={busy} onClick={() => setResetConfirm(false)}>取消</button><button className="secondary-button danger" disabled={busy} onClick={reset}>确认清除</button></div></div>
+        : <button className="text-button danger" disabled={busy} onClick={() => setResetConfirm(true)}>清除 AI 设置和密钥</button>}
+    </div></details>
+  </section>;
+}
+
+/** Tokens as the service counted them. Money only with prices the learner typed in: the app knows none. */
+function UsagePanel() {
+  const [price, setPrice] = useState<Price>({ input: 0, output: 0 });
+  const [usage, setUsage] = useState<ReturnType<typeof usageSummary> | null>(null);
+  useEffect(() => { setPrice(loadPrice()); setUsage(usageSummary()); }, []);
+  if (!usage) return null;
+  const change = (patch: Partial<Price>) => { const next = { ...price, ...patch }; setPrice(next); savePrice(next); };
+  const show = (count: number) => count >= 10000 ? `${(count / 10000).toFixed(1)} 万` : String(count), priced = price.input > 0 || price.output > 0;
+  return <details className="fold"><summary>用了多少<span className="fold-meta">{priced ? `本月约 ${costOf(usage.month, price).toFixed(2)} 元` : `本月 ${usage.month.calls} 次`}</span></summary><div className="more-list">
+    <p>今天 {usage.today.calls} 次，{show(usage.today.input + usage.today.output)} token。本月 {usage.month.calls} 次，读 {show(usage.month.input)}、写 {show(usage.month.output)} token。</p>
+    <p>想看花了多少钱，填上服务商的单价（元 / 百万 token）：</p>
+    <div className="card-actions"><label>读（输入）<input type="number" min={0} step="any" value={price.input || ''} onChange={(event) => change({ input: Math.max(0, Number(event.target.value)) })} /></label><label>写（输出）<input type="number" min={0} step="any" value={price.output || ''} onChange={(event) => change({ output: Math.max(0, Number(event.target.value)) })} /></label></div>
+    <small>次数和 token 是服务商报的数，只存在这台设备上。钱是按你填的单价估算的，以服务商账单为准。</small>
+  </div></details>;
 }

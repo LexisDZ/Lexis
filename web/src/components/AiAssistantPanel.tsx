@@ -1,9 +1,11 @@
 'use client';
 import { useRef, useState } from 'react';
-import { AGENTS, type AgentId, type RoutedResult } from '@/lib/model-router';
+import type { AgentId, RoutedResult } from '@/lib/model-router';
 import { runAgent } from '@/lib/model-connection';
 import { saveTutor, flagTutor } from '@/lib/learning-hub';
 import { parseTutorFeedback, type TutorFeedback } from '@/lib/tutor-feedback';
+/** What can be done with a passage; everything else is asked in the agent's own screen. */
+const JOBS: ReadonlyArray<{ id: AgentId; name: string }> = [{ id: 'translation', name: '翻译' }, { id: 'sentence_simplifier', name: '说得更简单' }, { id: 'reading_tutor', name: '讲解' }];
 export function AiAssistantPanel({ selectedText }: { selectedText?: string }) {
   const [agent, setAgent] = useState<AgentId>('translation');
   const [input, setInput] = useState('');
@@ -29,13 +31,11 @@ export function AiAssistantPanel({ selectedText }: { selectedText?: string }) {
     catch (reason) { setError(reason instanceof Error ? reason.message : '请求失败。'); }
     finally { lock.current = false; setBusy(false); }
   }
-  return <section className="panel ai-assistant"><h3>AI 陪练</h3>
-    <p>点击运行后，仅发送本次输入；专用模型失败时会将同一输入交给主模型。需要网络，不影响本地复习。</p>
-    <label>Agent<select aria-label="AI Agent" value={agent} disabled={busy} onChange={(event) => { setAgent(event.target.value as AgentId); setResult(null); }}>
-      {AGENTS.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-    {selectedText === undefined ? <label>本次输入<textarea aria-label="AI 输入" maxLength={12000} rows={5} value={input} disabled={busy} onChange={(event) => setInput(event.target.value)} /></label> : <p>{selectedText}</p>}
-    <button className="primary-button" disabled={busy || !(selectedText ?? input).trim()} onClick={run}>{busy ? 'AI 处理中…' : '运行 AI 任务'}</button>
-    {result ? <div role="status" className="stack"><p>{result.usedFallback ? '已自动转主模型' : '使用模型'}：{result.modelName}</p>{feedback?<><p>{feedback.feedback}</p><blockquote>{feedback.evidence_quote}</blockquote><p>仍需核对：{feedback.uncertainty}</p><div className="hook-box">接下来：{feedback.next_task}</div></>:<p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{result.text}</p>}<small>候选反馈已记录模型与提示版本，不会修改评分或复习日期。</small>{savedId?<button className="secondary-button" disabled={flagged} onClick={async()=>{try{await flagTutor(savedId);setFlagged(true);}catch{setError('标记未保存，请重试。');}}}>{flagged?'已标记待核对':'这条反馈可能有误'}</button>:null}</div> : null}
+  return <section className="ai-assistant">
+    <div className="segmented" role="group" aria-label="让 AI 做什么">{JOBS.map((job) => <button key={job.id} aria-pressed={agent === job.id} disabled={busy} onClick={() => { setAgent(job.id); setResult(null); }}>{job.name}</button>)}</div>
+    {selectedText === undefined ? <label>英文内容<textarea aria-label="AI 输入" maxLength={12000} rows={5} value={input} disabled={busy} onChange={(event) => setInput(event.target.value)} /></label> : <p>{selectedText}</p>}
+    <button className="primary-button" disabled={busy || !(selectedText ?? input).trim()} onClick={run}>{busy ? '稍等…' : '发送'}</button>
+    {result ? <div role="status" className="stack"><p>{result.usedFallback ? '换主模型后成功' : '模型'}：{result.modelName}</p>{feedback?<><p>{feedback.feedback}</p><blockquote>{feedback.evidence_quote}</blockquote><p>不确定的地方：{feedback.uncertainty}</p><div className="hook-box">接下来：{feedback.next_task}</div></>:<p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{result.text}</p>}<small>AI 的回答没有人工核对，不会影响复习安排。</small>{savedId?<button className="secondary-button" disabled={flagged} onClick={async()=>{try{await flagTutor(savedId);setFlagged(true);}catch{setError('标记未保存，请重试。');}}}>{flagged?'已标记':'这条好像不对'}</button>:null}</div> : null}
     {error ? <p role="alert">{error}</p> : null}
   </section>;
 }

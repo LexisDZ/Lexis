@@ -3,12 +3,14 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { requireCurrentApk } from './android-current.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const serial = process.env.LEXIS_ANDROID_SERIAL ?? 'emulator-5554';
 if (!serial.startsWith('emulator-')) throw new Error('This smoke test only operates on an isolated emulator.');
 const adbPath = join(process.env.ANDROID_HOME || join(root, '.android-sdk'), 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb');
 const adb = (...args) => execFileSync(adbPath, ['-s', serial, ...args], { encoding: 'utf8', timeout: 20000 });
+requireCurrentApk(root, adb);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let socket;
 let sequence = 0;
@@ -71,12 +73,15 @@ async function fill(selector, value) {
 const state = () => evaluate('(async()=>new Promise((resolve,reject)=>{const open=indexedDB.open("lexis-offline-v1",2);open.onerror=()=>reject(open.error);open.onsuccess=()=>{const db=open.result,tx=db.transaction("learning","readonly"),get=tx.objectStore("learning").get("state");get.onsuccess=()=>resolve(get.result);tx.oncomplete=()=>db.close();};}))()');
 
 import http from 'node:http';
-const calls = [];
+const tapText = (selector, word, times) => evaluate('(() => { for (const element of document.querySelectorAll(' + JSON.stringify(selector) + ')) { const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT); for (let node = walker.nextNode(); node; node = walker.nextNode()) { const index = node.data.indexOf(' + JSON.stringify(word) + '); if (index < 0) continue; element.scrollIntoView({ block: "center", behavior: "instant" }); const range = document.createRange(); range.setStart(node, index); range.setEnd(node, index + ' + word.length + '); const box = range.getBoundingClientRect(); for (let count = 0; count < ' + times + '; count++) node.parentElement.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 })); return true; } } throw Error("Missing text: " + ' + JSON.stringify(word) + '); })()');
+const calls = [], listed = [];
 const server = http.createServer((request, response) => {
   let input = ''; request.on('data', (data) => input += data);
   request.on('end', () => {
+    if (request.method === 'GET') { listed.push(request.url); response.setHeader('Content-Type', 'application/json'); response.end(JSON.stringify({ data: [{ id: 'chat-small' }], models: [{ name: 'chat-small', supportedGenerationMethods: ['generateContent'] }] })); return; }
     calls.push({ path: request.url, body: JSON.parse(input), authorization: request.headers.authorization });
     response.setHeader('Content-Type', 'application/json');
+    if (input.includes('take your time')) { setTimeout(() => response.end(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: 'slow fixture' } }] })), 4000); return; }
     if (request.url.startsWith('/light/')) { response.writeHead(429); response.end(JSON.stringify({ error: 'fixture-limit' })); return; }
     const data = request.url.startsWith('/main/') ? { status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: '主模型译文' }] }] } :
       request.url.startsWith('/anthropic/') ? { stop_reason: 'end_turn', content: [{ type: 'text', text: 'anthropic fixture' }] } :
@@ -94,7 +99,7 @@ try {
   adb('reverse', 'tcp:' + port, 'tcp:' + port);
   adb('shell', 'am', 'force-stop', 'com.lexis.ai');
   adb('shell', 'am', 'start', '-n', 'com.lexis.ai/.MainActivity');
-  await connect(); await until('!!document.querySelector(".stat-row strong")');
+  await connect(); await until('!!document.querySelector(".today-page, .welcome")');
   const fixture = { schema: 1, enabled: false, mainModelId: 'main',
     models: [{ id: 'main', name: '主模型', format: 'openai_chat', baseUrl: 'https://fixture.invalid/v1', model: 'main', apiKey: 'fixture-key-do-not-persist-plaintext' }],
     routes: Object.fromEntries(agentIds.map((id) => [id, 'main'])) };
@@ -105,7 +110,7 @@ try {
   assert.ok(!disk.includes('fixture-key-do-not-persist-plaintext'));
   assert.ok(!disk.includes('https://fixture.invalid'));
   socket.close(); adb('shell', 'am', 'force-stop', 'com.lexis.ai'); adb('shell', 'am', 'start', '-n', 'com.lexis.ai/.MainActivity');
-  await connect(); await until('typeof Capacitor !== "undefined" && !!document.querySelector(".stat-row strong")');
+  await connect(); await until('typeof Capacitor !== "undefined" && !!document.querySelector(".today-page, .welcome")');
   loaded = (await native('load')).config; assert.equal(loaded.models[0].hasKey, true);
   // A blank key keeps the previous key only for an unchanged endpoint.
   await native('save', { config: loaded }); assert.equal((await native('load')).config.models[0].hasKey, true);
@@ -115,27 +120,38 @@ try {
   const routed = { schema: 1, enabled: true, mainModelId: 'main', models: profiles, routes: Object.fromEntries(agentIds.map((id) => [id, id === 'translation' ? 'light' : 'main'])) };
   await native('save', { config: routed });
   assert.equal((await native('load')).config.models[0].hasKey, false, 'Changing endpoint must never carry the old key to another service');
-  await click('我的'); await click('AI 模型'); await until("!!document.querySelector('textarea[aria-label]')");
-  await until("!!document.querySelector('fieldset input') && !document.querySelector('fieldset input').disabled");
-  await click('保存模型配置');
-  await until('document.body.innerText.includes("模型配置已保存")');
-  await fill('[aria-label="AI 输入"]', 'Learning needs practice.');
-  await click('运行 AI 任务');
-  await until('document.body.innerText.includes("已自动转主模型")');
+  if (await evaluate('!!document.querySelector(".welcome")')) await click('跳过');
+  await until('!!document.querySelector("[aria-label=设置]")'); await click('设置'); await click('AI 设置'); await until("!!document.querySelector('.connected') && !document.querySelector('.model-settings input').disabled");
+  await click('保存');
+  await until('document.body.innerText.includes("连上了")');
+  const about = (text) => calls.filter((call) => JSON.stringify(call.body).includes(text)).map((call) => call.path);
+  assert.deepEqual(about('Hello.'), ['/light/v1/chat/completions', '/main/v1/responses'], 'connecting asks one real question');
+  // The names a key can use, asked through the phone for each format before anything is saved.
+  for (const profile of profiles) assert.ok((await native('models', { model: profile })).data.includes('chat-small'));
+  assert.deepEqual(listed, ['/main/v1/models', '/light/v1/models', '/chat/v1/models', '/anthropic/v1/models', '/gemini/v1beta/models', '/ollama/api/tags']);
+  // A translation kept from an earlier run would be shown without asking anybody.
+  await evaluate('(async()=>new Promise((resolve,reject)=>{const open=indexedDB.open("lexis-offline-v1",2);open.onerror=()=>reject(open.error);open.onsuccess=()=>{const db=open.result,tx=db.transaction("learning","readwrite"),store=tx.objectStore("learning"),get=store.get("state");get.onsuccess=()=>{const value=get.result;if(value?.extension?.tutor){value.extension.tutor=value.extension.tutor.filter((item)=>item.agent!=="translation");store.put(value,"state");}};tx.oncomplete=()=>{db.close();resolve();};};}))()');
+  for (const name of ['返回', '返回', '阅读', 'A New Paradigm for Language Learning']) { await until('!!document.querySelector("[aria-label=' + JSON.stringify(name).replaceAll('"', '\\"') + ']") || [...document.querySelectorAll("button")].some((item) => item.textContent.trim() === ' + JSON.stringify(name) + ')'); await click(name); }
+  await until('!!document.querySelector(".reading-paragraph mark")');
+  await tapText('.reading-paragraph', 'technology', 2);
+  await until('document.querySelector(".lookup-translation")?.innerText.includes("已转主模型")');
   assert.ok((await evaluate('document.body.innerText')).includes('主模型译文'));
-  assert.deepEqual(calls.slice(0, 2).map((call) => call.path), ['/light/v1/chat/completions', '/main/v1/responses']);
+  assert.deepEqual(about('cognitive science suggests'), ['/light/v1/chat/completions', '/main/v1/responses']);
   for (const id of ['chat', 'anthropic', 'gemini', 'ollama']) {
     const body = id === 'gemini' ? { contents: [{ role: 'user', parts: [{ text: 'fixture' }] }] } : { model: id, messages: [{ role: 'user', content: 'fixture' }], stream: false, max_tokens: 32 };
     const answer = await native('post', { profileId: id, body: JSON.stringify(body) });
     assert.ok(answer.data.includes('fixture'));
   }
+  // A model that thinks for long must not hold up speech, reminders or settings, which share the bridge's one thread.
+  const slow = await evaluate('(async () => { const body = JSON.stringify({ model: "chat", messages: [{ role: "user", content: "take your time" }], stream: false }), start = performance.now(); let done = 0; const post = Capacitor.nativePromise("ModelGateway", "post", { profileId: "chat", body, timeoutMs: 90000 }).then((answer) => { done = performance.now() - start; return answer.data; }); await Capacitor.nativePromise("ModelGateway", "load", {}); const other = performance.now() - start, early = done === 0, text = await post; return { other, early, done, text }; })()');
+  assert.ok(slow.early && slow.other < 1500, `another native call waited ${Math.round(slow.other)} ms`); assert.ok(slow.done >= 3900 && slow.text.includes('slow fixture'));
   assert.ok(calls.every((call) => !call.authorization), 'No old key may reach the HTTP fixture');
   assert.equal(await evaluate('document.documentElement.scrollWidth > innerWidth'), false);
   await native('reset');
   assert.equal((await native('load')).config, null);
   const folder = join(root, '.test-artifacts'); mkdirSync(folder, { recursive: true });
   writeFileSync(join(folder, 'android-model-routing.json'), JSON.stringify({ api: adb('shell', 'getprop', 'ro.build.version.sdk').trim(), encryptedConfig: true, restartPreserved: true, secretRedacted: true, changedEndpointDropsKey: true, formats: 5, automaticFallback: 'chat HTTP 429 -> responses main', fixtureOnly: true, testedAt: new Date().toISOString() }, null, 2));
-  console.log('PASS: native encrypted settings/restart, secret redaction, five HTTP adapters and UI 429 -> main fallback.');
+  console.log('PASS: native encrypted settings/restart, secret redaction, five HTTP adapters, UI 429 -> main fallback, and other native calls answered during a slow request.');
 } finally {
   try { await native('reset'); } catch {}
   if (socket) socket.close();

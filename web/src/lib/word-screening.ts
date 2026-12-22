@@ -22,8 +22,9 @@ export const START_LEVELS = ['未诊断', ...Object.keys(BANDS)];
  * start, so the floor rises to the middle of those ranks. It never falls: a miss
  * on a new word is expected and says nothing about the level.
  */
-export function rankBand(level: string, attempts: AttemptRecord[], dictionary: Dictionary): RankBand & { evidence: number } {
-  const start = BANDS[level] ?? UNKNOWN_START;
+export function rankBand(level: string, attempts: AttemptRecord[], dictionary: Dictionary, checked?: number): RankBand & { evidence: number } {
+  // The two-minute check says more than a self-rating: start a little below the last word it found known.
+  const start = checked ? { floor: Math.max(1, Math.round(checked * 0.8)), ceiling: Math.max(2500, checked * 3) } : BANDS[level] ?? UNKNOWN_START;
   const met = new Set<string>(), known: number[] = [];
   for (const attempt of attempts) {
     if (attempt.task_type !== 'meaning_to_form' || attempt.phase === 'reconstruction' || met.has(attempt.word)) continue;

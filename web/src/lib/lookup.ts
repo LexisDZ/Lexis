@@ -138,12 +138,19 @@ export function sentenceAt(text: string, offset: number): TextSpan | null {
 
 export function wordsIn(text: string): string[] { return text.match(WORD) ?? []; }
 
+/** A capital that does not begin a sentence, on a word that is rare or unknown in small letters. */
+export function isName(dictionary: Dictionary, sentence: string, token: string): boolean {
+  if (!/^[A-Z][a-z]+$/.test(token)) return false;
+  const at = sentence.search(new RegExp('\\b' + token + '\\b')), opens = at <= 0 || /[.!?:"“‘(]\s*$/.test(sentence.slice(0, at)), rank = dictionary.ranks.get(token) ?? dictionary.ranks.get(token.toLowerCase()) ?? dictionary.ranks.get(dictionary.forms.get(token.toLowerCase()) ?? '') ?? Infinity;
+  return opens ? rank > 20000 : rank > 3000;
+}
 /** One short gloss per content word, in reading order: the offline stand-in for a sentence translation. */
 export function glossSentence(dictionary: Dictionary, sentence: string, limit = 14): Array<{ token: string; word: string; gloss: string }> {
   const seen = new Set<string>(), rows: Array<{ token: string; word: string; gloss: string }> = [];
   for (const token of wordsIn(sentence)) {
     const key = token.toLowerCase();
-    if (seen.has(key) || FUNCTION_WORDS.has(key) || token.length < 2) continue;
+    // A name in the middle of a sentence has no meaning to gloss, whatever rare word is spelled the same.
+    if (seen.has(key) || FUNCTION_WORDS.has(key) || token.length < 2 || isName(dictionary, sentence, token)) continue;
     seen.add(key);
     const results = lookupWord(dictionary, token);
     if (!results.length) continue;

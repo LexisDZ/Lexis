@@ -1,0 +1,81 @@
+# 旅行出行|旅行|订票、机场、酒店、问路、点菜、遇到麻烦
+passport|护照|Show your passport at the gate.|a valid passport; passport control
+luggage|行李|My luggage did not arrive with the plane.|hand luggage; collect your luggage
+flight|班机|Our flight leaves at six in the morning.|a direct flight; miss a flight
+airport|机场|The bus takes an hour to the airport.|at the airport; an airport bus
+departure|离开|Check in two hours before departure.|departure time; the departure lounge
+arrival|到达|Call us on your arrival.|arrival time; on arrival
+delay|延迟|There is a two-hour delay because of snow.|a long delay; without delay
+crew|全体人员|The crew gave everyone water and blankets.|the cabin crew; a crew member
+aisle|过道|I would like an aisle seat, please.|an aisle seat; the centre aisle
+customs|海关|We went through customs quickly.|go through customs; a customs officer
+declare|声明|I have nothing to declare.|declare goods; nothing to declare
+visa|签证|You need a visa to enter the country.|apply for a visa; a tourist visa
+embassy|大使馆|He lost his papers and went to the embassy.|the Chinese embassy; contact the embassy
+reservation|预定|I have a reservation under the name Li.|make a reservation; cancel a reservation
+reception|接待|Leave your key at reception.|the reception desk; a warm reception
+elevator|电梯|Take the elevator to the ninth floor.|take the elevator; an empty elevator
+corridor|走廊|Your room is at the end of the corridor.|a long corridor; down the corridor
+towel|毛巾|Could I have a clean towel?|a beach towel; a paper towel
+hostel|旅店|We stayed in a cheap hostel near the station.|a youth hostel; stay in a hostel
+vacancy|空缺|Sorry, there is no vacancy tonight.|no vacancy; fill a vacancy
+deposit|定金|The hotel asks for a small deposit.|pay a deposit; a deposit of ten dollars
+currency|货币|What currency do they use there?|foreign currency; local currency
+exchange|交换|Where can I exchange some money?|exchange money; the exchange rate
+cash|现金|The taxi driver only takes cash.|pay in cash; cash only
+souvenir|纪念品|I bought a small souvenir for my mother.|a souvenir shop; a cheap souvenir
+tourist|旅行者|The city is full of tourist buses.|a tourist guide; a tourist attraction
+scenery|风景|The mountain scenery is beautiful.|beautiful scenery; mountain scenery
+landscape|风景|Snow covered the whole landscape.|a desert landscape; the landscape of the north
+museum|博物馆|The museum is closed on Mondays.|an art museum; visit a museum
+temple|庙宇|People take off their shoes in the temple.|an ancient temple; visit a temple
+castle|城堡|The castle stands on a hill.|an old castle; a castle wall
+harbour|港|Small boats fill the harbour.|a fishing harbour; enter the harbour
+island|岛|The island has only one road.|a desert island; a tropical island
+coast|海岸|We drove along the coast.|on the coast; the west coast
+cliff|悬崖|Do not stand too close to the cliff.|a steep cliff; the edge of a cliff
+valley|山谷|A river runs through the valley.|a deep valley; down the valley
+desert|沙漠|It is very cold in the desert at night.|a hot desert; cross the desert
+jungle|丛林|They walked through the jungle for three days.|thick jungle; a jungle guide
+map|地图|The village is not on the map.|a road map; read a map
+direction|方向|Which direction is the station?|in that direction; the wrong direction
+crossroads|十字路口|Turn left at the crossroads.|at the crossroads; a busy crossroads
+straight|直的|Go straight on and turn right.|straight ahead; a straight line
+opposite|相反的|The bank is on the opposite side of the street.|the opposite side; the opposite direction
+nearby|附近的|We had lunch at a nearby cafe.|a nearby town; live nearby
+subway|地铁|The subway is faster than a taxi.|a subway station; take the subway
+platform|月台|The train to London leaves from platform two.|on the platform; platform number
+passenger|乘客|Every passenger must wear a seat belt.|a bus passenger; a passenger train
+fare|费用（车票）|The bus fare is two dollars.|a bus fare; half fare
+schedule|时间表|The train is running on schedule.|on schedule; a busy schedule
+cancel|取消|They had to cancel our flight.|cancel a booking; cancel the trip
+route|路线|This is the shortest route to the beach.|a bus route; the shortest route
+journey|旅行|The journey takes about five hours.|a long journey; a safe journey
+adventure|冒险|Sleeping in the desert was a real adventure.|a great adventure; an adventure story
+rent|租金|We decided to rent a car for a week.|rent a car; pay the rent
+fuel|燃料|We stopped to buy fuel.|fuel costs; run out of fuel
+traffic|交通|We were stuck in traffic for an hour.|heavy traffic; a traffic jam
+accident|事故|There was an accident on the main road.|a car accident; by accident
+ambulance|救护车|Somebody call an ambulance!|call an ambulance; an ambulance crew
+pharmacy|药房|Is there a pharmacy near here?|a night pharmacy; at the pharmacy
+allergic|过敏的|I am allergic to nuts.|allergic to milk; an allergic reaction
+insurance|保险|Do you have travel insurance?|travel insurance; an insurance company
+thief|小偷|A thief took my bag on the train.|a car thief; catch a thief
+wallet|皮夹|My wallet was in the other coat.|a leather wallet; lose your wallet
+stolen|偷窃|My phone was stolen in the market.|stolen goods; a stolen car
+emergency|紧急情况|Use this door in an emergency.|in an emergency; an emergency exit
+rescue|营救|A boat came to rescue the swimmers.|a rescue team; rescue a child
+warn|警告|The signs warn people about bears.|warn the public; warn of danger
+umbrella|雨伞|Take an umbrella; it may rain.|a folding umbrella; open an umbrella
+forecast|预测|The forecast says rain for tomorrow.|the weather forecast; a sales forecast
+storm|暴风雨|The storm broke two windows.|a heavy storm; a snow storm
+menu|菜单|Could we see the menu, please?|the dinner menu; on the menu
+dessert|餐后甜点|We shared one dessert.|order dessert; a chocolate dessert
+beverage|饮料|The price includes one beverage.|a hot beverage; food and beverage
+vegetarian|素食者|My wife is a vegetarian.|a vegetarian meal; a strict vegetarian
+bill|账单|Can we have the bill, please?|pay the bill; an electricity bill
+service|服务|The food was good but the service was slow.|good service; room service
+local|当地的|Ask a local driver to take you there.|local food; the local market
+abroad|往国外|She has never been abroad.|go abroad; study abroad
+translate|翻译|Could you translate this sign for me?|translate a letter; translate into English
+accent|口音|He speaks English with a French accent.|a strong accent; a local accent

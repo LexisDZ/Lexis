@@ -47,9 +47,11 @@ const LAG = 10, MIN_LAG = 4;
  * tasks    - 'separate': every target keeps its own full schedule; 'covered': the meaning is asked again only while
  *            the form is weaker or was missed, or after `stretch` times its interval; sentences only use time that is left;
  * transfer - share of the benefit a form recall gives to the memory of the meaning (0 to 1): the unknown that matters;
- * cards    - a fixed round size, once a day, as before; otherwise the round is as long as `minutes` allows.
+ * cards    - a fixed round size, once a day, as before; otherwise the round is as long as `minutes` allows;
+ * extra    - how many words not yet due are asked early in time left over; `extraPick` says which: the often missed
+ *            ones ('weak', what a learning review strengthens) or any ('any').
  */
-export function simulate({ days = 120, seed = 1, strength = 1, newLimit = 6, minutes = 20, cards = Infinity, tasks = 'covered', stretch = 4, transfer = 0.5, step = 0, order = 'overdue', pause = [], knownOdds = 0.1, plan = schedule }) {
+export function simulate({ days = 120, seed = 1, strength = 1, newLimit = 6, minutes = 20, cards = Infinity, tasks = 'covered', stretch = 4, transfer = 0.5, step = 0, order = 'overdue', pause = [], knownOdds = 0.1, plan = schedule, extra = 0, extraPick = 'weak' }) {
   const random = randomFrom(seed), words = [];
   const spent = { form: 0, meaning: 0, sentence: 0 };
   const late = (x, day) => (day - x.last) / Math.max(1, x.due - x.last);
@@ -72,6 +74,10 @@ export function simulate({ days = 120, seed = 1, strength = 1, newLimit = 6, min
     const fresh = [];
     while (fresh.length < newLimit && fits('form', true)) { const word = { known: random() < knownOdds }; word.form = { word, kind: 'form' }; words.push(word); fresh.push(word.form); }
     if (tasks === 'covered') { for (const x of due) if (later(x)) take(x); follow('sentence'); }
+    if (extra) {
+      const early = words.map((word) => word.form).filter((x) => x.p && x.due > day && day - x.last >= 1 && !used.has(x.word) && (extraPick === 'any' || x.p.lapses >= 2));
+      for (const x of early.sort((a, b) => extraPick === 'any' ? late(b, day) - late(a, day) : b.p.lapses - a.p.lapses || late(b, day) - late(a, day)).slice(0, extra)) take(x);
+    }
     const rest = [...reviewCards, ...queue.splice(0)], behind = Math.min(rest.length, Math.max(0, LAG + 1 - fresh.length));
     queue.push(...rest.slice(0, rest.length - behind), ...fresh, ...rest.slice(rest.length - behind));
     for (let at = 0; at < queue.length; at++) {

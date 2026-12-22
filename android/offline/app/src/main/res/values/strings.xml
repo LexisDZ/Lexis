@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- In the share sheet and in the menu on selected text. -->
+    <string name="learn_from_text">用 Lexis 学</string>
+</resources>

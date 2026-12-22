@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same as the bg token in web/src/app/globals.css. `page` is what the system theme picks before the page has loaded. -->
+<resources>
+    <color name="page_light">#eef1f7</color>
+    <color name="page_dark">#0b0b0d</color>
+    <color name="page">@color/page_light</color>
+</resources>

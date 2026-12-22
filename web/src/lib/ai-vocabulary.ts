@@ -1,3 +1,4 @@
+import { memoryField, type LearnerMemory } from './learner-memory';
 import { emptyExtension, validateExtension, type CatalogEntry } from './learning-extension';
 import { localTransaction, readLocalState, type LocalState } from './local-store';
 import { activateCatalog, firmWords, WORDS } from './local-content';
@@ -5,8 +6,8 @@ import { loadDictionary, type Dictionary, type DictionaryEntry } from './lookup'
 import { wordBuild } from './word-family';
 import { isGrounded, rankBand, screenWords, type Screened } from './word-screening';
 
-/** v2: the model proposes, this device screens, and meanings must come from the dictionary. */
-export const VOCABULARY_PROMPT_VERSION = 'vocabulary-json-v2';
+/** v3: the model proposes, this device screens, meanings must come from the dictionary, and both steps read the learner memory. */
+export const VOCABULARY_PROMPT_VERSION = 'vocabulary-json-v3';
 export interface VocabularyRequest { goal: string; topic: string; level: string; count: number; }
 export interface GeneratedWord { word: string; meaning_zh: string; example: string; collocations: string[]; memory_hook: string; reason: string; }
 export interface ModelInfo { modelId: string; model?: string; apiFormat?: string; }
@@ -23,13 +24,14 @@ function readJson(raw: string): { words?: unknown } | null {
 }
 const accepts = (parse: (text: string) => unknown) => (text: string) => { try { parse(text); return true; } catch { return false; } };
 
-export function proposalPrompt(request: VocabularyRequest, exclude: string[]): string {
+export function proposalPrompt(request: VocabularyRequest, exclude: string[], memory?: LearnerMemory): string {
   return JSON.stringify({
     task: 'Propose single English words that are genuinely useful for this learner and topic. Words only; another step writes the entries.',
     learner: { goal: request.goal, topic: request.topic, self_reported_level: request.level },
+    ...memoryField(memory),
     propose: request.count * 3 + 2, exclude,
     output_contract: { words: ['lowercase English lemma'] },
-    rules: ['Return only JSON.', 'Base forms only: no phrases, names, abbreviations or inflected forms.', 'Most useful first.', 'Avoid several words with the same meaning.', 'Do not repeat excluded words.'],
+    rules: ['Return only JSON.', 'Base forms only: no phrases, names, abbreviations or inflected forms.', 'Most useful first.', 'Avoid several words with the same meaning.', 'Do not repeat excluded words.', 'If learner_memory is supplied, let about a third of the words give practice on a weakness it names, when they are useful for the topic too.'],
   });
 }
 export function parseProposal(raw: string): string[] {
@@ -40,13 +42,14 @@ export function parseProposal(raw: string): string[] {
   return clean.slice(0, 60);
 }
 
-export function entryPrompt(request: VocabularyRequest, chosen: DictionaryEntry[], wanted: Set<string> = new Set(), builds: Map<string, string> = new Map()): string {
+export function entryPrompt(request: VocabularyRequest, chosen: DictionaryEntry[], wanted: Set<string> = new Set(), builds: Map<string, string> = new Map(), memory?: LearnerMemory): string {
   return JSON.stringify({
     task: 'Write one study entry for each supplied word, for this learner. Pick the dictionary sense that fits the topic.',
     learner: { goal: request.goal, topic: request.topic, self_reported_level: request.level },
+    ...memoryField(memory),
     words: chosen.map((entry) => ({ word: entry.word, dictionary_senses: entry.senses, ...(builds.has(entry.word) ? { built_from: builds.get(entry.word) } : {}), ...(wanted.has(entry.word) ? { met_by_learner: true } : {}) })),
     output_contract: { words: [{ word: 'the supplied word', meaning_zh: '从 dictionary_senses 中选出的中文义项', example: 'An original sentence containing the exact word in that sense.', collocations: ['a phrase containing the exact word'], memory_hook: '具体场景联想，不虚构词源', reason: '与学习目标相关的选词理由' }] },
-    rules: ['Return only JSON with exactly the supplied words.', 'meaning_zh must use wording from dictionary_senses; never add a sense that is not listed.', 'For met_by_learner words, use the most common listed sense even if it is unrelated to the topic; never skip them.', 'For other words, if no listed sense fits how this topic uses the word, return {"word":"...","skip":true} for it. Never force an unrelated sense.', 'Give 1 to 4 collocations. The example and every collocation must contain the exact word form supplied.', 'Keep the example easier than the word itself.', 'If built_from is supplied you may use it in memory_hook; never add any other word origin.', 'Do not invent dictionary citations, URLs, frequency, CEFR, licensing or etymology.', 'Keep each field concise.'],
+    rules: ['Return only JSON with exactly the supplied words.', 'meaning_zh must use wording from dictionary_senses; never add a sense that is not listed.', 'For met_by_learner words, use the most common listed sense even if it is unrelated to the topic; never skip them.', 'For other words, if no listed sense fits how this topic uses the word, return {"word":"...","skip":true} for it. Never force an unrelated sense.', 'Give 1 to 4 collocations. The example and every collocation must contain the exact word form supplied.', 'Keep the example easier than the word itself.', 'If built_from is supplied you may use it in memory_hook; never add any other word origin.', 'Do not invent dictionary citations, URLs, frequency, CEFR, licensing or etymology.', 'Keep each field concise.', 'If learner_memory is supplied and a weakness applies to a word, let memory_hook or the example help with it.'],
   });
 }
 /** Reads the answer entry by entry: a skipped, malformed or unrequested one is left out without costing the others. */
@@ -69,6 +72,8 @@ export function parseGeneratedWords(raw: string, expected: string[]): GeneratedW
   });
 }
 
+/** Names the batches the learner asked for in a talk; those words come before other new ones. */
+export const ASKED_FOR = '聊天时让 Agent 加的';
 /** Active entries, marked as the agent's work: nothing here claims that a person has checked them. */
 export function generatedCatalog(words: GeneratedWord[], request: VocabularyRequest, model: ModelInfo, dictionary: Dictionary): CatalogEntry[] {
   validateVocabularyRequest(request);
@@ -88,7 +93,7 @@ export function generatedCatalog(words: GeneratedWord[], request: VocabularyRequ
 /** Changes only when data is restored or merged. Editing a card appends to the epoch, which is no reason to discard new words. */
 function restoredAt(state: LocalState): string { return (state.restoreEpoch ?? '').split('#')[0]; }
 /** Adds the words to the catalog and to the learning pool in one step. */
-export function saveAgentWords(entries: CatalogEntry[], expectedEpoch: string): Promise<string[]> {
+export function saveAgentWords(entries: CatalogEntry[], expectedEpoch: string, reason = '选词 Agent 筛选后加入'): Promise<string[]> {
   const copy = structuredClone(entries), test = emptyExtension();
   test.catalog = copy;
   validateExtension(test);
@@ -105,7 +110,7 @@ export function saveAgentWords(entries: CatalogEntry[], expectedEpoch: string): 
     state.extension = extension;
     activateCatalog(extension.catalog);
     const words = fresh.map((card) => card.word);
-    state.batches.push({ id: crypto.randomUUID(), created_at: new Date().toISOString(), theme: fresh[0].topics[0], target_size: words.length, trigger_reason: '选词 Agent 筛选后加入', words, exhausted: false });
+    state.batches.push({ id: crypto.randomUUID(), created_at: new Date().toISOString(), theme: fresh[0].topics[0], target_size: words.length, trigger_reason: reason, words, exhausted: false });
     return words;
   });
 }
@@ -120,7 +125,7 @@ export function lookedUpWords(state: LocalState): string[] {
   return (state.extension?.catalog ?? []).filter((card) => isOpenCandidate(card) && card.frequency_rank === 0).map((card) => card.word);
 }
 function settledWords(state: LocalState): Set<string> {
-  return new Set([...WORDS.map((card) => card.word), ...(state.extension?.catalog.filter((card) => !isOpenCandidate(card)).map((card) => card.word) ?? [])]);
+  return new Set([...WORDS.map((card) => card.word), ...Object.keys(state.extension?.known ?? {}), ...(state.extension?.catalog.filter((card) => !isOpenCandidate(card)).map((card) => card.word) ?? [])]);
 }
 /** What the model is told to skip: words being learned, newest first, then the newest catalog entries. */
 export function excludedWords(state: LocalState): string[] {
@@ -135,14 +140,14 @@ export interface AgentResult { added: string[]; dropped: Screened['dropped']; /*
  * and put them into learning. At most two proposal rounds and one writing round.
  * With `lookedUpOnly`, nothing is proposed: only words the learner looked up are written.
  */
-export async function chooseWords(request: VocabularyRequest, ask: AskModel, onStep: (step: AgentStep) => void = () => {}, lookedUpOnly = false): Promise<AgentResult> {
+export async function chooseWords(request: VocabularyRequest, ask: AskModel, onStep: (step: AgentStep) => void = () => {}, lookedUpOnly = false, reason?: string): Promise<AgentResult> {
   validateVocabularyRequest(request);
   const state = await readLocalState(), dictionary = await loadDictionary();
   const firm = firmWords(state.attempts);
   const active = new Set(state.batches.flatMap((batch) => batch.words));
   const options = {
     // A few spares, because the writing step may find that a word has no sense for this topic.
-    dictionary, count: request.count + Math.ceil(request.count / 3), band: rankBand(request.level, state.attempts, dictionary),
+    dictionary, count: request.count + Math.ceil(request.count / 3), band: rankBand(request.level, state.attempts, dictionary, state.extension?.placement?.words),
     library: settledWords(state), wanted: new Set(lookedUpWords(state)), learning: WORDS.filter((card) => active.has(card.word) && !firm.has(card.word)),
   };
   onStep('propose');
@@ -153,7 +158,7 @@ export async function chooseWords(request: VocabularyRequest, ask: AskModel, onS
   for (let round = 0; !lookedUpOnly && round < 2 && screened.chosen.length < request.count; round++) {
     // A second list helps when the first was mostly known words. A failure must not waste what already passed.
     try {
-      const more = parseProposal((await ask(proposalPrompt(request, [...proposed, ...exclude].slice(0, 360)), accepts(parseProposal))).text);
+      const more = parseProposal((await ask(proposalPrompt(request, [...proposed, ...exclude].slice(0, 360), state.extension?.memory), accepts(parseProposal))).text);
       proposed = [...new Set([...proposed, ...more])];
       screened = screenWords(proposed, options);
     } catch (error) { if (!screened.chosen.length) throw error; break; }
@@ -169,10 +174,10 @@ export async function chooseWords(request: VocabularyRequest, ask: AskModel, onS
   const skipped = (text: string) => { const words = readJson(text)?.words; return Array.isArray(words) ? words.filter((item) => item?.skip === true).length : 0; };
   // Worth a second model only when fewer than half of the entries that were attempted are usable.
   const parse = (text: string) => { const words = grounded(parseGeneratedWords(text, expected)); if (words.length * 2 < expected.length - skipped(text)) throw Error('词条不完整或释义与词典不符。'); return words; };
-  const answer = await ask(entryPrompt(request, screened.chosen, options.wanted, builds), accepts(parse));
+  const answer = await ask(entryPrompt(request, screened.chosen, options.wanted, builds, state.extension?.memory), accepts(parse));
   const kept = parse(answer.text);
 
   onStep('save');
-  const added = await saveAgentWords(generatedCatalog(kept.slice(0, request.count), request, answer, dictionary), restoredAt(state));
+  const added = await saveAgentWords(generatedCatalog(kept.slice(0, request.count), request, answer, dictionary), restoredAt(state), reason);
   return { added, dropped: screened.dropped, ungrounded: expected.length - kept.length };
 }

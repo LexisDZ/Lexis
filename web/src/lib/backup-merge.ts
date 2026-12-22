@@ -1,6 +1,7 @@
 import { readLocalState, validateState, localTransaction, type LocalState } from './local-store';
-import { emptyExtension, type CatalogEntry } from './learning-extension';
+import { emptyExtension, MAX_CHAT, type CatalogEntry } from './learning-extension';
 import { hookOf } from './local-content';
+import { mergeMemory } from './learner-memory';
 /** 2 = the learner checked or edited it, 1 = written by the word agent, 0 = an untouched candidate. */
 function weight(card:CatalogEntry):number{return card.reviewed_by==='agent'?1:card.reviewed||card.content_version.startsWith('revision:')?2:0;}
 export interface MergePreview { incoming:LocalState; newAttempts:number; newPractices:number; progressConflicts:string[]; }
@@ -31,6 +32,12 @@ export function mergeBackup(incoming:LocalState,conflictPolicy:'local'|'incoming
   }
   local.events=union(local.events,remote.events);local.readings=union(local.readings??[],remote.readings??[]);local.tutor=union(local.tutor??[],remote.tutor??[]);
   for(const [word,hook] of Object.entries(remote.hooks))if(!hookOf(local.hooks,word))local.hooks[word]=hook;
+  const memory=mergeMemory(local.memory,remote.memory);if(memory)local.memory=memory;
+  if(remote.packs||local.packs)local.packs=[...new Set([...local.packs??[],...remote.packs??[]])];
+  if(remote.known||local.known)local.known={...remote.known,...local.known};
+  if(remote.placement&&(!local.placement||remote.placement.at>local.placement.at))local.placement=structuredClone(remote.placement);
+  if(remote.chat)local.chat=[...new Map([...remote.chat,...local.chat??[]].map(x=>[x.id,x])).values()].sort((a,b)=>a.created_at.localeCompare(b.created_at)).slice(-MAX_CHAT);
+  if(remote.profile.deadline&&!local.profile.deadline)local.profile.deadline=structuredClone(remote.profile.deadline);
   current.extension=local;
   current.attempts=union(current.attempts,incoming.attempts).sort((a,b)=>a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id));
   current.mistakes=union(current.mistakes,incoming.mistakes);

@@ -1,81 +1,75 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { undoPace } from '@/lib/day-agent';
 import { AppIcon, type IconName } from '../AppIcon';
 import type { Overview } from '../app/hooks';
-import type { Router } from '../app/router';
+import type { Route, Router } from '../app/router';
+import type { LessonState } from '../app/useLesson';
 import type { WordSessionState } from '../session/useWordSession';
 
-const SETUP_DISMISSED = 'lexis-setup-dismissed';
+const DURATIONS = [10, 20, 30, 60];
+const RING = 2 * Math.PI * 86;
 
-/** Answers one question: what should I do right now? Only work that actually exists gets a row. */
-export function TodayScreen({ session, overview, router }: { session: WordSessionState; overview: Overview; router: Router }) {
-  const ready = !session.loading && Boolean(session.queue);
-  const started = session.index > 0;
-  const [setupDismissed, setSetupDismissed] = useState(true);
-  useEffect(() => {
-    try { setSetupDismissed(localStorage.getItem(SETUP_DISMISSED) === '1'); } catch { setSetupDismissed(false); }
-  }, []);
-  const profile = overview.profile;
-  const needsSetup = !setupDismissed && profile.level === '未诊断' && !profile.interests;
+/** Today's lesson: how long, what about, one button, and the parts in order. Below it the agent, and only news that exists. */
+export function TodayScreen({ session, overview, lesson, router, working, onChanged }: { session: WordSessionState; overview: Overview; lesson: LessonState; router: Router; /** What the agent is doing right now, in a few words. */ working: string; onChanged: () => void }) {
+  const [choosing, setChoosing] = useState(false);
+  const { next, steps, minutesLeft, passed } = lesson, loading = !lesson.ready;
+  const started = session.index > 0 || steps.some((step) => step.done);
+  const finished = !loading && !next;
 
-  const tasks: Array<{ id: string; label: string; title: string; detail: string; icon: IconName; tone: string; go: () => void }> = [];
-  if (overview.dueDelayed) tasks.push({ id: 'delayed', label: '去做到期复测', title: `到期复测 ${overview.dueDelayed} 项`, detail: '1 / 7 / 30 日无提示回忆，先于单词练习做更准', icon: 'clock', tone: 'amber', go: () => router.push({ name: 'activity', activity: 'delayed' }) });
-  if (overview.dueMistakes) tasks.push({ id: 'mistakes', label: '去重做错题', title: `错题再练 ${overview.dueMistakes} 条`, detail: '遮住参考，重新表达一次', icon: 'note', tone: 'rose', go: () => router.push({ name: 'mistakes' }) });
+  const rows: Array<{ title: string; count?: string; icon: IconName; route: Route }> = [];
+  if (overview.newReview) rows.push({ title: '学习复盘', count: '新的', icon: 'target', route: { name: 'review' } });
+  if (overview.pendingWords) rows.push({ title: '确认新词', count: `${overview.pendingWords} 个`, icon: 'library', route: { name: 'review-words' } });
+  if (overview.loaded && !overview.stock && overview.profile.newLimit) rows.push({ title: '添加新词', count: '用完了', icon: 'plus', route: { name: 'add-words' } });
+  rows.push({ title: '更多练习', icon: 'headphones', route: { name: 'practice' } });
 
   return <section className="today-page">
-    <div className="today-card">
-      <span className="eyebrow">单词练习</span>
-      <div className="today-count">
-        {session.loading ? <span className="today-empty">正在准备…</span>
-          : session.remaining ? <><strong>{session.remaining}</strong><span>{started ? '项待完成' : '项任务'}</span></>
-          : <span className="today-empty">{session.total ? '这一轮练完了' : '今天没有到期单词'}</span>}
+    <div className="today-hero">
+      <div className="today-ring">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <defs><linearGradient id="today-ring-fill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#0062c8" /><stop offset="1" stopColor="#46b0ff" /></linearGradient></defs>
+          <circle className="track" cx="100" cy="100" r="86" />
+          {passed ? <circle className="value" cx="100" cy="100" r="86" strokeDasharray={RING} strokeDashoffset={RING * (1 - passed)} /> : null}
+        </svg>
+        {loading ? <span role="status">正在准备…</span>
+          : finished ? <><AppIcon name="check" size={56} /><span>今天的课上完了</span></>
+          : <><strong>{Math.max(1, minutesLeft)}</strong>{started ? <span>分钟，就上完了</span> : <button className="ring-minutes" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>分钟，今天的课<AppIcon name="down" size={14} /></button>}</>}
       </div>
-      {ready && session.remaining ? <div className="today-split" aria-label="任务构成">
-        <span><i className="dot review" aria-hidden="true" />复习 {session.remainingReviews}</span>
-        <span><i className="dot new" aria-hidden="true" />新词 {session.remainingNew}</span>
-        <span>约 {session.remainingMinutes} 分钟</span>
+      {choosing && !started ? <div className="segmented" role="group" aria-label="今天学多久">
+        {[...new Set([...DURATIONS, session.minutes])].sort((a, b) => a - b).map((minutes) => <button key={minutes} aria-pressed={session.minutes === minutes} disabled={session.busy || loading} onClick={() => session.refreshQueue(minutes)}>{minutes} 分</button>)}
       </div> : null}
-      {ready && !started && session.dueTotal > session.total ? <p className="today-more">共 {session.dueTotal} 项到期，先练这一轮就好。</p> : null}
-      <button className="primary-button big" aria-label="开始主动回忆" disabled={!ready} onClick={() => router.push({ name: 'session' })}>
-        <span>{session.loading ? '准备中…' : session.remaining ? (started ? '继续练习' : '开始练习') : '查看练习'}</span><AppIcon name="arrow" />
-      </button>
+      {!loading && !finished ? <div className="today-why">{lesson.theme ? <h2>{lesson.theme}</h2> : null}<p>{lesson.why}</p></div> : null}
+      {finished ? <div className="today-more">
+        {session.more?.extra ? <button className="primary-button big" onClick={() => { session.learnMore(); router.push({ name: 'session' }); }}>再学 {session.more.extra} 个新词</button>
+          : session.total || overview.recalledToday ? null : <button className="primary-button big" onClick={() => router.push({ name: 'add-words' })}>添加新词</button>}
+        {session.more?.due ? <button className="secondary-button" onClick={() => { session.refreshQueue(); router.push({ name: 'session' }); }}>再背一轮（{session.more.due} 个）</button> : null}
+      </div> : <button className="primary-button big center start-button" disabled={loading || !next} onClick={() => next && router.push(next.route)}>{!next || loading ? '开始' : next.kind === 'words' && session.index > 0 ? '接着背' : started ? `继续：${next.title}` : '开始'}</button>}
     </div>
 
-    {tasks.length ? <div className="menu-section">
-      <h2 className="group-title">今天还要做</h2>
-      <div className="menu-group">{tasks.map((task) => <TaskRow key={task.id} {...task} />)}</div>
-    </div> : null}
-
-    <div className="menu-section">
-      <h2 className="group-title">有时间的话</h2>
-      <div className="menu-group">
-        {overview.pendingWords ? <TaskRow label="去核对生词" title={`核对新词（${overview.pendingWords} 个候选）`} detail="确认释义后进入学习；查词加入的词 AI 也会处理" icon="library" tone="blue" go={() => router.switchTab('library')} /> : null}
-        <TaskRow label="去阅读" title="读一篇英文" detail="点词看释义，双击句子看翻译" icon="book" tone="green" go={() => router.switchTab('reading')} />
-        <TaskRow label="去专项练习" title="练听说读写" detail="听写、跟读、写作、情景对话" icon="cards" tone="violet" go={() => router.switchTab('practice')} />
-      </div>
-    </div>
-
-    {needsSetup ? <div className="setup-card">
-      <div><strong>告诉 Lexis 你的目标</strong><small>设置每日时长和新词上限，安排会更贴合你。</small></div>
-      <div className="setup-actions">
-        <button className="secondary-button" aria-label="去设置学习计划" onClick={() => router.push({ name: 'plan' })}>去设置</button>
-        <button className="icon-button plain" aria-label="不再提示" onClick={() => { setSetupDismissed(true); try { localStorage.setItem(SETUP_DISMISSED, '1'); } catch {} }}><AppIcon name="close" size={18} /></button>
-      </div>
-    </div> : null}
-
-    <button className="stat-row" aria-label="查看学习证据" onClick={() => router.push({ name: 'evidence' })}>
-      <span><strong>{overview.records}</strong><small>累计练习记录</small></span>
-      <span><strong>{overview.mistakes}</strong><small>错题</small></span>
-      <AppIcon name="chevron" size={18} />
+    <button className="agent-bar" onClick={() => router.push({ name: 'assistant' })}>
+      <AppIcon name="spark" size={20} />
+      <span>{working || (overview.aiEnabled ? overview.chatted ? '跟 Lexis 说点什么' : '跟它说你的情况：考试、出差、喜欢什么…' : '连接 AI，让它按你的目标排课')}</span>
     </button>
-    <div className="content-note"><AppIcon name="shield" size={16} /><span>本地练习可离线使用 · 内容仍为演示词库</span></div>
+    {steps.length ? <div className="menu-group lesson-steps" aria-label="今天的课">{steps.map((step) => <button key={step.kind} className={`menu-row ${step.done ? 'done' : ''}`} aria-label={step.title} onClick={() => router.push(step.route)}>
+      <AppIcon name={step.done ? 'check' : step.icon} size={23} />
+      <span className="menu-text"><strong>{step.title}</strong><small>{step.detail}</small></span>
+      <span className="menu-value">{step.done ? '好了' : `${Math.max(1, step.minutes)} 分`}</span>
+    </button>)}</div> : null}
+
+    {overview.notice ? <div className="hook-box notice-box"><p>{overview.notice.text}</p><button className="text-button" onClick={() => undoPace(overview.notice!).then(() => { onChanged(); session.refreshQueue(); })}>改回 {overview.notice.before} 个</button></div> : null}
+    {overview.pace && !overview.notice ? <button className="pace-row" onClick={() => router.push({ name: 'plan' })}>
+      <span>{overview.profile.deadline!.label} · 还有 {overview.pace.daysLeft} 天</span><i><b style={{ width: `${Math.min(100, overview.pace.learnt / Math.max(1, overview.pace.target) * 100)}%` }} /></i><span>{overview.pace.learnt} / {overview.pace.target} 词{overview.pace.onTrack ? '' : `，每天要 ${overview.pace.needed} 个`}</span>
+    </button> : null}
+    <div className="menu-group">{rows.map((row) => <MenuRow key={row.title} title={row.title} value={row.count} icon={row.icon} onClick={() => router.push(row.route)} />)}</div>
   </section>;
 }
 
-function TaskRow({ label, title, detail, icon, tone, go }: { id?: string; label: string; title: string; detail: string; icon: IconName; tone: string; go: () => void }) {
-  return <button className="menu-row" aria-label={label} onClick={go}>
-    <span className={`menu-icon tone-${tone}`}><AppIcon name={icon} size={20} /></span>
-    <span><strong>{title}</strong><small>{detail}</small></span>
-    <AppIcon name="chevron" size={18} />
+/** The one list row used on every screen: icon, name, and at most one short fact. */
+export function MenuRow({ title, detail, value, icon, onClick }: { title: string; detail?: string; value?: string; icon: IconName; onClick: () => void }) {
+  return <button className="menu-row" aria-label={title} onClick={onClick}>
+    <AppIcon name={icon} size={23} />
+    <span className="menu-text"><strong>{title}</strong>{detail ? <small>{detail}</small> : null}</span>
+    {value ? <span className="menu-value">{value}</span> : null}
+    <AppIcon name="chevron" size={16} />
   </button>;
 }

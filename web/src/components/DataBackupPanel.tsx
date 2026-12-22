@@ -15,7 +15,7 @@ export function DataBackupPanel({ disabled, onRestore }: { disabled: boolean; on
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   async function exportBackup() {
     setBusy(true); setMessage('');
-    try { await saveBackupFile(await exportLearningBackup()); setMessage('学习备份已导出。'); }
+    try { await saveBackupFile(await exportLearningBackup()); setMessage('备份已导出。'); }
     catch (error) { setMessage(error instanceof Error ? error.message : '导出失败，请重试。'); }
     finally { setBusy(false); }
   }
@@ -33,11 +33,10 @@ export function DataBackupPanel({ disabled, onRestore }: { disabled: boolean; on
     finally { setBusy(false); }
   }
   return <section className="panel stack">
-    <h2>学习数据备份</h2>
-    <p>学习记录保存在这台设备。导出备份后，可在重装 App 或更换手机时恢复。</p>
-    <button className="primary-button" disabled={busy || disabled} onClick={exportBackup}>导出学习备份</button>
-    {nativeFilePicker() ? <button className="secondary-button" disabled={busy || disabled} onClick={chooseNative}>选择学习备份</button> :
-      <label>选择学习备份<input type="file" accept="application/json,.json" disabled={busy || disabled} onChange={async (event) => {
+    <p>记录只存在这台设备上。换手机或重装前，先导出一份。</p>
+    <button className="primary-button" disabled={busy || disabled} onClick={exportBackup}>导出备份</button>
+    {nativeFilePicker() ? <button className="secondary-button" disabled={busy || disabled} onClick={chooseNative}>从备份恢复</button> :
+      <label>从备份恢复<input type="file" accept="application/json,.json" disabled={busy || disabled} onChange={async (event) => {
         const file = event.target.files?.[0]; if (!file) return;
         if (file.size > 20 * 1024 * 1024) { setMessage('备份文件过大。'); return; }
         try { setInput(await file.text()); setPreview(null); setMessage(''); }

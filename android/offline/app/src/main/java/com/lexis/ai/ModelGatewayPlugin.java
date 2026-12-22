@@ -19,6 +19,8 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -30,6 +32,11 @@ import org.json.JSONObject;
 public class ModelGatewayPlugin extends Plugin {
     private static final String ALIAS = "lexis-model-config-v1";
     private static final int LIMIT = 2 * 1024 * 1024;
+    /** Room for one photo, made small by the page before it is sent. */
+    private static final int PICTURE_LIMIT = 4 * 1024 * 1024;
+    /** Not the bridge's own thread: all plugins share that one, so a model thinking for a minute would hold up speech and reminders. */
+    private final ExecutorService requests = Executors.newCachedThreadPool();
+    @Override protected void handleOnDestroy() { requests.shutdownNow(); super.handleOnDestroy(); }
     private SharedPreferences prefs() { return getContext().getSharedPreferences("model-routing", Context.MODE_PRIVATE); }
     private SecretKey key() throws Exception {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore"); store.load(null);
@@ -132,10 +139,54 @@ public class ModelGatewayPlugin extends Plugin {
         }
         return new URL(base);
     }
+    private static void authorize(HttpURLConnection connection, String format, String secret) {
+        if (format.equals("anthropic")) { connection.setRequestProperty("anthropic-version", "2023-06-01"); if (!secret.isEmpty()) connection.setRequestProperty("x-api-key", secret); }
+        else if (!secret.isEmpty()) connection.setRequestProperty(format.equals("gemini") ? "x-goog-api-key" : "Authorization", format.equals("gemini") ? secret : "Bearer " + secret);
+    }
+    /** The names a key can use, asked from the service itself before anything is saved. An empty key means the stored one for the same address. */
+    @PluginMethod public void models(PluginCall call) {
+        JSObject supplied = call.getObject("model");
+        if (supplied == null || supplied.toString().length() > 10000) { call.reject("模型配置无效。"); return; }
+        requests.execute(() -> {
+            HttpURLConnection connection = null;
+            try {
+                JSONObject model = new JSONObject(supplied.toString());
+                String secret = model.optString("apiKey");
+                if (secret.isEmpty()) {
+                    JSONObject config = read();
+                    try { JSONObject previous = find(config, model.getString("id")); if (previous.optString("baseUrl").equals(model.optString("baseUrl"))) secret = previous.optString("apiKey"); } catch (Exception ignored) { }
+                }
+                if (secret.length() > 4096 || secret.matches("(?s).*[\\r\\n].*")) throw new Exception();
+                model.put("apiKey", secret);
+                // The same checks as for a request: https, or plain http without a key.
+                String format = model.getString("format"), address = endpoint(model.optString("model").isEmpty() ? model.put("model", "x") : model).toString();
+                switch (format) {
+                    case "anthropic": address = address.replaceFirst("/messages$", "/models"); break;
+                    case "ollama": address = address.replaceFirst("/chat$", "/tags"); break;
+                    case "gemini": address = address.replaceFirst("/models/[^/]*$", "/models"); break;
+                    case "openai_responses": address = address.replaceFirst("/responses$", "/models"); break;
+                    default: address = address.replaceFirst("/chat/completions$", "/models");
+                }
+                connection = (HttpURLConnection) new URL(address).openConnection();
+                connection.setConnectTimeout(10000); connection.setReadTimeout(15000); connection.setInstanceFollowRedirects(false);
+                authorize(connection, format, secret);
+                int status = connection.getResponseCode();
+                if (status < 200 || status >= 300) { call.reject("模型 HTTP 错误：" + status); return; }
+                try (InputStream input = connection.getInputStream(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                    byte[] buffer = new byte[8192]; int count;
+                    while ((count = input.read(buffer)) != -1) { if (output.size() + count > LIMIT) throw new Exception(); output.write(buffer, 0, count); }
+                    JSObject result = new JSObject(); result.put("data", new String(output.toByteArray(), StandardCharsets.UTF_8)); call.resolve(result);
+                }
+            } catch (Exception error) { call.reject("没有拿到模型列表，请检查地址和密钥。"); }
+            finally { if (connection != null) connection.disconnect(); }
+        });
+    }
     @PluginMethod public void post(PluginCall call) {
         String id = call.getString("profileId"), body = call.getString("body");
-        if (id == null || body == null || body.length() > 80000) { call.reject("模型请求无效。"); return; }
-        getBridge().execute(() -> {
+        if (id == null || body == null || body.length() > PICTURE_LIMIT) { call.reject("模型请求无效。"); return; }
+        // The caller gives up at timeoutMs, so this side stops a little earlier and leaves nothing running.
+        final int limit = Math.max(15000, Math.min(90000, call.getInt("timeoutMs", 40000))) - 5000;
+        requests.execute(() -> {
             HttpURLConnection connection = null;
             java.util.Timer deadline = new java.util.Timer(true);
             try {
@@ -147,12 +198,11 @@ public class ModelGatewayPlugin extends Plugin {
                 if (!model.getString("format").equals("gemini") && !payload.optString("model").equals(model.getString("model"))) throw new Exception();
                 connection = (HttpURLConnection) endpoint(model).openConnection();
                 final HttpURLConnection activeConnection = connection;
-                deadline.schedule(new java.util.TimerTask() { @Override public void run() { activeConnection.disconnect(); } }, 35000);
-                connection.setConnectTimeout(10000); connection.setReadTimeout(25000); connection.setInstanceFollowRedirects(false);
+                deadline.schedule(new java.util.TimerTask() { @Override public void run() { activeConnection.disconnect(); } }, limit);
+                connection.setConnectTimeout(10000); connection.setReadTimeout(Math.max(5000, limit - 10000)); connection.setInstanceFollowRedirects(false);
                 connection.setRequestMethod("POST"); connection.setDoOutput(true); connection.setRequestProperty("Content-Type", "application/json");
                 String secret = model.optString("apiKey"), format = model.getString("format");
-                if (format.equals("anthropic")) { connection.setRequestProperty("anthropic-version", "2023-06-01"); if (!secret.isEmpty()) connection.setRequestProperty("x-api-key", secret); }
-                else if (!secret.isEmpty()) connection.setRequestProperty(format.equals("gemini") ? "x-goog-api-key" : "Authorization", format.equals("gemini") ? secret : "Bearer " + secret);
+                authorize(connection, format, secret);
                 byte[] bytes = body.getBytes(StandardCharsets.UTF_8); connection.setFixedLengthStreamingMode(bytes.length);
                 try (OutputStream out = connection.getOutputStream()) { out.write(bytes); }
                 int status = connection.getResponseCode();
@@ -161,7 +211,7 @@ public class ModelGatewayPlugin extends Plugin {
                 try (InputStream input = connection.getInputStream(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                     byte[] buffer = new byte[8192]; int count;
                     while ((count = input.read(buffer)) != -1) {
-                        if (output.size() + count > LIMIT || System.nanoTime() - started > 35_000_000_000L) throw new Exception();
+                        if (output.size() + count > LIMIT || System.nanoTime() - started > limit * 1_000_000L) throw new Exception();
                         output.write(buffer, 0, count);
                     }
                     JSObject result = new JSObject(); result.put("data", new String(output.toByteArray(), StandardCharsets.UTF_8)); call.resolve(result);

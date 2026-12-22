@@ -1,29 +1,25 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ActivityId } from '../practice/activities';
+import { onBack } from './back';
 
-export type Tab = 'today' | 'practice' | 'reading' | 'library' | 'me';
-export type LibrarySection = 'pending' | 'learned' | 'add';
+export type Tab = 'today' | 'reading' | 'library';
 export type Route =
-  | { name: 'today' } | { name: 'practice' } | { name: 'reading' } | { name: 'me' }
-  | { name: 'library'; section?: LibrarySection }
+  | { name: Tab }
   | { name: 'session' }
+  | { name: 'practice' }
   | { name: 'activity'; activity: ActivityId }
-  | { name: 'conversation' }
+  | { name: 'conversation'; scene?: string; about?: string }
+  | { name: 'assistant'; ask?: string }
+  | { name: 'about' }
+  | { name: 'material'; text?: string }
+  | { name: 'placement' }
   | { name: 'mistakes' }
   | { name: 'reader'; source: 'builtin' | 'personal'; id: string }
-  | { name: 'plan' } | { name: 'evidence' } | { name: 'models' } | { name: 'data' } | { name: 'about' };
+  | { name: 'add-words' } | { name: 'review-words' }
+  | { name: 'settings' } | { name: 'plan' } | { name: 'records' } | { name: 'review' } | { name: 'models' } | { name: 'data' } | { name: 'help' };
 
-/** Which bottom tab a route belongs to; screens outside a tab still highlight their parent. */
-export function tabOf(route: Route): Tab {
-  switch (route.name) {
-    case 'today': case 'session': return 'today';
-    case 'practice': case 'activity': case 'conversation': case 'mistakes': return 'practice';
-    case 'reading': case 'reader': return 'reading';
-    case 'library': return 'library';
-    default: return 'me';
-  }
-}
+export const TAB_ROOTS: ReadonlyArray<Route['name']> = ['today', 'reading', 'library'];
 
 const HOME: Route = { name: 'today' };
 
@@ -77,6 +73,12 @@ export function useRouter() {
     if (depth.current > 0) window.history.back();
   }, []);
 
+  useEffect(() => onBack(() => { if (!depth.current) return false; window.history.back(); return true; }), []);
+
+  /** The next part of a lesson takes the place of the last one, so that back always leads home. */
+  const replace = useCallback((next: Route) => { if (depth.current) write('replace', next, depth.current); else write('push', next, 1); }, [write]);
+  const home = useCallback(() => { if (depth.current) window.history.go(-depth.current); }, []);
+
   const switchTab = useCallback((tab: Tab) => {
     const target = { name: tab } as Route;
     scroll.current.clear();
@@ -94,6 +96,6 @@ export function useRouter() {
     }
   }, [write]);
 
-  return { route, push, back, switchTab };
+  return { route, push, replace, back, home, switchTab };
 }
 export type Router = ReturnType<typeof useRouter>;

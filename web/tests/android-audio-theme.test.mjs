@@ -3,12 +3,14 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { requireCurrentApk } from './android-current.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const serial = process.env.LEXIS_ANDROID_SERIAL ?? 'emulator-5554';
 if (!serial.startsWith('emulator-')) throw new Error('This smoke test only operates on an isolated emulator.');
 const adbPath = join(process.env.ANDROID_HOME || join(root, '.android-sdk'), 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb');
 const adb = (...args) => execFileSync(adbPath, ['-s', serial, ...args], { encoding: 'utf8', timeout: 20000 });
+requireCurrentApk(root, adb);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let socket;
 let sequence = 0;
@@ -73,21 +75,23 @@ const state = () => evaluate('(async()=>new Promise((resolve,reject)=>{const ope
 const plugin=(method,args={})=>evaluate('Capacitor.nativePromise("LearningAudio",'+JSON.stringify(method)+','+JSON.stringify(args)+')');
 try{
  adb('shell','am','force-stop','com.lexis.ai');adb('shell','am','start','-n','com.lexis.ai/.MainActivity');
- await connect();await until("!!document.querySelector('[aria-label=\"开始主动回忆\"]') && !document.querySelector('[aria-label=\"开始主动回忆\"]').disabled");
- await click('我的');await until('document.body.innerText.includes("跟随系统")');await click('深色');await until('document.documentElement.dataset.theme==="dark"');
+ await connect();await until("!!document.querySelector('.start-button:not(:disabled), .welcome')");if(await evaluate('!!document.querySelector(".welcome")'))await click('跳过');await until("!!document.querySelector('.start-button:not(:disabled)')");
+ await click('设置');await until('document.body.innerText.includes("跟随系统")');await click('深色');await until('document.documentElement.dataset.theme==="dark"');
  assert.equal(await evaluate('document.documentElement.dataset.theme'),'dark');
- await click('练习');await until('document.body.innerText.includes("跟读与重录")');await click('跟读与重录');
+ await click('返回');await until('!!document.querySelector("[aria-label=更多练习]")');await click('更多练习');await until('!!document.querySelector("[aria-label=跟读]")');await click('跟读');
  // Grant only the dedicated emulator test app. Physical devices are rejected by the shared preamble.
  adb('shell','pm','grant','com.lexis.ai','android.permission.RECORD_AUDIO');
- await until('document.body.innerText.includes("录音 / 重新录制")');await click('录音 / 重新录制');await until('document.body.innerText.includes("停止录音")');await wait(2200);await click('停止录音');
+ await until('[...document.querySelectorAll("button")].some(x=>x.textContent==="录音")');await click('录音');await until('document.body.innerText.includes("停止录音")');await wait(2200);await click('停止录音');
  await until('!!document.querySelector(".learning-hub audio")');
  const src=await evaluate('document.querySelector(".learning-hub audio").src');
  assert.ok(src.startsWith('data:audio/mp4;base64,')&&src.length>1000);
  await fill('.learning-hub textarea','Second recording: clearer words and fewer pauses.');
- await click('保存练习');await until('document.body.innerText.includes("练习已保存")');
+ await click('保存');await until('document.body.innerText.includes("已保存。")');
  const stored=await state();assert.ok(stored.extension.events.at(-1).audio_data.length>1000);
+ // Reading an article aloud goes on to the next paragraph only when this one was spoken.
+ const spoken=await evaluate('(async()=>{const start=performance.now();await Capacitor.nativePromise("LearningAudio","speak",{text:"One two three four five.",wait:true});return performance.now()-start;})()');assert.ok(spoken>700,'speaking ended after '+Math.round(spoken)+' ms');
  socket.close();adb('shell','am','force-stop','com.lexis.ai');adb('shell','am','start','-n','com.lexis.ai/.MainActivity');
- await connect();await until('document.documentElement?.dataset.theme==="dark" && !!document.querySelector(\'[aria-label="开始主动回忆"]\')');
+ await connect();await until('document.documentElement?.dataset.theme==="dark" && !!document.querySelector(".today-page")');
  assert.equal(await evaluate('document.documentElement.dataset.theme'),'dark');
  const persisted=await state();assert.equal(persisted.extension.events.at(-1).audio_data,stored.extension.events.at(-1).audio_data);
  let tts;try{await plugin('speak',{text:'Practice a little every day.'});tts='accepted';}catch{tts='voice pack unavailable';}
