@@ -11,6 +11,8 @@ $env:ANDROID_HOME=(Resolve-Path .android-sdk).Path
 npm.cmd run build:android --prefix web
 ```
 
+.build-tools 和 .android-sdk 是本机目录，不在仓库里；JDK 或 SDK 装在别处时，把上面两个环境变量改成实际路径。
+
 输出 dist/Lexis-0.6.0-learning-workflow-debug.apk 与 .sha256。首次构建需联网下载依赖；安装后的学习无需电脑。脚本检查首页引用资源完整，aapt 必须保留 _next。需干净构建时只清理已确认的生成 assets/public，不能删除源码或旧实验模型。
 
 原生插件：
