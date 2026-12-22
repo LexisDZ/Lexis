@@ -30,6 +30,12 @@ export interface LearningQueueItem {
   expected_epoch?: string;
   task_type: TaskType;
   learning_objective: string;
+  /** Set on a card asked again in the same round after a miss: 1 for the first retry. */
+  relearn?: number;
+  /** Known words this one is easily mixed up with, for telling them apart on the card. */
+  contrasts?: Array<{ word: string; meaning_zh: string; kind: 'meaning' | 'spelling' }>;
+  /** Already asked today, so the answer was seen recently. */
+  seen_today?: boolean;
 }
 
 export interface WordGenerationBatch {
@@ -55,9 +61,13 @@ export interface LearningQueue {
   duration_minutes: number;
   theme: string;
   items: LearningQueueItem[];
+  /** Other new words that could take the place of the new ones in `items`; the planner may swap them in. */
+  new_candidates?: LearningQueueItem[];
   next_trigger: string;
   generation_state: WordGenerationState;
   session_id: string;
+  /** Every target due today or earlier, including those that did not fit in this round. */
+  due_total: number;
   learning_objective: string;
 }
 
@@ -100,6 +110,10 @@ export interface AttemptRecord {
   created_at: string;
   scheduler_version: string;
   phase?: 'retrieval' | 'study' | 'reconstruction' | 'reading_retelling';
+  /** The learner's own rating. Absent on reconstruction, retellings and records from before evidence-v2. */
+  rating?: Rating;
+  /** Local days since the previous review of this target; absent on a first review. 0 marks same-day relearning. */
+  gap_days?: number;
   source_quote?: string;
 }
 

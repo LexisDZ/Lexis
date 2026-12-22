@@ -94,7 +94,7 @@ try {
   adb('reverse', 'tcp:' + port, 'tcp:' + port);
   adb('shell', 'am', 'force-stop', 'com.lexis.ai');
   adb('shell', 'am', 'start', '-n', 'com.lexis.ai/.MainActivity');
-  await connect(); await until('!!document.querySelector(".metric strong")');
+  await connect(); await until('!!document.querySelector(".stat-row strong")');
   const fixture = { schema: 1, enabled: false, mainModelId: 'main',
     models: [{ id: 'main', name: '主模型', format: 'openai_chat', baseUrl: 'https://fixture.invalid/v1', model: 'main', apiKey: 'fixture-key-do-not-persist-plaintext' }],
     routes: Object.fromEntries(agentIds.map((id) => [id, 'main'])) };
@@ -105,7 +105,7 @@ try {
   assert.ok(!disk.includes('fixture-key-do-not-persist-plaintext'));
   assert.ok(!disk.includes('https://fixture.invalid'));
   socket.close(); adb('shell', 'am', 'force-stop', 'com.lexis.ai'); adb('shell', 'am', 'start', '-n', 'com.lexis.ai/.MainActivity');
-  await connect(); await until('typeof Capacitor !== "undefined" && !!document.querySelector(".metric strong")');
+  await connect(); await until('typeof Capacitor !== "undefined" && !!document.querySelector(".stat-row strong")');
   loaded = (await native('load')).config; assert.equal(loaded.models[0].hasKey, true);
   // A blank key keeps the previous key only for an unchanged endpoint.
   await native('save', { config: loaded }); assert.equal((await native('load')).config.models[0].hasKey, true);

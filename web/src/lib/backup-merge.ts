@@ -1,5 +1,8 @@
 import { readLocalState, validateState, localTransaction, type LocalState } from './local-store';
-import { emptyExtension } from './learning-extension';
+import { emptyExtension, type CatalogEntry } from './learning-extension';
+import { hookOf } from './local-content';
+/** 2 = the learner checked or edited it, 1 = written by the word agent, 0 = an untouched candidate. */
+function weight(card:CatalogEntry):number{return card.reviewed_by==='agent'?1:card.reviewed||card.content_version.startsWith('revision:')?2:0;}
 export interface MergePreview { incoming:LocalState; newAttempts:number; newPractices:number; progressConflicts:string[]; }
 export async function previewMerge(input:string):Promise<MergePreview>{
  if(new TextEncoder().encode(input).length>20*1024*1024)throw Error('备份过大。');
@@ -17,9 +20,17 @@ export function mergeBackup(incoming:LocalState,conflictPolicy:'local'|'incoming
  validateState(incoming);
  return localTransaction(true,current=>{
   const local=current.extension??emptyExtension(), remote=incoming.extension??emptyExtension();
-  for(const card of remote.catalog){const old=local.catalog.find(x=>x.word===card.word);if(old&&JSON.stringify(old)!==JSON.stringify(card))throw Error('词条版本冲突：'+card.word+'。请先统一词库版本。');if(!old)local.catalog.push(structuredClone(card));}
+  for(const card of remote.catalog){
+   const at=local.catalog.findIndex(x=>x.word===card.word),old=local.catalog[at];
+   if(!old){local.catalog.push(structuredClone(card));continue;}
+   if(JSON.stringify(old)===JSON.stringify(card))continue;
+   // A checked entry beats one the agent wrote, which beats a waiting candidate. Two agent versions: the local one stays.
+   const mine=weight(old),theirs=weight(card);
+   if(mine===2&&theirs===2)throw Error('词条版本冲突：'+card.word+'。请先统一词库版本。');
+   if(theirs>mine)local.catalog[at]=structuredClone(card);
+  }
   local.events=union(local.events,remote.events);local.readings=union(local.readings??[],remote.readings??[]);local.tutor=union(local.tutor??[],remote.tutor??[]);
-  for(const [word,hook] of Object.entries(remote.hooks))if(!local.hooks[word])local.hooks[word]=hook;
+  for(const [word,hook] of Object.entries(remote.hooks))if(!hookOf(local.hooks,word))local.hooks[word]=hook;
   current.extension=local;
   current.attempts=union(current.attempts,incoming.attempts).sort((a,b)=>a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id));
   current.mistakes=union(current.mistakes,incoming.mistakes);

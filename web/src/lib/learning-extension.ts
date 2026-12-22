@@ -1,7 +1,7 @@
 import type { WordCard } from './types';
 export type Strand = 'input' | 'output' | 'focus' | 'fluency';
 export interface LearnerProfile { goal: string; level: string; interests: string; dailyMinutes: number; newLimit: number; researchConsent: boolean; }
-export interface CatalogEntry extends WordCard { source_url: string; license: string; content_version: string; reviewed: boolean; personal_hook?: string; generation?: { batch_id:string; model_id:string; model:string; api_format:string; created_at:string; prompt_version:string; goal:string; topic:string; level:string; reason:string; }; }
+export interface CatalogEntry extends WordCard { source_url: string; license: string; content_version: string; /** In learning. Set by the learner's own check, or by the word agent when `reviewed_by` says so. */ reviewed: boolean; reviewed_by?: 'agent'; personal_hook?: string; generation?: { batch_id:string; model_id:string; model:string; api_format:string; created_at:string; prompt_version:string; goal:string; topic:string; level:string; reason:string; /** What the entry was checked against on this device. */ screening?: { dictionary:string; version:string; rank:number|null }; }; }
 export interface PracticeEvent {
  id: string; activity: 'delayed' | 'writing' | 'listening' | 'speaking' | 'reading' | 'mistake' | 'diagnostic' | 'reflection';
  strand: Strand; target: string; prompt: string; response: string; created_at: string;
@@ -22,6 +22,7 @@ export function validateExtension(value: unknown): asserts value is LearningExte
  const ids=new Set<string>();
  for(const card of e.catalog) {
   if(!card||typeof card.word!=='string'||! /^[a-z]+(?:[-'][a-z]+)*$/.test(card.word)||ids.has(card.word)||typeof card.meaning_zh!=='string'||!card.meaning_zh.trim()||card.meaning_zh.length>500||typeof card.example!=='string'||card.example.length>2000||typeof card.phonetic!=='string'||typeof card.cefr!=='string'||!Number.isFinite(card.frequency_rank)||card.frequency_rank<0||typeof card.source_url!=='string'||typeof card.license!=='string'||!card.license.trim()||typeof card.content_version!=='string'||!card.content_version.trim()||typeof card.reviewed!=='boolean')throw Error('词库内容或来源信息不完整。');
+  if(card.reviewed_by!==undefined&&(card.reviewed_by!=='agent'||!card.generation))throw Error('词条审核标记无效。');
   if(card.generation){const g=card.generation;for(const key of ['batch_id','model_id','model','api_format','created_at','prompt_version','goal','topic','level','reason'] as const)if(typeof g[key]!=='string'||!g[key].trim()||g[key].length>2000)throw Error('AI 生成记录不完整。');if(!Number.isFinite(Date.parse(g.created_at))||card.source_url!=='urn:lexis:ai:'+g.batch_id||card.frequency_rank!==0||card.cefr!=='未标注')throw Error('AI 来源或等级无效。');}
   else {const url=new URL(card.source_url);if(!['https:','http:'].includes(url.protocol)||url.username||url.password)throw Error('词库来源地址无效。');}
   for(const key of ['roots','family','collocations','memory_hooks','topics','prerequisites'] as const)if(!Array.isArray(card[key])||card[key].length>40||card[key].some((text)=>typeof text!=='string'||text.length>2000))throw Error('词条字段无效。');

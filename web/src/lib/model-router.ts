@@ -7,7 +7,7 @@ export const AGENTS = [
   { id: 'vocabulary_hint', name: '词汇提示', light: true, instruction: 'Explain the supplied vocabulary briefly in Chinese with one English example. Mark uncertainty.' },
   { id: 'sentence_simplifier', name: '句子简化', light: true, instruction: 'Rewrite the supplied English in simpler English, preserving meaning. Return only the rewrite.' },
   { id: 'reading_tutor', name: '阅读讲解', light: false, instruction: 'Explain the supplied English in Chinese, covering meaning, structure and one retelling exercise.' },
-  { id: 'content_compiler', name: '练习材料', light: false, instruction: 'Create a short English practice activity for the supplied goal. Label content as an unreviewed candidate. Do not invent source claims.' },
+  { id: 'content_compiler', name: '练习材料', light: false, instruction: 'Propose useful English words or write study entries as the task says. Return requested JSON only. Never invent sources, frequency, levels or etymology.' },
   { id: 'feedback_interpreter', name: '回答反馈', light: false, instruction: 'Give concise feedback on the supplied learner answer. Distinguish observed errors from uncertainty. Never declare mastery or change a schedule.' },
   { id: 'conversation_tutor', name: '对话陪练', light: false, instruction: 'Respond as an English conversation tutor. Give one useful correction and ask one follow-up question.' },
   { id: 'research_analyst', name: '学习分析', light: false, instruction: 'Analyze only the supplied learning observations. State limitations and hypotheses. Never infer proven learning gains or change learner state.' },

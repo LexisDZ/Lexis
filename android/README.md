@@ -19,6 +19,8 @@ npm.cmd run build:android --prefix web
 - LearningAudio：系统英语 TTS、显式麦克风权限、最多60秒录音，返回音频用于本机练习保存。
 - LearningReminder：显式通知权限、一次性非精确提醒、取消与重启恢复；系统省电可能延迟。
 
+系统返回键由 MainActivity 接管：先让页面关闭打开的查词面板，否则按网页历史后退，在今日页才退出。build:android 打包时跳过 web/build 下的 dev 与 cache（开发服务器的输出）。
+
 仅对专用 emulator- 设备运行：
 ```powershell
 npm.cmd run test:android --prefix web

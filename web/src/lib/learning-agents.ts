@@ -1,27 +1,48 @@
 import { runAgent } from './model-connection';
 import { readLocalState, localTransaction } from './local-store';
 import { getLearningHub, saveTutor } from './learning-hub';
-import { emptyExtension } from './learning-extension';
-import { LEARNING_POLICY,PEDAGOGY_VERSION,parseQueuePlan,queueItemId,parseGeneratedReading,parseReadingExplanation } from './agent-learning-contracts';
+import { emptyExtension, type CatalogEntry } from './learning-extension';
+import { daysBetween, hookOf, localDate } from './local-content';
+import { LEARNING_POLICY,PEDAGOGY_VERSION,isNewWord,parseQueuePlan,queueItemId,parseGeneratedReading,parseReadingExplanation } from './agent-learning-contracts';
 import type { LearningQueue } from './types';
 export async function planVocabulary(queue:LearningQueue):Promise<LearningQueue>{
  const state=await readLocalState(),epoch=state.restoreEpoch??'';
- const input=JSON.stringify({
-  task:'Order every supplied activity exactly once; return {"summary":"Chinese rationale","order":[{"id":"exact supplied id","reason":"Chinese explanation","connection":"brief connection or uncertainty"}]}.',
-  policy:LEARNING_POLICY,
-  state_version:{epoch,reviews:queue.items.map(item=>[queueItemId(item),item.expected_reviews])},
-  learner:state.extension?.profile??emptyExtension().profile,
-  activities:queue.items.map(item=>({id:queueItemId(item),status:item.status,word:item.card.word,skill:item.task_type,meaning:item.card.meaning_zh.slice(0,180),roots:item.card.roots.slice(0,3),family:item.card.family.slice(0,4),topics:item.card.topics.slice(0,3),hook:state.extension?.hooks[item.card.word]?.slice(0,160)??item.card.memory_hooks[0]?.slice(0,160),provenance:item.card.provenance,previous:state.attempts.filter(a=>a.target_id==='word:'+queueItemId(item)).slice(-2).map(a=>({correctness:a.correctness,hints:a.hints_used,phase:a.phase}))}))
- });
+ const today=localDate(),newSlots=queue.items.filter(isNewWord).length;
+ const describe=(item:LearningQueue['items'][number])=>{
+  const id=queueItemId(item),card=item.card as CatalogEntry,progress=state.progress['word:'+id];
+  const built=card.reviewed_by==='agent'?card.roots[0]:undefined;
+  return {id,status:item.status,...(item.seen_today?{seen_today:true}:{}),...(built?{built_from:built}:{}),word:card.word,skill:item.task_type,meaning:card.meaning_zh.slice(0,isNewWord(item)?60:180),topics:card.topics.slice(0,3),frequency_rank:card.frequency_rank||card.generation?.screening?.rank||null,
+   ...(isNewWord(item)?{chosen_because:card.generation?.reason.slice(0,80)}:{roots:card.roots.slice(0,3),family:card.family.slice(0,4),hook:hookOf(state.extension?.hooks,card.word)?.slice(0,160)??card.memory_hooks[0]?.slice(0,160),
+    ...(progress?{stability_days:progress.stability,days_overdue:daysBetween(progress.due_at,today),lapses:progress.lapses}:{}),
+    previous:state.attempts.filter(a=>a.target_id==='word:'+id).slice(-2).map(a=>({correctness:a.correctness,rating:a.rating,hints:a.hints_used,phase:a.phase}))})};
+ };
+ // Fewer alternatives rather than no plan when the material is long.
+ let offered=queue.new_candidates??[],input='';
+ for(;;offered=offered.slice(0,-4)){
+  input=JSON.stringify({
+   task:'Plan this round. Include every item in "required" exactly once'+(newSlots?', then exactly '+newSlots+' items chosen from "new_words"':'')+'. Return {"summary":"Chinese rationale","order":[{"id":"exact supplied id","reason":"Chinese explanation","connection":"brief connection or uncertainty"}]}. All status "review" items come before any status "new" item.',
+   policy:LEARNING_POLICY,
+   state_version:{epoch,reviews:queue.items.map(item=>[queueItemId(item),item.expected_reviews])},
+   learner:state.extension?.profile??emptyExtension().profile,
+   required:queue.items.filter(item=>!isNewWord(item)).map(describe),
+   new_words:[...queue.items.filter(isNewWord),...offered].map(describe)
+  });
+  if(input.length<=12000||!offered.length)break;
+ }
  if(input.length>12000)throw Error('本轮材料过多，请缩短练习时长后重新规划。');
+ queue={...queue,new_candidates:offered};
  let result;
  try {result=await runAgent('vocabulary_planner',input,raw=>{try{parseQueuePlan(raw,queue);return true;}catch{return false;}});}
  catch(error){const cached=state.extension?.tutor?.slice().reverse().find(t=>t.agent==='vocabulary_planner'&&t.input===input&&t.prompt_version===PEDAGOGY_VERSION);if(!cached)throw error;parseQueuePlan(cached.output,queue);result={text:cached.output,modelId:cached.model_id,modelName:'已保存的 Agent 规划（当前网络不可用）',usedFallback:false};}
  const plan=parseQueuePlan(result.text,queue),fresh=await readLocalState();
- if((fresh.restoreEpoch??'')!==epoch||queue.items.some(item=>(fresh.progress['word:'+queueItemId(item)]?.reviews??0)!==item.expected_reviews))throw Error('学习进度已变化，请刷新队列再规划。');
- const map=new Map(queue.items.map(item=>[queueItemId(item),item]));
+ if((fresh.restoreEpoch??'')!==epoch||[...queue.items,...offered].some(item=>(fresh.progress['word:'+queueItemId(item)]?.reviews??0)!==item.expected_reviews))throw Error('学习进度已变化，请刷新队列再规划。');
+ const map=new Map([...queue.items,...offered].map(item=>[queueItemId(item),item]));
  await saveTutor({agent:'vocabulary_planner',input,output:result.text,model_id:result.modelId,prompt_version:PEDAGOGY_VERSION});
- return {...queue,session_id:crypto.randomUUID(),items:plan.order.map(item=>({...map.get(item.id)!,reason:item.reason,relation_to_previous:item.connection})),learning_objective:plan.summary,next_trigger:'Agent 已编排 · '+result.modelName+(result.usedFallback?'（已回退主模型）':'')};
+ const chosen=new Set(plan.order.map(item=>item.id));
+ const planned=plan.order.map(item=>({...map.get(item.id)!,reason:item.reason,relation_to_previous:item.connection}));
+ // Whatever the plan says, a word answered minutes ago waits behind the other reviews.
+ const place=(item:LearningQueue['items'][number])=>item.status==='new'?2:item.seen_today?1:0;
+ return {...queue,session_id:crypto.randomUUID(),new_candidates:[...queue.items,...offered].filter(item=>!chosen.has(queueItemId(item))),items:planned.sort((a,b)=>place(a)-place(b)),learning_objective:plan.summary,next_trigger:'Agent 已编排 · '+result.modelName+(result.usedFallback?'（已回退主模型）':'')};
 }
 export async function generateReading(topic:string,length:number){
  if(!topic.trim()||topic.length>200||![120,200,300].includes(length))throw Error('请填写主题并选择文章长度。');
@@ -47,4 +68,21 @@ export async function explainInReading(selected:string,sentence:string,kind:'wor
  const value=parseReadingExplanation(result.text,selected);
  await saveTutor({agent:kind==='word'?'vocabulary_hint':'reading_tutor',input,output:result.text,model_id:result.modelId,prompt_version:'reading-explain-v1'});
  return {value,model:result.modelName,fallback:result.usedFallback};
+}
+export const TRANSLATE_VERSION='translate-v1';
+const hasChinese=(text:string)=>/[\u3400-\u9fff]/.test(text)&&text.length<=4000;
+/** A translation already saved on this device, so a sentence read once stays readable offline. */
+export async function savedTranslation(sentence:string){
+ const state=await readLocalState();
+ const hit=state.extension?.tutor?.slice().reverse().find(t=>t.agent==='translation'&&t.prompt_version===TRANSLATE_VERSION&&t.input===sentence&&!t.flagged&&hasChinese(t.output));
+ return hit?{text:hit.output,model:'已保存的翻译',fallback:false,saved:true}:null;
+}
+/** Sends only the sentence to the translation agent. The result is a candidate and changes no learning state. */
+export async function translateSentence(sentence:string){
+ const input=sentence.trim();
+ if(!input||input.length>1500)throw Error('请选择不超过 1500 字的句子。');
+ const cached=await savedTranslation(input);if(cached)return cached;
+ const result=await runAgent('translation',input,hasChinese);
+ try{await saveTutor({agent:'translation',input,output:result.text,model_id:result.modelId,prompt_version:TRANSLATE_VERSION});}catch{}
+ return {text:result.text,model:result.modelName,fallback:result.usedFallback,saved:false};
 }

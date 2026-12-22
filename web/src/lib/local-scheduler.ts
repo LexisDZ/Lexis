@@ -1,24 +1,59 @@
 import { dateAfter } from './local-content';
 import type { AttemptRecord, Rating, WordProgress } from './types';
 
-export const SCHEDULER_VERSION = 'evidence-v1';
-const FACTORS: Record<Rating, [number, number, number]> = {
-  again: [0, 1.25, 0], hard: [0.65, 1.08, 1], good: [1, 0.96, 3], easy: [1.45, 0.88, 7],
+export const SCHEDULER_VERSION = 'evidence-v2';
+/** After this many tries in one day a target rests until tomorrow, whatever the last answer was. */
+export const MAX_TRIES_PER_DAY = 3;
+const MAX_DAYS = 3650;
+/** Growth per day of memory shown, and the shortest interval that rating earns. */
+const SUCCESS: Record<Exclude<Rating, 'again'>, { growth: number; minimum: number; ease: number }> = {
+  hard: { growth: 0.65, minimum: 1, ease: 1.08 },
+  good: { growth: 1, minimum: 3, ease: 0.96 },
+  easy: { growth: 1.45, minimum: 7, ease: 0.88 },
 };
-// A versioned heuristic, not an upstream FSRS implementation or mastery test.
-export function schedule(previous: WordProgress | undefined, rating: Rating, correctness: AttemptRecord['correctness'], now = new Date()) {
-  const [stabilityFactor, difficultyFactor, minimum] = FACTORS[rating];
-  const oldStability = previous?.stability || 1;
-  const oldDifficulty = previous?.difficulty ?? 5;
-  let stability = Math.max(0.5, oldStability * (1 + stabilityFactor));
-  let difficulty = Math.min(10, Math.max(1, oldDifficulty * difficultyFactor));
-  let days = Math.min(3650, Math.max(minimum, Math.round(stability)));
+
+export interface ReviewEvidence {
+  rating: Rating;
+  correctness: AttemptRecord['correctness'];
+  hinted?: boolean;
+  /** Local calendar days since this target was last reviewed; null when there is no record of it. */
+  gap?: number | null;
+  /** Reviews of this target already made today. */
+  triesToday?: number;
+}
+
+/**
+ * A versioned heuristic, not an FSRS implementation or a mastery test.
+ * Stability only grows by the gap a memory actually survived: nothing for a
+ * same-day repeat, little for an early one, more (up to twice) for a late one.
+ */
+export function schedule(previous: WordProgress | undefined, evidence: ReviewEvidence, now = new Date()) {
+  const { rating, correctness, hinted = false, gap = null, triesToday = 0 } = evidence;
+  let stability = previous?.stability || 1;
+  let difficulty = previous?.difficulty ?? 5;
   let lapses = previous?.lapses ?? 0;
-  if (correctness === 'incorrect') {
-    days = 0; stability = Math.max(0.5, oldStability * 0.5);
-    difficulty = Math.min(10, oldDifficulty + 0.5); lapses += 1;
-  } else if (correctness === 'partial') {
-    days = Math.min(days, 1); difficulty = Math.min(10, oldDifficulty + 0.25);
-  } else if (rating === 'again') { days = 0; lapses += 1; }
+  const survived = previous ? gap ?? stability : 1;
+  const sameDay = Boolean(previous) && survived === 0;
+  // evidence-v1 multiplied stability on hinted answers, so such a value was never earned.
+  if (previous?.scheduler_version === 'evidence-v1' && previous.hints_used) stability = Math.min(stability, Math.max(1, survived));
+
+  let days: number;
+  if (rating === 'again' || correctness === 'incorrect') {
+    days = triesToday + 1 >= MAX_TRIES_PER_DAY ? 1 : 0;
+    // One lapse per day. A miss on the first meeting is a guess at an unknown word, not forgetting.
+    if (!sameDay) stability /= 2;
+    if (previous && !sameDay) { lapses += 1; difficulty += 0.5; }
+  } else if (hinted || correctness === 'partial') {
+    days = 1;
+    if (previous && !sameDay) { stability /= 2; difficulty += 0.25; }
+  } else {
+    const { growth, minimum, ease } = SUCCESS[rating];
+    stability += growth * Math.min(2 * stability, survived);
+    difficulty *= ease;
+    days = sameDay ? 1 : Math.max(minimum, Math.round(stability));
+  }
+  days = Math.min(MAX_DAYS, days);
+  stability = Math.min(MAX_DAYS, Math.max(0.5, stability));
+  difficulty = Math.min(10, Math.max(1, difficulty));
   return { stability: Number(stability.toFixed(2)), difficulty: Number(difficulty.toFixed(2)), due_at: dateAfter(days, now), lapses, days };
 }

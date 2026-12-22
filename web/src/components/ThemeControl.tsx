@@ -8,7 +8,7 @@ export function ThemeControl({ hidden = false }: { hidden?: boolean }) {
     try { const saved = localStorage.getItem('lexis-theme'); if (saved === 'light' || saved === 'dark') preference = saved; } catch {}
     setTheme(preference);
     const media = matchMedia('(prefers-color-scheme: dark)');
-    const apply = () => { const dark = preference === 'dark' || (preference === 'system' && media.matches); document.documentElement.dataset.theme = dark ? 'dark' : 'light'; document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#121c18' : '#f5f6f1'); };
+    const apply = () => { const dark = preference === 'dark' || (preference === 'system' && media.matches); document.documentElement.dataset.theme = dark ? 'dark' : 'light'; document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#111214' : '#f6f5f1'); };
     const change = (event: Event) => { preference = (event as CustomEvent<Theme>).detail; setTheme(preference); apply(); };
     apply(); media.addEventListener('change', apply); window.addEventListener('lexis-theme', change);
     return () => { media.removeEventListener('change', apply); window.removeEventListener('lexis-theme', change); };

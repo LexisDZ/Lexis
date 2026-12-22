@@ -26,7 +26,7 @@ export function ModelSettingsPanel() {
   return <div className="stack model-settings"><section className="panel stack"><h2>你的 AI 助手</h2>
     <p>{isNativeModelStorage() ? '手机加密保存模型配置和密钥，学习备份不包含密钥。' : '浏览器仅在当前页面内存中保存配置与密钥，刷新后需重新填写；服务需允许浏览器跨域请求。'}</p>
     <label><input type="checkbox" aria-label="启用联网 AI" disabled={busy} checked={config.enabled} onChange={(event) => setConfig({ ...config, enabled: event.target.checked })} />启用联网 AI</label>
-    <p>启用后，进入练习会把本轮词条、目标、兴趣、个人记忆提示和回忆结果摘要发给背词规划 Agent。阅读生成发送目标与近期词条；点词/点句解释发送所选文字及当前句。失败回退可能使用另一服务。</p>
+    <p>启用后，进入练习会把本轮词条、目标、兴趣、个人记忆提示和回忆结果摘要发给背词规划 Agent；新词快用完或有查词加入的词时，还会把目标、兴趣、程度和已有词发给练习材料 Agent 选新词（可在词库关闭）。阅读生成发送目标与近期词条。点单词查释义用本机词典，不联网；双击句子会把这一句发给翻译 Agent，点“AI 讲解”会发送所选文字及当前句。失败回退可能使用另一服务。</p>
     {config.models.map((profile) => <details key={profile.id} className="fold model-fold"><summary><span>{profile.name}<br /><small>{profile.model || '尚未配置'} · {labels[profile.format]}</small></span></summary><fieldset className="stack"><legend className="sr-only">{profile.name}</legend>
       <label>显示名称<input aria-label={profile.id + ' 名称'} value={profile.name} disabled={busy} onChange={(event) => update(profile.id, { name: event.target.value })} /></label>
       <label>API 格式<select aria-label={profile.id + ' API格式'} value={profile.format} disabled={busy} onChange={(event) => update(profile.id, { format: event.target.value as ModelProfile['format'] })}>{API_FORMATS.map((format) => <option key={format} value={format}>{labels[format]}</option>)}</select></label>

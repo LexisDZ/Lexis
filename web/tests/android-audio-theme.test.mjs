@@ -76,9 +76,7 @@ try{
  await connect();await until("!!document.querySelector('[aria-label=\"开始主动回忆\"]') && !document.querySelector('[aria-label=\"开始主动回忆\"]').disabled");
  await click('我的');await until('document.body.innerText.includes("跟随系统")');await click('深色');await until('document.documentElement.dataset.theme==="dark"');
  assert.equal(await evaluate('document.documentElement.dataset.theme'),'dark');
- await click('多技能练习');
- await until('!!document.querySelector(".learning-hub select")');
- await evaluate('(()=>{const s=document.querySelector(".learning-hub select");Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value").set.call(s,"speaking");s.dispatchEvent(new Event("change",{bubbles:true}));})()');
+ await click('练习');await until('document.body.innerText.includes("跟读与重录")');await click('跟读与重录');
  // Grant only the dedicated emulator test app. Physical devices are rejected by the shared preamble.
  adb('shell','pm','grant','com.lexis.ai','android.permission.RECORD_AUDIO');
  await until('document.body.innerText.includes("录音 / 重新录制")');await click('录音 / 重新录制');await until('document.body.innerText.includes("停止录音")');await wait(2200);await click('停止录音');
@@ -89,7 +87,7 @@ try{
  await click('保存练习');await until('document.body.innerText.includes("练习已保存")');
  const stored=await state();assert.ok(stored.extension.events.at(-1).audio_data.length>1000);
  socket.close();adb('shell','am','force-stop','com.lexis.ai');adb('shell','am','start','-n','com.lexis.ai/.MainActivity');
- await connect();await until('document.documentElement?.dataset.theme==="dark" && !!document.querySelector(".metric strong")');
+ await connect();await until('document.documentElement?.dataset.theme==="dark" && !!document.querySelector(\'[aria-label="开始主动回忆"]\')');
  assert.equal(await evaluate('document.documentElement.dataset.theme'),'dark');
  const persisted=await state();assert.equal(persisted.extension.events.at(-1).audio_data,stored.extension.events.at(-1).audio_data);
  let tts;try{await plugin('speak',{text:'Practice a little every day.'});tts='accepted';}catch{tts='voice pack unavailable';}

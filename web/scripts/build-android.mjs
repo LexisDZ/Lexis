@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -21,7 +21,11 @@ const build = join(root, 'web/build');
 if (!existsSync(join(build, 'index.html'))) throw new Error('先运行 npm run build。');
 const assets = join(project, 'app/src/main/assets');
 mkdirSync(assets, { recursive: true });
-cpSync(build, join(assets, 'public'), { recursive: true });
+// `next dev` and the build cache write into the same distDir as the export; neither belongs in the app.
+// Start from an empty folder so chunks from earlier builds are not shipped either.
+const skipped = new Set(['dev', 'cache']);
+rmSync(join(assets, 'public'), { recursive: true, force: true });
+cpSync(build, join(assets, 'public'), { recursive: true, filter: (source) => !skipped.has(relative(build, source).split(sep)[0]) });
 writeFileSync(join(assets, 'capacitor.config.json'), JSON.stringify({ appId: 'com.lexis.ai', appName: 'Lexis', webDir: 'build', server: { androidScheme: 'https' } }));
 writeFileSync(join(assets, 'capacitor.plugins.json'), '[]');
 const escapedSdk = sdk.replaceAll('\\', '/').replace(/[^\x00-\x7f]/g, (char) => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'));

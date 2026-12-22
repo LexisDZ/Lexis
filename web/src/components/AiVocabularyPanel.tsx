@@ -1,38 +1,56 @@
 'use client';
-import { useRef,useState } from 'react';
-import { runAgent } from '@/lib/model-connection';
-import { readLocalState } from '@/lib/local-store';
-import { vocabularyPrompt,parseGeneratedWords,generatedCatalog,saveGeneratedCatalog,type VocabularyRequest } from '@/lib/ai-vocabulary';
-import type { CatalogEntry,LearnerProfile } from '@/lib/learning-extension';
-export function AiVocabularyPanel({profile,onSaved}:{profile:LearnerProfile;onSaved:()=>Promise<void>}){
- const [request,setRequest]=useState<VocabularyRequest>({goal:profile.goal||'日常交流',topic:profile.interests||'日常生活',level:profile.level||'未诊断',count:6});
- const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[pending,setPending]=useState<{entries:CatalogEntry[];epoch:string}|null>(null);
- const lock=useRef(false),saved=useRef(false);
- async function save(batch:{entries:CatalogEntry[];epoch:string}){
-  const result=await saveGeneratedCatalog(batch.entries,batch.epoch);saved.current=true;setPending(null);
-  setMessage('已存入词库 '+result.added+' 个 AI 候选词'+(result.duplicates?'，跳过 '+result.duplicates+' 个已有词':'')+'。核对后即可加入学习。');
-  await onSaved();
- }
- async function generate(){
-  if(lock.current)return;lock.current=true;setBusy(true);setMessage('');saved.current=false;
-  try{
-   const state=await readLocalState();
-   const exclude=[...new Set([...state.batches.flatMap(x=>x.words),...(state.extension?.catalog.map(x=>x.word)??[])])];
-   const prompt=vocabularyPrompt(request,exclude);
-   const result=await runAgent('content_compiler',prompt,text=>{try{parseGeneratedWords(text,request.count);return true;}catch{return false;}});
-   const entries=generatedCatalog(parseGeneratedWords(result.text,request.count),request,{modelId:result.modelId,model:result.model??result.modelId,apiFormat:result.apiFormat??'未记录'});
-   const batch={entries,epoch:state.restoreEpoch??''};setPending(batch);await save(batch);
-  }catch(e){setMessage(saved.current?'词条已保存，但列表未刷新；重新打开词书即可查看。':e instanceof Error?e.message:'生成失败，请检查模型设置。');}
-  finally{lock.current=false;setBusy(false);}
- }
- return <details className="fold ai-vocabulary" open><summary>AI 生成要背的单词</summary><div className="stack">
- <p>按目标生成一小批词，自动保存到本机待核对词库。使用“练习材料”Agent 的模型，默认主模型。</p>
- <label>学习目标<input maxLength={200} value={request.goal} disabled={busy} onChange={e=>setRequest({...request,goal:e.target.value})}/></label>
- <label>本批主题<input maxLength={200} value={request.topic} disabled={busy} onChange={e=>setRequest({...request,topic:e.target.value})}/></label>
- <label>当前程度<input maxLength={200} value={request.level} disabled={busy} onChange={e=>setRequest({...request,level:e.target.value})}/></label>
- <label>生成数量<select aria-label="生成数量" value={request.count} disabled={busy} onChange={e=>setRequest({...request,count:Number(e.target.value)})}>{[3,6,9,12].map(n=><option key={n} value={n}>{n} 个</option>)}</select></label>
- <small>点击后发送上述目标、主题和最近最多 400 个已有词用于去重。AI 释义与例句需要核对，不会虚构词典出处或词频。</small>
- <button className="primary-button" disabled={busy||!!pending||!request.goal.trim()||!request.topic.trim()||!request.level.trim()} onClick={generate}>{busy?'正在生成并保存…':'生成单词并存入词库'}</button>
- {pending?<div className="stack"><p>结果尚未存入词库；重试保存不会再次调用模型。</p><button className="secondary-button" disabled={busy} onClick={async()=>{if(lock.current)return;lock.current=true;setBusy(true);try{await save(pending);}catch(e){setMessage(e instanceof Error?e.message:'保存失败');}finally{lock.current=false;setBusy(false);}}}>重试保存生成词</button><button className="text-button" disabled={busy} onClick={()=>setPending(null)}>放弃这批结果</button></div>:null}
- {message?<p role="status">{message}</p>:null}</div></details>;
+import { useEffect, useRef, useState } from 'react';
+import type { AgentResult, AgentStep, VocabularyRequest } from '@/lib/ai-vocabulary';
+import type { LearnerProfile } from '@/lib/learning-extension';
+import { START_LEVELS } from '@/lib/word-screening';
+import { autoWordsEnabled, chooseWordsNow, setAutoWords } from '@/lib/word-top-up';
+
+const STEPS: Record<AgentStep, string> = { propose: 'AI 正在提候选词，本机随后筛选…', write: '正在为选中的词写释义和例句…', save: '正在加入学习…' };
+
+function report({ added, dropped, ungrounded }: AgentResult): string {
+  if (!added.length) return '候选词在词典里都没有适合这个主题的义项，没有加入任何词。可以换个主题再试。';
+  const reasons = [[dropped.known, '已在词库或太基础'], [dropped.unlisted, '词典里没有'], [dropped.confusable, '要等相近的词先记牢'], [ungrounded, '没有适合的义项或词条不完整']] as const;
+  const skipped = reasons.filter(([count]) => count).map(([count, text]) => `${text} ${count} 个`);
+  return `已加入学习 ${added.length} 个词：${added.join('、')}。` + (skipped.length ? `筛掉：${skipped.join('，')}。` : '');
+}
+
+/** One tap: the agent proposes, screens, writes and adds words; nothing waits for approval. */
+export function AiVocabularyPanel({ profile, onSaved }: { profile: LearnerProfile; onSaved: (message: string) => Promise<void> }) {
+  const [request, setRequest] = useState<VocabularyRequest>({ goal: profile.goal || '日常交流', topic: profile.interests.slice(0, 200) || '日常生活', level: profile.level || '未诊断', count: 6 });
+  const [step, setStep] = useState<AgentStep | null>(null);
+  const [message, setMessage] = useState('');
+  const [auto, setAuto] = useState(false);
+  const lock = useRef(false);
+  const busy = step !== null;
+  useEffect(() => setAuto(autoWordsEnabled()), []);
+
+  async function run() {
+    if (lock.current) return;
+    lock.current = true;
+    setMessage('');
+    setStep('propose');
+    try {
+      const result = await chooseWordsNow(request, setStep);
+      if (result.added.length) await onSaved(report(result));
+      else setMessage(report(result));
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : '选词失败，请检查模型设置。');
+    } finally {
+      lock.current = false;
+      setStep(null);
+    }
+  }
+
+  return <section className="panel stack ai-vocabulary">
+    <h3>让 AI 选词</h3>
+    <p>AI 按你的目标提候选，本机按词频、词库和易混词筛选，释义须与词典一致，然后直接加入学习。</p>
+    <label>学习目标<input maxLength={200} value={request.goal} disabled={busy} onChange={(event) => setRequest({ ...request, goal: event.target.value })} /></label>
+    <label>本批主题<input maxLength={200} value={request.topic} disabled={busy} onChange={(event) => setRequest({ ...request, topic: event.target.value })} /></label>
+    <label>当前程度<select aria-label="当前程度" value={request.level} disabled={busy} onChange={(event) => setRequest({ ...request, level: event.target.value })}>{[...new Set([...START_LEVELS, request.level])].map((level) => <option key={level}>{level}</option>)}</select></label>
+    <label>选词数量<select aria-label="选词数量" value={request.count} disabled={busy} onChange={(event) => setRequest({ ...request, count: Number(event.target.value) })}>{[3, 6, 9, 12].map((count) => <option key={count} value={count}>{count} 个</option>)}</select></label>
+    <button className="primary-button" disabled={busy || !request.goal.trim() || !request.topic.trim()} onClick={run}>{busy ? '正在选词…' : '选词并加入学习'}</button>
+    {busy || message ? <p role="status">{step ? STEPS[step] : message}</p> : null}
+    <label><input type="checkbox" checked={auto} onChange={(event) => { setAuto(event.target.checked); setAutoWords(event.target.checked); }} />进入练习时自动处理查词加入的词，并在新词快用完时补充（每天最多一次）</label>
+    <small>会发送上面的目标、主题、程度和最多 300 个已有词。例句由 AI 编写，未经人工核对；发现问题可在“学习中”修订。</small>
+  </section>;
 }

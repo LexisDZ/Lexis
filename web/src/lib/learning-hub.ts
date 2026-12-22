@@ -16,9 +16,9 @@ export function reviseCatalog(word:string,expectedVersion:string,draft:{meaning_
   if(!card||card.content_version!==expectedVersion)throw Error('词条已变化，请重新打开后编辑。');
   if(!draft.note.trim()||draft.note.length>500||draft.reference.length>2000)throw Error('请填写有效修订理由。');
   if(draft.reference){const url=new URL(draft.reference);if(!['https:','http:'].includes(url.protocol)||url.username||url.password)throw Error('参考链接无效。');}
-  const before=JSON.stringify(card);card.meaning_zh=draft.meaning_zh.trim();card.example=draft.example.trim();card.collocations=draft.collocations.split('\n').map(x=>x.trim()).filter(Boolean);card.memory_hooks=draft.memory_hooks.split('\n').map(x=>x.trim()).filter(Boolean);card.content_version='revision:'+crypto.randomUUID();
+  const before=JSON.stringify(card);card.meaning_zh=draft.meaning_zh.trim();card.example=draft.example.trim();card.collocations=draft.collocations.split('\n').map(x=>x.trim()).filter(Boolean);card.memory_hooks=draft.memory_hooks.split('\n').map(x=>x.trim()).filter(Boolean);card.content_version='revision:'+crypto.randomUUID();delete card.reviewed_by;
   validateExtension(e);e.tutor??=[];e.tutor.push({id:crypto.randomUUID(),agent:'content_review',input:before,output:JSON.stringify({after:card,reference:draft.reference,note:draft.note}),model_id:'human',created_at:new Date().toISOString(),prompt_version:'content-review-v1',quality:'candidate'});
-  state.extension=e;state.restoreEpoch=crypto.randomUUID();activateCatalog(e.catalog);
+  state.extension=e;state.restoreEpoch=(state.restoreEpoch??'').split('#')[0]+'#'+crypto.randomUUID();activateCatalog(e.catalog);
  });
 }
 export function importCatalog(input:string):Promise<number> {
@@ -57,13 +57,19 @@ export function savePractice(event:Omit<PracticeEvent,'id'|'created_at'|'scoring
 }
 export async function delayedTasks() {
  const hub=await getLearningHub();const first=new Map<string,typeof hub.attempts[number]>();
- for(const a of hub.attempts)if(a.task_type==='meaning_to_form'&&a.response&&a.phase!=='reconstruction'&&!first.has(a.word))first.set(a.word,a);
+ for(const a of hub.attempts)if(a.task_type==='meaning_to_form'&&a.response&&!a.hints_used&&a.phase!=='reconstruction'&&!first.has(a.word))first.set(a.word,a);
+ // Any review or check today showed the word, so a check now would measure minutes, not days. It waits for tomorrow.
+ const today=localDate(),seenToday=new Set([...hub.attempts.map(a=>[a.created_at,a.word]),...hub.extension.events.filter(e=>e.activity==='delayed').map(e=>[e.created_at,e.target])].filter(([at])=>localDate(new Date(at))===today).map(([,word])=>word));
  return [...first.values()].flatMap(source=>[1,7,30].map(days=>{
   const due=new Date(source.created_at);due.setDate(due.getDate()+days);
-  return {word:source.word,source:source.id,days,due:localDate(due),done:hub.extension.events.some(e=>e.activity==='delayed'&&e.target===source.word&&e.delay_days===days)};
+  return {word:source.word,source:source.id,days,due:localDate(due),ready:localDate(due)<=today&&!seenToday.has(source.word),done:hub.extension.events.some(e=>e.activity==='delayed'&&e.target===source.word&&e.delay_days===days)};
  })).filter(x=>!x.done).sort((a,b)=>a.due.localeCompare(b.due));
 }
 export async function exportResearch():Promise<string> {
  const hub=await getLearningHub();if(!hub.extension.profile.researchConsent)throw Error('先在学习计划中同意导出匿名指标。');
  return JSON.stringify({format:'lexis.research-metrics.v1',created_at:new Date().toISOString(),events:hub.extension.events.map(({activity,strand,correctness,hints,duration_ms,delay_days,rubric})=>({activity,strand,correctness,hints,duration_ms,delay_days,rubric}))},null,2);
+}
+/** A word met while reading enters the library as an unreviewed candidate, carrying the dictionary's source and licence. */
+export function addLookupWord(card:{word:string;phonetic:string;meaning_zh:string},source:{source_url:string;license:string;version:string}):Promise<number>{
+ return importCatalog(JSON.stringify({format:'lexis.content-pack.v1',...source,words:[{word:card.word,phonetic:card.phonetic,meaning_zh:card.meaning_zh.slice(0,500)}]}));
 }

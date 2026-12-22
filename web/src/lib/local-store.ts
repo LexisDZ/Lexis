@@ -62,6 +62,7 @@ export function validateState(raw: unknown): LocalState {
   for (const attempt of raw.attempts) {
     requireValue(record(attempt) && text(attempt.id, 100) && !attemptIds.has(attempt.id) && text(attempt.word, 200) && (attempt.task_type === 'reading_retelling' ? PASSAGES.some((passage) => passage.id === attempt.word) : WORD_MAP.has(attempt.word) && VOCABULARY_TASKS.includes(attempt.task_type as never)) && attempt.target_id === targetId(attempt.word, attempt.task_type as never));
     requireValue(optionalResponse(attempt.response) && outcomes.has(attempt.correctness as string) && (attempt.confidence === null || integer(attempt.confidence, 1, 5)) && integer(attempt.hints_used, 0, 20) && (attempt.latency_ms === null || integer(attempt.latency_ms, 0, 86400000)) && timestamp(attempt.created_at) && text(attempt.scheduler_version, 100));
+    requireValue((attempt.rating === undefined || ratings.has(attempt.rating as string)) && (attempt.gap_days === undefined || integer(attempt.gap_days)));
     requireValue(attempt.phase === undefined || ['retrieval','study','reconstruction','reading_retelling'].includes(attempt.phase as string));
     requireValue(attempt.source_quote === undefined || text(attempt.source_quote) && PASSAGES.some((passage) => passage.id === attempt.word && passage.paragraphs.some((paragraph) => paragraph.includes(attempt.source_quote as string))));
     attemptIds.add(attempt.id);
@@ -76,6 +77,10 @@ export function validateState(raw: unknown): LocalState {
   requireValue(new TextEncoder().encode(JSON.stringify(raw)).length <= MAX_STATE_BYTES);
   return raw as unknown as LocalState;
 }
+
+// The whole state is one large record, which Chromium keeps in a file of its own. With the
+// default durability a power cut can leave that file empty after "saved" was shown.
+const DURABLE: IDBTransactionOptions = { durability: 'strict' };
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -112,12 +117,13 @@ export async function localTransaction<T>(write: boolean, fn: (state: LocalState
   const db = await openDatabase();
   return new Promise<T>((resolve, reject) => {
     let tx: IDBTransaction;
-    try { tx = db.transaction(write ? [LOCAL_STORE, 'events'] : [LOCAL_STORE], write ? 'readwrite' : 'readonly'); }
+    try { tx = db.transaction(write ? [LOCAL_STORE, 'events'] : [LOCAL_STORE], write ? 'readwrite' : 'readonly', write ? DURABLE : undefined); }
     catch (error) { db.close(); reject(error); return; }
     const store = tx.objectStore(LOCAL_STORE);
     const request = store.get(LOCAL_KEY);
     let result: T;
     let failure: unknown;
+    request.onerror = () => { failure = new LocalDataError('本机学习记录无法读取，可能在写入时断电。请到“我的 → 数据备份”用学习备份恢复。'); };
     request.onsuccess = () => {
       try {
         const state = validateState(request.result === undefined ? emptyState() : request.result);
@@ -147,7 +153,7 @@ export async function replaceLocalState(incoming: LocalState): Promise<void> {
   const state = structuredClone(validateState(incoming)); state.restoreEpoch = crypto.randomUUID();
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction([LOCAL_STORE, 'events'], 'readwrite');
+    const tx = db.transaction([LOCAL_STORE, 'events'], 'readwrite', DURABLE);
     tx.objectStore(LOCAL_STORE).put(state, LOCAL_KEY);
     const events = tx.objectStore('events'); events.clear();
     for (const attempt of state.attempts) events.add({ id: attempt.id, type: 'attempt', value: attempt });

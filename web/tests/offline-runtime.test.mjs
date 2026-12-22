@@ -22,6 +22,11 @@ let scheduler;
 let vocabulary;
 let skillMap, activeClock, conversation, humanReview, readingFeatures;
 let experiment;
+let todayTasks;
+let lookup;
+let relearning;
+let screening;
+let family;
 
 function loadModules() {
   const cache = new Map();
@@ -48,6 +53,11 @@ function loadModules() {
   tutor = load(join(lib, 'tutor-feedback.ts'));
   scheduler = load(join(lib, 'local-scheduler.ts'));
   vocabulary = load(join(lib, 'ai-vocabulary.ts'));
+  todayTasks = load(join(lib, 'today-tasks.ts'));
+  lookup = load(join(lib, 'lookup.ts'));
+  relearning = load(join(lib, 'relearning.ts'));
+  screening = load(join(lib, 'word-screening.ts'));
+  family = load(join(lib, 'word-family.ts'));
   experiment=load(join(lib,'learning-experiment.ts'));
   skillMap=load(join(lib,'skill-map.ts'));activeClock=load(join(lib,'active-clock.ts'));conversation=load(join(lib,'conversation.ts'));humanReview=load(join(lib,'human-review.ts'));readingFeatures=load(join(lib,'reading-features.ts'));
 }
@@ -133,14 +143,205 @@ test('wrong objective recall overrides easy self-report without growing stabilit
   assert.equal(result.progress.stability, 0.5);
 });
 
-test('follow-up skills are queued; reconstruction is kept separate from retrieval correctness', async () => {
-  const item = (await runtime.getLearningQueue(30)).items[0];
-  await runtime.reviewWord(item.card.word, 'good', { recall_response: item.card.word, expected_reviews: 0 });
-  await runtime.recordAttempt({ word: item.card.word, task_type: 'collocation', response: 'I use ' + item.card.word + ' in a new context.', phase: 'reconstruction' });
-  const tasks = (await runtime.getLearningQueue(30)).items.filter((entry) => entry.card.word === item.card.word).map((entry) => entry.task_type);
-  assert.ok(tasks.includes('form_to_meaning') && tasks.includes('collocation'));
+/** Moves every saved attempt and due date into the past, as if that many days had gone by. */
+async function daysPass(days) {
+  const state = structuredClone(await store.readLocalState());
+  const back = (value) => { const date = new Date(value); date.setDate(date.getDate() - days); return date; };
+  for (const attempt of state.attempts) attempt.created_at = back(attempt.created_at).toISOString();
+  for (const event of state.extension?.events ?? []) event.created_at = back(event.created_at).toISOString();
+  for (const progress of Object.values(state.progress)) progress.due_at = content.localDate(back(progress.due_at + 'T12:00:00'));
+  await writeRaw(state);
+}
+
+test('other task types wait for form recall on a later day; reconstruction is kept separate from retrieval correctness', async () => {
+  const item = (await runtime.getLearningQueue(30)).items[0], word = item.card.word;
+  const tasks = async () => (await runtime.getLearningQueue(30)).items.filter((entry) => entry.card.word === word).map((entry) => entry.task_type);
+  await runtime.reviewWord(word, 'again', { expected_reviews: 0 });
+  await runtime.reviewWord(word, 'good', { recall_response: word, expected_reviews: 1 });
+  await runtime.recordAttempt({ word, task_type: 'collocation', response: 'I use ' + word + ' in a new context.', phase: 'reconstruction' });
+  assert.deepEqual(Array.from(await tasks()), [], 'nothing about this word is asked again the day it was met');
+  await daysPass(1);
+  assert.deepEqual(Array.from(await tasks()), ['meaning_to_form']);
+  await runtime.reviewWord(word, 'good', { recall_response: word, expected_reviews: 2 });
+  assert.deepEqual(Array.from(await tasks()), [], 'another task the same day would show the word just asked for');
+  await daysPass(1);
+  assert.deepEqual(Array.from(await tasks()), ['form_to_meaning'], 'one new task type at a time');
   const evidence = (await runtime.getEvidence()).find((entry) => entry.target_id.endsWith(':collocation'));
   assert.equal(evidence.correct_attempts, 0);
+  const first = await runtime.reviewWord(word, 'good', { task_type: 'collocation', recall_response: 'We ' + word + ' it.', expected_reviews: 0 });
+  assert.equal(first.next_interval_days, 3, 'the earlier sentence is not mistaken for a review of this target');
+});
+
+test('reviews go by how far past their interval they are, and a word is asked in one way per day', async () => {
+  const profile = (await hub.getLearningHub()).extension.profile; profile.newLimit = 30; await hub.saveProfile(profile);
+  const words = Array.from((await runtime.getLearningQueue(30)).items.slice(0, 4), (item) => item.card.word);
+  for (const word of words) await runtime.reviewWord(word, 'good', { recall_response: word, expected_reviews: 0 });
+  await runtime.reviewWord(words[3], 'good', { task_type: 'form_to_meaning', expected_reviews: 0 });
+  const state = structuredClone(await store.readLocalState());
+  const day = (offset) => { const date = new Date(); date.setDate(date.getDate() + offset); return date; };
+  // [last seen, due]: 60-day interval 5 days late, 2-day interval 3 days late, 10-day interval due today, 4 days late twice over.
+  const spans = [[-65, -5], [-5, -3], [-10, 0], [-8, -4]];
+  words.forEach((word, index) => {
+    for (const attempt of state.attempts) if (attempt.word === word) attempt.created_at = day(spans[index][0]).toISOString();
+    for (const progress of Object.values(state.progress)) if (progress.word === word) progress.due_at = content.localDate(day(spans[index][1]));
+  });
+  await writeRaw(state);
+  const queue = await runtime.getLearningQueue(30);
+  const reviews = Array.from(queue.items).filter((item) => item.status === 'review').map((item) => item.card.word);
+  assert.deepEqual(reviews, [words[1], words[3], words[0], words[2]]);
+  assert.equal(queue.due_total, 4, 'the second task of a word is not counted as work for today');
+  const kind = queue.items.find((item) => item.card.word === words[3]).task_type;
+  await runtime.reviewWord(words[3], 'good', { task_type: kind, recall_response: kind === 'meaning_to_form' ? words[3] : undefined, expected_reviews: 1 });
+  assert.ok(!(await runtime.getLearningQueue(30)).items.some((item) => item.card.word === words[3]), 'its other task waits until tomorrow');
+});
+
+test('the planner is offered new words that no recall prompt could confuse', async () => {
+  const words = [['quite', '相当'], ['quiet', '安静的'], ['luggage', '行李'], ['baggage', '行李'], ['kitchen', '厨房'], ['weather', '天气'], ['window', '窗户']];
+  await hub.importCatalog(JSON.stringify({ format: 'lexis.content-pack.v1', source_url: 'https://example.org/d', license: 'CC0', version: '1', words: words.map(([word, meaning_zh]) => ({ word, meaning_zh })) }));
+  for (const [word] of words) await hub.approveWord(word);
+  const profile = (await hub.getLearningHub()).extension.profile; profile.newLimit = 2; await hub.saveProfile(profile);
+  const queue = await runtime.getLearningQueue(30);
+  assert.deepEqual(Array.from(queue.items, (item) => item.card.word), ['quite', 'luggage'], 'words the learner added come first');
+  const offered = Array.from(queue.new_candidates, (item) => item.card.word);
+  assert.deepEqual(offered.slice(0, 3), ['kitchen', 'weather', 'window']);
+  assert.ok(!offered.includes('quiet') && !offered.includes('baggage'));
+});
+
+test('a look-alike or synonym waits until the first word is firm, then comes with the contrast', async () => {
+  const words = [['luggage', '行李；皮箱'], ['baggage', '行李'], ['kitchen', '厨房']];
+  await hub.importCatalog(JSON.stringify({ format: 'lexis.content-pack.v1', source_url: 'https://example.org/d', license: 'CC0', version: '1', words: words.map(([word, meaning_zh]) => ({ word, meaning_zh })) }));
+  for (const [word] of words) await hub.approveWord(word);
+  const profile = (await hub.getLearningHub()).extension.profile; profile.newLimit = 30; await hub.saveProfile(profile);
+  const newWords = (queue) => [...queue.items, ...queue.new_candidates].filter((item) => item.status === 'new').map((item) => item.card.word);
+  const learn = async (reviews) => runtime.reviewWord('luggage', 'good', { recall_response: 'luggage', expected_reviews: reviews });
+  assert.ok(!newWords(await runtime.getLearningQueue(30)).includes('baggage'), 'two new synonyms are not met together');
+  await learn(0); await daysPass(3); await learn(1); await daysPass(5);
+  assert.ok(!newWords(await runtime.getLearningQueue(30)).includes('baggage'), 'five days are not enough');
+  await learn(2); await daysPass(10); await learn(3); await daysPass(1);
+  // While "luggage" itself is asked today, in any task type, "baggage" still waits.
+  let item;
+  for (let day = 0; day < 4 && !item; day++) {
+    const items = (await runtime.getLearningQueue(30)).items, asked = items.find((entry) => entry.card.word === 'luggage');
+    item = items.find((entry) => entry.card.word === 'baggage');
+    assert.ok(!asked || !item);
+    if (asked) await runtime.reviewWord('luggage', 'easy', { task_type: asked.task_type, expected_reviews: asked.expected_reviews });
+    if (!item) await daysPass(1);
+  }
+  assert.deepEqual({ ...item.contrasts[0] }, { word: 'luggage', meaning_zh: '行李；皮箱', kind: 'meaning' });
+  await runtime.reviewWord('baggage', 'good', { recall_response: 'baggage', expected_reviews: 0 });
+  await daysPass(40);
+  const round = Array.from((await runtime.getLearningQueue(30)).items, (entry) => entry.card.word).filter((word) => word.endsWith('ggage'));
+  assert.equal(round.length, 1, 'their prompts name each other, so they are not open questions in the same round');
+  await runtime.reviewWord('luggage', 'again', { expected_reviews: 4 });
+  assert.ok(!content.firmWords((await store.readLocalState()).attempts).has('luggage'), 'a miss makes it unsteady again');
+});
+
+test('a round that crosses midnight is one sitting', () => {
+  const at = (day, hour, minute = 0) => new Date(2026, 9, day, hour, minute);
+  assert.equal(content.gapDays(at(11, 23, 58).toISOString(), at(12, 0, 4)), 0);
+  assert.equal(content.gapDays(at(11, 23, 0).toISOString(), at(12, 8, 0)), 1);
+  assert.equal(content.gapDays(at(11, 8, 0).toISOString(), at(11, 20, 0)), 0);
+});
+
+test('word building needs a common base with a shared meaning', async () => {
+  const dictionary = await lookup.loadDictionary(), build = (word) => family.wordBuild(dictionary, word)?.label;
+  assert.equal(build('departure'), 'depart + -ure');
+  assert.equal(build('arrival'), 'arrive + -al');
+  assert.equal(build('unhappy'), 'un- + happy');
+  assert.equal(build('informal'), 'in- + formal');
+  for (const word of ['number', 'corner', 'mother', 'letter', 'station', 'evening']) assert.equal(build(word), undefined, word);
+  assert.equal((await vocabulary.chooseWords({ ...request, count: 1 }, fakeModel([['departure', 'the', 'and']], () => entryFor('departure', { meaning_zh: '离开' })).ask)).added[0], 'departure');
+  const card = (await store.readLocalState()).extension.catalog[0];
+  assert.deepEqual([[...card.roots], [...card.family]], [['depart + -ure'], ['depart']]);
+});
+
+test('a word named like an object property can be learned', async () => {
+  const words = await vocabulary.chooseWords({ goal: '编程', topic: '编程', level: '能表达复杂观点', count: 1 }, fakeModel([['constructor', 'the', 'and']], () => entryFor('constructor', { meaning_zh: '建造者' })).ask);
+  assert.deepEqual([...words.added], ['constructor']);
+  assert.equal(content.maskAnswer(content.getWord('constructor')), 'We discuss _____ today.');
+  assert.equal((await runtime.reviewWord('constructor', 'good', { recall_response: 'constructor' })).correctness, 'correct');
+});
+
+test('merging devices never fails over words the agent wrote', async () => {
+  const dictionary = await lookup.loadDictionary();
+  await runtime.getLearningQueue(30);
+  await hub.addLookupWord({ word: 'luggage', phonetic: '', meaning_zh: 'n. 行李' }, dictionary);
+  const before = JSON.parse(await runtime.exportLearningBackup()).state;
+  await vocabulary.chooseWords({ ...request, count: 1 }, fakeModel([]).ask, undefined, true);
+  await merge.mergeBackup(before, 'local');
+  assert.equal((await hub.getLearningHub()).extension.catalog[0].reviewed_by, 'agent', 'the written entry replaces the waiting candidate');
+  const other = JSON.parse(await runtime.exportLearningBackup()).state;
+  other.extension.catalog[0].example = 'Another luggage example.';
+  await merge.mergeBackup(other, 'local');
+  other.extension.catalog[0].content_version = 'revision:x'; delete other.extension.catalog[0].reviewed_by;
+  await merge.mergeBackup(other, 'local');
+  assert.equal((await hub.getLearningHub()).extension.catalog[0].content_version, 'revision:x', 'what the learner checked wins');
+});
+
+test('a pack of the learner\'s own is not mistaken for untouched dictionary candidates; editing a card does not discard new words', async () => {
+  const dictionary = await lookup.loadDictionary();
+  await hub.importCatalog(JSON.stringify({ format: 'lexis.content-pack.v1', source_url: dictionary.source_url, license: 'MIT', version: 'my-notes', words: [{ word: 'luggage', meaning_zh: '行李', example: 'My own luggage.', memory_hooks: ['我的联想'] }] }));
+  assert.equal(vocabulary.lookedUpWords(await store.readLocalState()).length, 0);
+  const model = fakeModel([['journey', 'the', 'and']]);
+  const result = await vocabulary.chooseWords({ ...request, count: 1 }, async (input, check) => {
+    if (JSON.parse(input).words) { const card = (await store.readLocalState()).extension.catalog[0]; await hub.reviseCatalog('luggage', card.content_version, { meaning_zh: '行李', example: '', collocations: '', memory_hooks: '', reference: '', note: '改' }); }
+    return model.ask(input, check);
+  });
+  assert.deepEqual([...result.added], ['journey']);
+});
+
+test('due reviews do not use up the new-word budget, and words met today do', async () => {
+  const profile = (await hub.getLearningHub()).extension.profile; profile.newLimit = 3; await hub.saveProfile(profile);
+  for (const item of (await runtime.getLearningQueue(30)).items) await runtime.reviewWord(item.card.word, 'good', { recall_response: item.card.word, expected_reviews: 0 });
+  assert.equal((await runtime.getLearningQueue(30)).items.length, 0, 'the budget for today is spent');
+  await daysPass(3);
+  const queue = await runtime.getLearningQueue(30);
+  assert.equal(queue.due_total, 3);
+  for (const item of queue.items.filter((entry) => entry.status === 'review')) await runtime.reviewWord(item.card.word, 'again', { expected_reviews: 1 });
+  const next = (await runtime.getLearningQueue(30)).items;
+  assert.equal(next.filter((entry) => entry.status === 'new').length, 3, 'three reviews today leave three new words');
+});
+
+test('a missed word relearned today is due tomorrow, and the retry is not independent evidence', async () => {
+  const item = (await runtime.getLearningQueue(30)).items[0], word = item.card.word;
+  const missed = await runtime.reviewWord(word, 'again', { expected_reviews: 0 });
+  assert.equal(missed.next_interval_days, 0);
+  assert.equal(missed.progress.lapses, 0, 'not knowing a word never met is not forgetting');
+  const retry = await runtime.previewReview(word, { recall_response: word });
+  assert.deepEqual({ ...retry.intervals }, { again: 0, hard: 1, good: 1, easy: 1 });
+  assert.equal((await runtime.reviewWord(word, 'easy', { recall_response: word, expected_reviews: missed.progress.reviews })).next_interval_days, 1);
+  const attempts = (await store.readLocalState()).attempts;
+  assert.deepEqual(Array.from(attempts, (attempt) => [attempt.rating, attempt.gap_days]).map((row) => [...row]), [['again', undefined], ['easy', 0]]);
+  assert.deepEqual(Array.from(attempts, content.isIndependentRecall), [false, false]);
+  await runtime.restoreLearningBackup(await runtime.exportLearningBackup());
+  assert.equal((await store.readLocalState()).attempts[1].gap_days, 0, 'the new fields survive a backup');
+});
+
+test('a hint counts whether or not anything was typed', async () => {
+  const item = (await runtime.getLearningQueue(30)).items[0];
+  assert.equal((await runtime.reviewWord(item.card.word, 'easy', { hints_used: 1, expected_reviews: 0 })).next_interval_days, 1);
+});
+
+test('a word missed today keeps a place in the next round, after older overdue reviews', async () => {
+  const profile = (await hub.getLearningHub()).extension.profile; profile.newLimit = 30; await hub.saveProfile(profile);
+  for (const item of (await runtime.getLearningQueue(90)).items) await runtime.reviewWord(item.card.word, 'good', { recall_response: item.card.word, expected_reviews: 0 });
+  await daysPass(5);
+  const round = (await runtime.getLearningQueue(12)).items;
+  assert.equal(round.length, 4);
+  const last = round.at(-1).card.word;
+  await runtime.reviewWord(last, 'again', { expected_reviews: 1 });
+  const next = await runtime.getLearningQueue(12);
+  assert.ok(next.due_total > 4, 'the backlog alone would fill the round');
+  assert.equal(next.items.length, 4);
+  assert.equal(next.items.at(-1).card.word, last);
+});
+
+test('a missed card returns after four others, or waits for the next round', () => {
+  for (let total = 1; total <= 14; total++) for (let index = 0; index < total; index++) {
+    const position = relearning.relearnPosition(index, total);
+    const ahead = total - index - 1;
+    assert.equal(position, ahead >= relearning.RELEARN_LAG ? index + 1 + relearning.RELEARN_LAG : null, `card ${index + 1} of ${total}`);
+  }
 });
 
 test('reading retelling preserves the selected quote and rejects non-member/empty selections', async () => {
@@ -219,7 +420,24 @@ test('delayed checks are due-gated, scored on the serverless runtime and duplica
  const raw=await store.readLocalState();raw.attempts[0].created_at=new Date(Date.now()-2*86400000).toISOString();await writeRaw(raw);
  const saved=await hub.savePractice(request);assert.equal(saved.correctness,'incorrect');
  await assert.rejects(hub.savePractice(request),/已保存/);
- assert.equal((await hub.delayedTasks()).length,2);
+ const rest=await hub.delayedTasks();assert.equal(rest.length,2);assert.ok(rest.every(task=>!task.ready));
+});
+test('delayed checks start from unassisted recall and wait when the word was already seen today',async()=>{
+ const [hinted,item]=(await runtime.getLearningQueue(30)).items;
+ await runtime.reviewWord(hinted.card.word,'good',{recall_response:hinted.card.word,hints_used:1});
+ await runtime.reviewWord(item.card.word,'good',{recall_response:item.card.word});
+ await daysPass(1);
+ const tasks=await hub.delayedTasks();
+ assert.deepEqual([...new Set(tasks.map(task=>task.word))],[item.card.word]);
+ assert.deepEqual(Array.from(tasks,task=>task.ready),[true,false,false]);
+ await daysPass(6);
+ const late=await hub.delayedTasks();
+ assert.deepEqual(Array.from(late,task=>task.ready),[true,true,false],'two stages are overdue');
+ await hub.savePractice({activity:'delayed',strand:'focus',target:item.card.word,prompt:item.card.meaning_zh,response:'wrong',correctness:'unknown',hints:0,duration_ms:1,delay_days:1,source_attempt:late[0].source});
+ assert.deepEqual(Array.from(await hub.delayedTasks(),task=>task.ready),[false,false],'the first check showed the answer, so the next one waits');
+ await daysPass(1);
+ await runtime.reviewWord(item.card.word,'good',{recall_response:item.card.word});
+ assert.ok((await hub.delayedTasks()).every(task=>!task.ready),'a review today would turn the check into short-term memory');
 });
 test('research export requires consent and excludes raw responses and targets',async()=>{
  await runtime.getLearningQueue(30);
@@ -261,9 +479,24 @@ test('reading provenance and tutor flags survive learning backups',async()=>{
  const state=(await hub.getLearningHub()).extension;assert.equal(state.readings.length,1);assert.equal(state.tutor[0].flagged,true);
 });
 
-test('scheduler versioned golden vectors cover rating and objective overrides',()=>{
- const cases=JSON.parse(readFileSync(new URL('./fixtures/scheduler-evidence-v1.json',import.meta.url),'utf8'));
- for(const expected of cases){const actual=scheduler.schedule(undefined,expected.rating,expected.correctness,new Date('2026-10-11T12:00:00Z'));for(const key of ['stability','difficulty','days','lapses'])assert.equal(actual[key],expected[key]);}
+test('scheduler versioned golden vectors cover whole review histories',()=>{
+ assert.equal(scheduler.SCHEDULER_VERSION,'evidence-v2');
+ const cases=JSON.parse(readFileSync(new URL('./fixtures/scheduler-evidence-v2.json',import.meta.url),'utf8'));
+ for(const {name,steps} of cases){
+  let previous,tries=0;
+  steps.forEach(({after,rating,correctness,hinted,...expected},index)=>{
+   tries=after===0&&index?tries+1:0;
+   const next=scheduler.schedule(previous,{rating,correctness,hinted,gap:index?after:null,triesToday:tries},new Date('2026-10-11T12:00:00Z'));
+   for(const key of ['stability','days','lapses'])assert.equal(next[key],expected[key],`${name}, step ${index+1}: ${key}`);
+   previous={...next,scheduler_version:scheduler.SCHEDULER_VERSION,hints_used:hinted?1:0};
+  });
+ }
+});
+test('stability that evidence-v1 inflated through hints is not carried forward',()=>{
+ const old={stability:216.21,difficulty:6.5,lapses:0,scheduler_version:'evidence-v1',hints_used:1};
+ assert.equal(scheduler.schedule(old,{rating:'good',correctness:'correct',gap:1}).days,3);
+ assert.equal(scheduler.schedule({...old,stability:16,hints_used:0},{rating:'good',correctness:'correct',gap:16}).days,32,'earned values are kept');
+ assert.equal(scheduler.schedule({...old,stability:3000,hints_used:0},{rating:'easy',correctness:'correct',gap:3000}).stability,3650,'stability has the same ceiling as intervals');
 });
 test('version 1 database upgrades existing attempts to the journal without losing state',async()=>{
  idb=new IDBFactory();loadModules();
@@ -273,28 +506,126 @@ test('version 1 database upgrades existing attempts to the journal without losin
  assert.equal((await store.readLocalState()).attempts.length,1);
 });
 
-function aiFixture(){return ['journey','ticket','luggage'].map(word=>({word,meaning_zh:'旅行相关释义',example:'We discuss '+word+' today.',collocations:['my '+word],memory_hook:'想象一次出行。',reason:'符合旅行交流目标。'}));}
-test('AI vocabulary saves as provenance-tagged candidates, deduplicates, approves and survives backup',async()=>{
- const request={goal:'旅行交流',topic:'机场',level:'初学',count:3},words=vocabulary.parseGeneratedWords(JSON.stringify({words:aiFixture()}),3);
- const entries=vocabulary.generatedCatalog(words,request,{modelId:'main',model:'fixture-v1',apiFormat:'openai_chat'});
- assert.equal((await vocabulary.saveGeneratedCatalog(entries,'')).added,3);
- assert.equal((await vocabulary.saveGeneratedCatalog(entries,'')).duplicates,3);
- assert.equal((await hub.getLearningHub()).words.some(x=>x.word==='journey'),false);
- await hub.approveWord('journey');
- assert.ok((await runtime.getLearningQueue(30)).items.some(x=>x.card.word==='journey'));
- const backup=await runtime.exportLearningBackup();await runtime.restoreLearningBackup(backup);
- const loaded=await hub.getLearningHub();assert.equal(loaded.extension.catalog[0].generation.model,'fixture-v1');assert.equal(loaded.extension.catalog[0].source_url.startsWith('urn:lexis:ai:'),true);
- assert.ok(loaded.words.some(x=>x.word==='journey'));
- await assert.rejects(vocabulary.saveGeneratedCatalog(entries,''),/恢复或合并/);
+const request = { goal: '旅行交流', topic: '机场', level: '未诊断', count: 3 };
+const SENSES = { journey: '旅程', ticket: '票；车票', luggage: '行李', passenger: '乘客' };
+const entryFor = (word, extra = {}) => ({ word, meaning_zh: SENSES[word] ?? '释义', example: 'We discuss ' + word + ' today.', collocations: ['my ' + word], memory_hook: '想象一次出行。', reason: '符合旅行交流目标。', ...extra });
+/** A model stand-in: hands out proposal lists in turn, then writes entries for whatever it is asked. */
+function fakeModel(lists, write = (word) => entryFor(word)) {
+  const calls = [];
+  const ask = async (input, check) => {
+    const prompt = JSON.parse(input); calls.push(prompt);
+    const text = JSON.stringify({ words: prompt.propose ? lists.shift() ?? [] : prompt.words.map((item) => write(item.word)) });
+    if (!check(text)) throw Error('模型输出不符合要求。');
+    return { text, modelId: 'main', model: 'fixture-v1', apiFormat: 'openai_chat' };
+  };
+  return { ask, calls };
+}
+
+test('the word agent proposes, screens, writes and activates words without a person', async () => {
+  const before = (await runtime.getLearningQueue(30)).items.length;
+  assert.ok(before > 0);
+  const model = fakeModel([['the', 'zzzzqq', 'evidence', 'Journey', 'tickets', 'luggage', 'baggage']]);
+  const result = await vocabulary.chooseWords(request, model.ask);
+  assert.deepEqual([...result.added], ['journey', 'ticket', 'luggage'], 'inflected forms become headwords');
+  assert.deepEqual({ ...result.dropped }, { known: 2, unlisted: 1, confusable: 1, surplus: 0 });
+  assert.equal(model.calls.length, 2, 'one proposal and one writing request');
+  assert.ok(model.calls[1].words[0].dictionary_senses.length, 'the writer is given the dictionary senses');
+  const state = await store.readLocalState(), card = state.extension.catalog[0];
+  assert.equal(card.reviewed_by, 'agent');
+  assert.equal(card.frequency_rank, 0, 'a rank is recorded as screening evidence, not as a claim of the entry');
+  assert.ok(card.generation.screening.rank > 0 && card.phonetic);
+  assert.equal(content.getWord('journey').quality_status, 'unverified', 'nobody has checked it');
+  const fresh = (await runtime.getLearningQueue(30)).items.filter((item) => item.status === 'new').map((item) => item.card.word);
+  assert.deepEqual(Array.from(fresh).slice(0, 3).sort(), ['journey', 'luggage', 'ticket'], 'words chosen for the goal come before the demo words');
+  await runtime.restoreLearningBackup(await runtime.exportLearningBackup());
+  assert.equal((await hub.getLearningHub()).extension.catalog[0].reviewed_by, 'agent');
+  await hub.reviseCatalog('journey', card.content_version, { meaning_zh: '旅程', example: 'A journey.', collocations: '', memory_hooks: '', reference: '', note: '改例句' });
+  assert.equal((await hub.getLearningHub()).extension.catalog.find((item) => item.word === 'journey').reviewed_by, undefined, 'the learner has now checked it');
 });
-test('AI vocabulary rejects malformed content without mutation and ignores fabricated authority fields',async()=>{
- const before=await store.readLocalState(),fixture=aiFixture();
- for(const words of [[fixture[0]], [fixture[0],fixture[0],fixture[2]], fixture.map(x=>({...x,example:'No target here.'})),fixture.map(x=>({...x,collocations:[]}))])assert.throws(()=>vocabulary.parseGeneratedWords(JSON.stringify({words}),3));
- assert.throws(()=>vocabulary.vocabularyPrompt({goal:'a',topic:'b',level:'c',count:99},[]));
- const clean=vocabulary.parseGeneratedWords(JSON.stringify({words:fixture.map(x=>({...x,source_url:'https://invented.invalid',cefr:'C2',frequency_rank:1}))}),3);
- const entries=vocabulary.generatedCatalog(clean,{goal:'a',topic:'b',level:'c',count:3},{modelId:'main',model:'test',apiFormat:'gemini'});
- assert.ok(entries.every(x=>x.cefr==='未标注'&&x.frequency_rank===0&&!x.source_url.includes('invented')));
- assert.deepEqual(await store.readLocalState(),before);
+
+test('the word agent asks again when too few pass, and stops there', async () => {
+  const again = fakeModel([['the', 'and', 'journey'], ['ticket', 'luggage', 'passenger']]);
+  assert.equal((await vocabulary.chooseWords(request, again.ask)).added.length, 3);
+  assert.ok(again.calls[1].exclude.includes('journey'));
+  const failing = fakeModel([['the', 'and', 'luggage']]);
+  assert.deepEqual([...(await vocabulary.chooseWords(request, failing.ask)).added], ['luggage'], 'a failed second round keeps what passed');
+  await assert.rejects(vocabulary.chooseWords(request, fakeModel([['the', 'and', 'of'], ['the', 'and', 'of']]).ask), /换个主题/);
+});
+
+test('looked-up words are written up first and need no confirmation; other candidates are left alone', async () => {
+  const dictionary = await lookup.loadDictionary();
+  const add = (word) => hub.addLookupWord({ word, phonetic: '', meaning_zh: dictionary.entries.get(word)[1].split('\\n').join('；') }, dictionary);
+  await add('itinerary');
+  await hub.importCatalog(JSON.stringify({ format: 'lexis.content-pack.v1', source_url: 'https://example.org/d', license: 'CC0', version: '1', words: [{ word: 'journey', meaning_zh: '旅程' }] }));
+  assert.deepEqual([...vocabulary.lookedUpWords(await store.readLocalState())], ['itinerary']);
+  const alone = fakeModel([], (word) => entryFor(word, { meaning_zh: '旅行指南' }));
+  assert.deepEqual([...(await vocabulary.chooseWords({ ...request, count: 1 }, alone.ask, undefined, true)).added], ['itinerary']);
+  assert.equal(alone.calls.length, 1, 'nothing is proposed when only looked-up words are wanted');
+  assert.equal(alone.calls[0].words[0].met_by_learner, true);
+  const cards = (await store.readLocalState()).extension.catalog;
+  assert.equal(cards.filter((card) => card.word === 'itinerary').length, 1, 'the candidate is replaced, not duplicated');
+  assert.equal(cards.find((card) => card.word === 'itinerary').reviewed_by, 'agent');
+  await add('luggage');
+  const mixed = await vocabulary.chooseWords(request, fakeModel([['journey', 'ticket', 'passenger', 'evidence']]).ask);
+  assert.deepEqual([...mixed.added], ['luggage', 'ticket', 'passenger']);
+  assert.equal((await store.readLocalState()).extension.catalog.find((card) => card.word === 'journey').reviewed, false, 'a pack the learner imported still waits for them');
+  const idle = fakeModel([]);
+  assert.equal((await vocabulary.chooseWords(request, idle.ask, undefined, true)).added.length, 0);
+  assert.equal(idle.calls.length, 0);
+});
+
+test('a meaning the dictionary does not list keeps the word out', async () => {
+  const list = () => [['journey', 'ticket', 'luggage']];
+  const one = await vocabulary.chooseWords(request, fakeModel(list(), (word) => entryFor(word, word === 'ticket' ? { meaning_zh: '罚款的狗' } : {})).ask);
+  assert.deepEqual([...one.added], ['journey', 'luggage']);
+  assert.equal(one.ungrounded, 1);
+  const skipped = await vocabulary.chooseWords(request, fakeModel([['passenger', 'boarding', 'kitchen', 'weather']], (word) => word === 'boarding' ? { word, skip: true } : entryFor(word, { meaning_zh: { passenger: '乘客', kitchen: '厨房', weather: '天气' }[word] })).ask);
+  assert.deepEqual([...skipped.added].sort(), ['kitchen', 'passenger', 'weather'], 'a word whose listed senses miss the topic is replaced by a spare');
+  const before = JSON.stringify(await store.readLocalState());
+  await assert.rejects(vocabulary.chooseWords(request, fakeModel([['money', 'airport', 'hotel']], (word) => entryFor(word, { meaning_zh: '罚款的狗' })).ask), /不符合要求/);
+  await assert.rejects(vocabulary.chooseWords(request, fakeModel([['money', 'airport', 'hotel']], (word) => entryFor(word, { example: 'No target here.' })).ask));
+  assert.equal(JSON.stringify(await store.readLocalState()), before, 'a rejected batch writes nothing');
+});
+
+test('screening avoids mix-ups and follows the learner, not only the list', async () => {
+  const dictionary = await lookup.loadDictionary();
+  const screen = (proposed, more = {}) => screening.screenWords(proposed, { dictionary, band: { floor: 1, ceiling: 20000 }, count: 9, library: new Set(), learning: [], ...more });
+  const names = (result) => Array.from(result.chosen, (entry) => entry.word);
+  assert.deepEqual(names(screen(['luggage', 'baggage'])), ['luggage'], 'one Chinese prompt must not have two answers');
+  assert.deepEqual(names(screen(['baggage'], { learning: [{ word: 'luggage', meaning_zh: 'n. 行李, 皮箱' }] })), []);
+  assert.deepEqual(names(screen(['quite', 'quiet'])), ['quite']);
+  assert.deepEqual(names(screen(['tickets', 'customs'])), ['ticket', 'customs'], 'a plural with its own meaning stays');
+  assert.ok(screening.looksAlike('adapt', 'adopt') && screening.looksAlike('desert', 'dessert') && !screening.looksAlike('ticket', 'journey') && !screening.looksAlike('cat', 'car'));
+  assert.deepEqual(names(screen(['itinerary', 'journey', 'house'], { band: { floor: 1000, ceiling: 5000 }, count: 1 })), ['journey'], 'the closest to the band wins');
+
+  const met = (word, more = {}) => ({ word, task_type: 'meaning_to_form', phase: 'retrieval', correctness: 'correct', hints_used: 0, ...more });
+  const start = screening.rankBand('未诊断', [], dictionary);
+  assert.deepEqual({ ...screening.rankBand('未诊断', ['itinerary', 'luggage', 'mitigate'].map((word) => met(word, { correctness: 'incorrect' })), dictionary) }, { ...start }, 'missing new words does not lower the start');
+  assert.equal(screening.rankBand('未诊断', [met('itinerary'), met('luggage')], dictionary).floor, start.floor, 'two words are not enough evidence');
+  assert.equal(screening.rankBand('未诊断', [met('itinerary'), met('luggage'), met('mitigate')], dictionary).floor, dictionary.ranks.get('mitigate'));
+});
+
+test('the newest and active words are the ones the model is told to skip', async () => {
+  const many = Array.from({ length: 400 }, (_, index) => 'word' + String.fromCharCode(97 + index % 26) + String.fromCharCode(97 + Math.floor(index / 26)));
+  await hub.importCatalog(JSON.stringify({ format: 'lexis.content-pack.v1', source_url: 'https://example.org/d', license: 'CC0', version: '1', words: many.map((word) => ({ word, meaning_zh: '词' })) }));
+  await runtime.getLearningQueue(30);
+  const state = await store.readLocalState(), excluded = vocabulary.excludedWords(state);
+  assert.equal(excluded.length, 300);
+  assert.ok(state.batches[0].words.every((word) => excluded.includes(word)));
+});
+
+test('word proposals and entries are rejected when malformed, and fabricated authority fields are ignored', () => {
+  assert.throws(() => vocabulary.validateVocabularyRequest({ goal: 'a', topic: 'b', level: 'c', count: 99 }));
+  assert.throws(() => vocabulary.parseProposal('{"words":["one two","3"]}'));
+  const words = ['journey', 'ticket'], parse = (list) => vocabulary.parseGeneratedWords(JSON.stringify({ words: list }), words);
+  const kept = (list) => Array.from(parse(list), (item) => item.word);
+  assert.deepEqual(kept([entryFor('journey'), entryFor('journey'), entryFor('luggage'), null]), ['journey'], 'duplicates and unrequested words are left out');
+  assert.deepEqual(kept([entryFor('journey', { collocations: [] }), entryFor('ticket', { example: 'We bought tickets.' })]), []);
+  const many = parse([entryFor('journey', { collocations: ['a journey', 'journeys often', 'b journey', 'c journey', 'd journey', 'e journey'] }), entryFor('ticket')]);
+  assert.equal(many[0].collocations.length, 4, 'extra or inflected collocations are trimmed, not fatal');
+  assert.equal(many.length, 2);
+  const clean = parse(words.map((word) => entryFor(word, { source_url: 'https://invented.invalid', cefr: 'C2', frequency_rank: 1 })));
+  assert.deepEqual(Object.keys(clean[0]).sort(), ['collocations', 'example', 'meaning_zh', 'memory_hook', 'reason', 'word']);
 });
 
 test('skill map separates assisted retrieval, reconstruction and ungraded production',()=>{
@@ -347,4 +678,62 @@ test('personal comparison fixes balanced assignments and prevents early or dupli
  await assert.rejects(experiment.recordExperimentTrial(plan.id,word,'training','again'),/已经保存/);
  await assert.rejects(experiment.recordExperimentTrial(plan.id,word,'delayed',word),/次日/);
  assert.equal((await experiment.getExperiment()).trials.length,1);
+});
+
+test('a mistake stays due until it is redone on or after its review date', () => {
+ const mistake = { id: 'm1', next_review: '2026-03-10' };
+ const redo = (created_at) => ({ activity: 'mistake', target: 'm1', created_at });
+ assert.equal(todayTasks.dueMistakes([mistake], [], '2026-03-09').length, 0, 'not due before its date');
+ assert.equal(todayTasks.dueMistakes([mistake], [], '2026-03-10').length, 1, 'due on its date');
+ assert.equal(todayTasks.dueMistakes([mistake], [redo('2026-03-08T12:00:00')], '2026-03-12').length, 1, 'an early redo does not clear it');
+ assert.equal(todayTasks.dueMistakes([mistake], [redo('2026-03-11T12:00:00')], '2026-03-12').length, 0, 'a redo after the date clears it');
+ assert.equal(todayTasks.dueMistakes([mistake], [{ activity: 'writing', target: 'm1', created_at: '2026-03-11T12:00:00' }], '2026-03-12').length, 1, 'other activities do not clear it');
+});
+
+test('lookup finds the tapped word, its base form and the sentence around it', async () => {
+ const dictionary = await lookup.loadDictionary();
+ // Values made inside the vm context have their own Array prototype; copy before a strict comparison.
+ const words = (entries) => Array.from(entries, (entry) => entry.word);
+ assert.ok(dictionary.entries.size > 50000 && dictionary.source_url.includes('ECDICT') && dictionary.license.includes('MIT'));
+ assert.equal(lookup.lookupWord(dictionary, 'analyze')[0].word, 'analyze');
+ assert.deepEqual(words(lookup.lookupWord(dictionary, 'ran')), ['run'], 'an irregular form resolves through the upstream form link');
+ assert.deepEqual(words(lookup.lookupWord(dictionary, 'Children')), ['children', 'child']);
+ assert.equal(lookup.lookupWord(dictionary, "teacher's")[0].word, 'teacher');
+ assert.deepEqual(words(lookup.lookupWord(dictionary, 'zzzzqq')), [], 'an unknown word gets no invented meaning');
+ assert.deepEqual(words(lookup.learnableForms(dictionary, 'learners')), ['learner']);
+ assert.deepEqual(words(lookup.learnableForms(dictionary, 'number')), ['number', 'numb'], 'a word is never silently swapped for its upstream base');
+ const text = '参考：Dr. Lee met us at 3.5 p.m. Researchers analyze the data before drawing a conclusion. "Is it true?" she asked.\n下一行 Another line here';
+ assert.equal(lookup.wordAt(text, text.indexOf('analyze') + 3).text, 'analyze');
+ assert.equal(lookup.wordAt(text, text.indexOf('参考')), null);
+ assert.equal(lookup.sentenceAt(text, text.indexOf('analyze')).text, 'Researchers analyze the data before drawing a conclusion.');
+ assert.equal(lookup.sentenceAt(text, text.indexOf('Lee')).text, 'Dr. Lee met us at 3.5 p.m.', 'titles and decimals do not end a sentence');
+ assert.equal(lookup.sentenceAt(text, text.indexOf('true')).text, '"Is it true?"');
+ assert.equal(lookup.sentenceAt(text, text.indexOf('Another')).text, 'Another line here', 'Chinese text and line breaks bound an English sentence');
+ const glosses = lookup.glossSentence(dictionary, 'The researchers analyze the data.');
+ assert.deepEqual(Array.from(glosses, (row) => row.token), ['researchers', 'analyze', 'data'], 'function words are left out');
+});
+
+test('a review preview reads the schedule without writing, and a looked-up word stays an unreviewed candidate', async () => {
+ const queue = await runtime.getLearningQueue(30);
+ const item = queue.items[0], word = item.card.word;
+ const before = JSON.stringify(await store.readLocalState());
+ const right = await runtime.previewReview(word, { task_type: item.task_type, recall_response: word });
+ assert.equal(right.correctness, 'correct');
+ assert.deepEqual({ ...right.intervals }, { again: 0, hard: 2, good: 3, easy: 7 });
+ const wrong = await runtime.previewReview(word, { task_type: item.task_type, recall_response: 'zzzz' });
+ assert.equal(wrong.correctness, 'incorrect');
+ assert.deepEqual(Object.values({ ...wrong.intervals }), [0, 0, 0, 0], 'no rating can postpone a wrong answer');
+ const hinted = await runtime.previewReview(word, { task_type: item.task_type, recall_response: word, hints_used: 1 });
+ assert.ok(hinted.intervals.easy <= 1, 'a hinted answer is scheduled as partial');
+ assert.equal(JSON.stringify(await store.readLocalState()), before, 'previewing saves nothing');
+ const review = await runtime.reviewWord(word, 'good', { task_type: item.task_type, recall_response: word, expected_reviews: item.expected_reviews });
+ assert.equal(review.next_interval_days, right.intervals.good, 'the preview matches what the review then does');
+
+ const source = { source_url: 'https://github.com/skywind3000/ECDICT/tree/test', license: 'MIT', version: 'test' };
+ assert.equal(await hub.addLookupWord({ word: 'learner', phonetic: '', meaning_zh: 'n. 学习者' }, source), 1);
+ assert.equal(await hub.addLookupWord({ word: 'learner', phonetic: '', meaning_zh: 'n. 学习者' }, source), 0, 'adding twice changes nothing');
+ const entry = (await store.readLocalState()).extension.catalog.find((card) => card.word === 'learner');
+ assert.equal(entry.reviewed, false);
+ assert.equal(entry.source_url, source.source_url);
+ assert.ok(!(await runtime.getLearningQueue(30)).items.some((queued) => queued.card.word === 'learner'), 'an unreviewed word is not scheduled');
 });

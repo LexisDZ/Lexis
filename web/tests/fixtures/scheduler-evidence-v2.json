@@ -1,0 +1,49 @@
+[
+  { "name": "always good, on time", "steps": [
+    { "after": 0, "rating": "good", "correctness": "correct", "stability": 2, "days": 3, "lapses": 0 },
+    { "after": 3, "rating": "good", "correctness": "correct", "stability": 5, "days": 5, "lapses": 0 },
+    { "after": 5, "rating": "good", "correctness": "correct", "stability": 10, "days": 10, "lapses": 0 },
+    { "after": 10, "rating": "good", "correctness": "correct", "stability": 20, "days": 20, "lapses": 0 }
+  ] },
+  { "name": "easy first review", "steps": [
+    { "after": 0, "rating": "easy", "correctness": "correct", "stability": 2.45, "days": 7, "lapses": 0 }
+  ] },
+  { "name": "hard still grows, slowly", "steps": [
+    { "after": 0, "rating": "hard", "correctness": "correct", "stability": 1.65, "days": 2, "lapses": 0 },
+    { "after": 2, "rating": "hard", "correctness": "correct", "stability": 2.95, "days": 3, "lapses": 0 }
+  ] },
+  { "name": "a lapse without a typed answer halves stability, and relearning the same day earns only tomorrow", "steps": [
+    { "after": 0, "rating": "good", "correctness": "unknown", "stability": 2, "days": 3, "lapses": 0 },
+    { "after": 3, "rating": "good", "correctness": "unknown", "stability": 5, "days": 5, "lapses": 0 },
+    { "after": 5, "rating": "again", "correctness": "unknown", "stability": 2.5, "days": 0, "lapses": 1 },
+    { "after": 0, "rating": "good", "correctness": "correct", "stability": 2.5, "days": 1, "lapses": 1 },
+    { "after": 1, "rating": "good", "correctness": "correct", "stability": 3.5, "days": 4, "lapses": 1 }
+  ] },
+  { "name": "an incorrect answer overrides an easy rating", "steps": [
+    { "after": 0, "rating": "good", "correctness": "correct", "stability": 2, "days": 3, "lapses": 0 },
+    { "after": 3, "rating": "easy", "correctness": "incorrect", "stability": 1, "days": 0, "lapses": 1 }
+  ] },
+  { "name": "an unknown new word is not a lapse, and three tries end the day", "steps": [
+    { "after": 0, "rating": "again", "correctness": "unknown", "stability": 0.5, "days": 0, "lapses": 0 },
+    { "after": 0, "rating": "again", "correctness": "incorrect", "stability": 0.5, "days": 0, "lapses": 0 },
+    { "after": 0, "rating": "again", "correctness": "unknown", "stability": 0.5, "days": 1, "lapses": 0 },
+    { "after": 1, "rating": "good", "correctness": "correct", "stability": 1.5, "days": 3, "lapses": 0 }
+  ] },
+  { "name": "hinted answers never build up stability (evidence-v1 reached 432 days here)", "steps": [
+    { "after": 0, "rating": "easy", "correctness": "correct", "hinted": true, "stability": 1, "days": 1, "lapses": 0 },
+    { "after": 1, "rating": "easy", "correctness": "correct", "hinted": true, "stability": 0.5, "days": 1, "lapses": 0 },
+    { "after": 1, "rating": "easy", "correctness": "unknown", "hinted": true, "stability": 0.5, "days": 1, "lapses": 0 },
+    { "after": 1, "rating": "easy", "correctness": "correct", "hinted": true, "stability": 0.5, "days": 1, "lapses": 0 },
+    { "after": 1, "rating": "good", "correctness": "correct", "stability": 1.5, "days": 3, "lapses": 0 }
+  ] },
+  { "name": "a much later success earns more, but at most twice its stability", "steps": [
+    { "after": 0, "rating": "good", "correctness": "correct", "stability": 2, "days": 3, "lapses": 0 },
+    { "after": 3, "rating": "good", "correctness": "correct", "stability": 5, "days": 5, "lapses": 0 },
+    { "after": 35, "rating": "good", "correctness": "correct", "stability": 15, "days": 15, "lapses": 0 }
+  ] },
+  { "name": "an early review earns only the days that passed", "steps": [
+    { "after": 0, "rating": "good", "correctness": "correct", "stability": 2, "days": 3, "lapses": 0 },
+    { "after": 3, "rating": "good", "correctness": "correct", "stability": 5, "days": 5, "lapses": 0 },
+    { "after": 1, "rating": "good", "correctness": "correct", "stability": 6, "days": 6, "lapses": 0 }
+  ] }
+]

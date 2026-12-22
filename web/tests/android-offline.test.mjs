@@ -68,6 +68,7 @@ async function click(label) {
 async function fill(selector, value) {
   await evaluate('(() => {const input=document.querySelector(' + JSON.stringify(selector) + '); if(!input)throw Error("Missing input"); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value").set.call(input,' + JSON.stringify(value) + '); input.dispatchEvent(new Event("input",{bubbles:true}));})()');
 }
+const tapText = (selector, word, times) => evaluate('(() => { for (const element of document.querySelectorAll(' + JSON.stringify(selector) + ')) { const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT); for (let node = walker.nextNode(); node; node = walker.nextNode()) { const index = node.data.indexOf(' + JSON.stringify(word) + '); if (index < 0) continue; element.scrollIntoView({ block: "center", behavior: "instant" }); const range = document.createRange(); range.setStart(node, index); range.setEnd(node, index + ' + word.length + '); const box = range.getBoundingClientRect(); for (let count = 0; count < ' + times + '; count++) node.parentElement.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 })); return true; } } throw Error("Missing text: " + ' + JSON.stringify(word) + '); })()');
 const state = () => evaluate('(async()=>new Promise((resolve,reject)=>{const open=indexedDB.open("lexis-offline-v1",2);open.onerror=()=>reject(open.error);open.onsuccess=()=>{const db=open.result,tx=db.transaction("learning","readonly"),get=tx.objectStore("learning").get("state");get.onsuccess=()=>resolve(get.result);tx.oncomplete=()=>db.close();};}))()');
 
 try {
@@ -75,7 +76,6 @@ try {
   adb('shell', 'am', 'force-stop', 'com.lexis.ai');
   adb('shell', 'am', 'start', '-n', 'com.lexis.ai/.MainActivity');
   await connect();
-  await until('!!document.querySelector(".metric strong") && !document.body.innerText.includes("加载学习目标中")');
   await until("!!document.querySelector('[aria-label=\"开始主动回忆\"]') && !document.querySelector('[aria-label=\"开始主动回忆\"]').disabled");
   assert.equal(await evaluate('isSecureContext && !!indexedDB && !!crypto.randomUUID && location.origin==="https://localhost"'), true);
   await evaluate('window.fetch=()=>{throw Error("Network forbidden")}; window.XMLHttpRequest=class {constructor(){throw Error("XHR forbidden")}}');
@@ -85,21 +85,34 @@ try {
   const word = before.batches[0].words[0];
   await fill('.word-card textarea', word);
   await click('显示答案并进入反馈');
-  await click('还算顺利');
+  // With saved progress the first card may be another word; a wrong typed answer offers only the lapse button.
+  await until('[...document.querySelectorAll(".word-card button")].some(b=>["还算顺利","记为没想起来，继续"].includes(b.getAttribute("aria-label")||b.textContent.trim()))');
+  const rated = await evaluate('[...document.querySelectorAll(".word-card button")].some(b=>b.getAttribute("aria-label")==="还算顺利")');
+  assert.equal(await evaluate('document.querySelectorAll(".word-card .rating-grid").length + [...document.querySelectorAll(".word-card button")].filter(b=>b.textContent.trim()==="记为没想起来，继续").length'), 1, 'Either the rating grid or the lapse button, never both');
+  await click(rated ? '还算顺利' : '记为没想起来，继续');
   await until('document.querySelector(".word-card")?.innerText.includes("本次回答已保存")');
   const saved = await state();
   assert.equal(saved.attempts.length, before.attempts.length + 1);
-  await fill('.word-card .hook-box textarea', 'Today I use ' + word + ' in a different sentence.');
-  await click('保存重建并进入下一项');
+  // The emulator keeps earlier runs' progress, so the first card may be any task. A collocation
+  // card already holds the learner's sentence and asks for no second one.
+  const reconstructs = await evaluate('!!document.querySelector(".word-card .reconstruction textarea")');
+  if (reconstructs) {
+    await fill('.word-card .reconstruction textarea', 'Today I use ' + word + ' in a different sentence.');
+    await click('保存造句，下一项');
+  } else await click('下一项');
   await until('document.querySelector(".queue-item.active")?.textContent.includes("目标 2")');
-  await click('阅读');await until('document.body.innerText.includes("内置文章")');await click('内置文章');await until('!!document.querySelector(".reader-text")');
-  await evaluate('document.querySelector(".reader-text .reader-sentence").click()');
+  await click('退出练习');await until("!!document.querySelector('.bottom-nav')");
+  await click('阅读');await until('!!document.querySelector(\'[aria-label="A New Paradigm for Language Learning"]\')');await click('A New Paradigm for Language Learning');await until('!!document.querySelector(".reader-text")');
+  await tapText('.reading-paragraph', 'technology', 1);
+  await until('document.querySelector(".lookup-sheet")?.innerText.includes("ECDICT")');
+  await tapText('.reading-paragraph', 'technology', 2);
+  await click('复述这句话');
   await until('!!document.querySelector(".reader-layout textarea")');
   await fill('.reader-layout textarea', 'Technology can help people, but learners still need practice.');
   await click('保存复述');
   await until('document.querySelector(".reader-layout")?.innerText.includes("复述已保存")');
   const recorded = await state();
-  assert.equal(recorded.attempts.length, before.attempts.length + 3);
+  assert.equal(recorded.attempts.length, before.attempts.length + (reconstructs ? 3 : 2));
   assert.equal(recorded.attempts.at(-1).correctness, 'unknown');
   assert.ok(recorded.attempts.at(-1).source_quote);
   const folder = join(root, '.test-artifacts'); mkdirSync(folder, { recursive: true });
@@ -109,14 +122,14 @@ try {
   adb('shell', 'am', 'force-stop', 'com.lexis.ai');
   adb('shell', 'am', 'start', '-n', 'com.lexis.ai/.MainActivity');
   await connect();
-  await until('!!document.querySelector(".metric strong")');
+  await until('!!document.querySelector(".stat-row strong")');
   const restarted = await state();
   assert.deepEqual(restarted.progress, recorded.progress);
   assert.deepEqual(restarted.attempts, recorded.attempts);
   writeFileSync(join(folder, 'android-verification.json'), JSON.stringify({
     device: serial, api: adb('shell', 'getprop', 'ro.build.version.sdk').trim(),
     network: 'Wi-Fi and mobile data disabled', appOrigin: 'https://localhost',
-    attemptsSaved: 3, restartPreserved: true, testedAt: new Date().toISOString(),
+    attemptsSaved: reconstructs ? 3 : 2, wordLookup: 'offline dictionary sheet shown', sentenceLookup: 'double tap offered retelling', restartPreserved: true, testedAt: new Date().toISOString(),
   }, null, 2));
   console.log('PASS: Android APK starts without network, saves review/reconstruction/retelling and preserves records after force-stop/relaunch.');
 } finally {

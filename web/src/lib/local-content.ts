@@ -1,6 +1,6 @@
 import seed from './ielts_seed.json';
 import type { CatalogEntry } from './learning-extension';
-import type { ReadingPassage, TaskType, WordCard } from './types';
+import type { AttemptRecord, ReadingPassage, TaskType, WordCard } from './types';
 
 export type VocabularyTask = Exclude<TaskType, 'reading_retelling'>;
 export const VOCABULARY_TASKS: VocabularyTask[] = ['meaning_to_form', 'form_to_meaning', 'collocation'];
@@ -10,7 +10,7 @@ export const WORDS: WordCard[] = seed.map((word) => ({
 export const WORD_MAP = new Map(WORDS.map((word) => [word.word, word]));
 export function activateCatalog(catalog: CatalogEntry[] = []): void {
   WORDS.splice(seed.length);
-  WORDS.push(...catalog.filter(card => card.reviewed && !seed.some(item => item.word === card.word)).map(card => ({ ...card, provenance: card.source_url, quality_status: 'reviewed' as const })));
+  WORDS.push(...catalog.filter(card => card.reviewed && !seed.some(item => item.word === card.word)).map(card => ({ ...card, provenance: card.source_url, quality_status: card.reviewed_by === 'agent' ? 'unverified' as const : 'reviewed' as const })));
   WORD_MAP.clear(); for (const card of WORDS) WORD_MAP.set(card.word, card);
 }
 export const PASSAGES: ReadingPassage[] = [{
@@ -38,6 +38,11 @@ export function dateAfter(days: number, from = new Date()): string {
   return localDate(date);
 }
 
+/** Whole local calendar days from one date to a later one; a clock set back counts as the same day. */
+export function daysBetween(from: string, to: string): number {
+  return Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 86400000));
+}
+
 export function getWord(word: string): WordCard {
   const card = WORD_MAP.get(word);
   if (!card) throw new Error('当前词库中没有这个词。');
@@ -63,9 +68,14 @@ const inflections: Record<string, string[]> = {
   mitigate: ['mitigates', 'mitigated', 'mitigating'], paradigm: ['paradigms'],
 };
 
+/** Own keys only: a word such as "constructor" also names something on every object. */
+function formsOf(word: string): string[] {
+  return [word, ...(Object.hasOwn(inflections, word) ? inflections[word] : [])];
+}
+
 export function maskAnswer(card: WordCard): string {
   let sentence = card.example;
-  for (const form of [card.word, ...(inflections[card.word] ?? [])]) {
+  for (const form of formsOf(card.word)) {
     sentence = sentence.replace(new RegExp('\\b' + form + '\\b', 'ig'), '_____');
   }
   return sentence;
@@ -74,7 +84,7 @@ export function maskAnswer(card: WordCard): string {
 export function scoreResponse(card: WordCard, task: VocabularyTask, response: string): 'correct' | 'incorrect' | 'unknown' | 'partial' {
   const answer = response.toLowerCase().trim().replace(/^[\s.,!?;:'"()[\]{}]+|[\s.,!?;:'"()[\]{}]+$/g, '').replace(/\s+/g, ' ');
   if (!answer) return 'unknown';
-  const forms = [card.word, ...(inflections[card.word] ?? [])];
+  const forms = formsOf(card.word);
   if (task === 'meaning_to_form') return forms.includes(answer) ? 'correct' : 'incorrect';
   if (task === 'form_to_meaning') {
     return card.meaning_zh.split(/[；、;]/).some((meaning) => meaning.trim() === answer) ? 'correct' : 'unknown';
@@ -82,4 +92,39 @@ export function scoreResponse(card: WordCard, task: VocabularyTask, response: st
   const tokens: string[] = answer.match(/[a-z]+/g) ?? [];
   // Target presence is not a grammar or collocation judgement.
   return forms.some((form) => tokens.includes(form)) ? 'unknown' : 'partial';
+}
+
+/** Unassisted form recall that was not an echo of feedback seen earlier the same day. */
+export function isIndependentRecall(attempt: AttemptRecord): boolean {
+  return attempt.task_type === 'meaning_to_form' && attempt.correctness === 'correct' && attempt.hints_used === 0
+    && attempt.phase !== 'reconstruction' && attempt.rating !== 'again' && attempt.gap_days !== 0;
+}
+
+/** A learner's own note for a word, if any. */
+export function hookOf(hooks: Record<string, string> | undefined, word: string): string | undefined {
+  return hooks && Object.hasOwn(hooks, word) ? hooks[word] : undefined;
+}
+
+const RECENT_MS = 4 * 3600000;
+/** Local days between two tries. A few hours never count as a day, so a round that crosses midnight stays one sitting. */
+export function gapDays(from: string, to: Date): number {
+  const then = new Date(from);
+  return to.getTime() - then.getTime() < RECENT_MS ? 0 : daysBetween(localDate(then), localDate(to));
+}
+
+/**
+ * Words whose form was recalled without help after a week or more and not missed
+ * since. Only these are steady enough to learn a look-alike or synonym against.
+ */
+export function firmWords(attempts: AttemptRecord[]): Set<string> {
+  const last = new Map<string, string>(), firm = new Set<string>();
+  for (const attempt of attempts) {
+    if (attempt.task_type !== 'meaning_to_form' || attempt.phase === 'reconstruction') continue;
+    const before = last.get(attempt.word);
+    const recalled = attempt.rating ? attempt.rating !== 'again' && attempt.correctness !== 'incorrect' : attempt.correctness === 'correct';
+    if (!recalled) firm.delete(attempt.word);
+    else if (before && attempt.hints_used === 0 && gapDays(before, new Date(attempt.created_at)) >= 7) firm.add(attempt.word);
+    last.set(attempt.word, attempt.created_at);
+  }
+  return firm;
 }
