@@ -88,4 +88,6 @@ lookup/LookupLayer.tsx (document-level tap → word, double tap → sentence) �
 
 ## Commits
 
+The public repository, github.com/LexisDZ/Lexis, names its objects with SHA-256 and the local one with SHA-1, so a plain `git push` is refused: commit and merge here, then run `.build-tools/publish/publish.py` in the main checkout and push from the repository beside it. Push and release only on request.
+
 Do not commit SDK/JDK, generated assets/build/APK, `local.properties`, keys, recordings, or `.test-artifacts`. Do commit source, docs, tests, and pinned content/licence files. `.baiduyun.uploading.cfg` files appear in every folder while the sync client works: scripts that list a folder must take only the file types they need.

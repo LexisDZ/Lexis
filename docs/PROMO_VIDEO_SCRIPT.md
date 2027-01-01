@@ -169,7 +169,7 @@ blender -b --factory-startup -P promo/encode.py -- $w/uhd $w/score1.wav dist/pro
 
 ## 第三支：赛博早朝
 
-3 分 46 秒，60 帧，成片在 `dist/promo-v3/`：4K、1080P、720P，和一个 27 MB 的 540P 供手机转发。源码在 [promo/court/](../promo/court)，台词表是 [write.py](../promo/court/write.py)。
+3 分 46 秒，60 帧，成片在 `dist/promo-v3/`：4K、1080P，和一个 27 MB 的 720P（30 帧）供手机转发。源码在 [promo/court/](../promo/court)，台词表是 [write.py](../promo/court/write.py)。
 
 **点子**：“赛博皇帝”这个梗里，皇帝是用户。所以看片的人就是皇帝：八位 AI 娘上朝，一人奏一件事，每件事就是应用的一项功能。两条笑点贯穿全片：哈基米（Gemini）离不开“极其”，GPT 离不开“不代表”，画面下方一直计数，最后 6 比 11，“防御龙，胜。”GPT 回一句“赢了，不代表我在乎”，又加一次。
 
@@ -220,7 +220,7 @@ python promo/music/voices_pick.py lines <Base 目录> <ASR 目录> $w/voices    
 python -P promo/music/score3.py --timing $w/voices $w/site/said.json          # 每句多长、多响：字幕和身体动作跟着它
 python -P promo/music/score3.py $w/score3.wav --voices=$w/voices
 $env:SCALE=2; node promo/first/render.mjs court/index.html $w/uhd $w/site 0 13559 1 4
-blender -b --factory-startup -P promo/encode.py -- $w/uhd $w/score3.wav dist/promo-v3/Lexis-promo-v3-4k.mp4 fps=60      # hd；small mb=150；tiny（540P、30 帧，手机转发用）
+blender -b --factory-startup -P promo/encode.py -- $w/uhd $w/score3.wav dist/promo-v3/Lexis-promo-v3-4k.mp4 fps=60      # 1080P 加 hd；手机转发用的 720P：把隔一帧的图另放一个文件夹，再用 small fps=30
 ```
 
 ## 发布前要补齐
