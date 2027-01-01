@@ -1,11 +1,13 @@
 /** What the learner's own records say, counted on the device: days in a row, what is kept over time, and how firm each word is. */
 import { daysBetween, firmWords, gapDays, localDate } from './local-content';
-import type { LearningExtension } from './learning-extension';
+import type { Deadline, LearningExtension } from './learning-extension';
 import type { AttemptRecord, WordProgress } from './types';
 
 type Records = { attempts: AttemptRecord[]; extension: LearningExtension };
 export function activeDays({ attempts, extension }: Records): Set<string> {
-  return new Set([...attempts, ...extension.events, ...(extension.tutor ?? []).filter((item) => item.agent === 'conversation_tutor')].map((item) => localDate(new Date(item.created_at))));
+  const days = new Set([...attempts, ...extension.events, ...(extension.tutor ?? []).filter((item) => item.agent === 'conversation_tutor')].map((item) => localDate(new Date(item.created_at))));
+  for (const day of extension.days ?? []) days.add(day);
+  return days;
 }
 /** Days in a row up to today. A day not yet begun does not break the row. */
 export function streak(days: Set<string>, today = localDate()): number {
@@ -46,15 +48,22 @@ export function firmness({ attempts, extension, progress }: Records & { progress
   };
 }
 
-/** Pace towards a date: what is done, what is left, and how many new words a day that takes. */
+/** Words whose form was asked at least once. */
+export const learntWords = (progress: Record<string, WordProgress>) => Object.keys(progress).filter((id) => id.endsWith(':meaning_to_form')).length;
+/** Pace towards a date: what was learnt since the goal was set, what is left, and how many new words a day that takes. */
 export interface Pace { daysLeft: number; learnt: number; target: number; needed: number; /** Minutes a day that pace costs once reviews have built up. */ minutes: number; onTrack: boolean; }
 /** The last days before the date are for reviews only. */
 const QUIET_DAYS = 5;
 /** Over a month one new word costs its first round and about five short reviews. */
 export const minutesFor = (newWords: number) => Math.max(5, Math.round(newWords * 7 * 18 / 60));
-export function paceOf(extension: LearningExtension, learnt: number, today = localDate()): Pace | null {
-  const { deadline, newLimit } = extension.profile;
+/** A goal from before 0.8.0 does not say where it started: what is left of it then becomes the goal from here on. */
+export function settledGoal(deadline: Deadline, met: number): Deadline { return deadline.from !== undefined ? deadline : { ...deadline, words: deadline.words > met ? deadline.words - met : deadline.words, from: met }; }
+/** The last days before a date that was set long enough ago are for reviews only. A trip next week has no time for that. */
+export const quietNow = (deadline: Deadline | undefined, today = localDate()) => Boolean(deadline?.since && deadline.date >= today && daysBetween(today, deadline.date) <= QUIET_DAYS && daysBetween(deadline.since, deadline.date) > QUIET_DAYS * 2);
+export function paceOf(extension: LearningExtension, met: number, today = localDate()): Pace | null {
+  const { newLimit } = extension.profile, deadline = extension.profile.deadline && settledGoal(extension.profile.deadline, met);
   if (!deadline || deadline.date < today) return null;
+  const learnt = Math.max(0, met - (deadline.from ?? 0));
   const daysLeft = daysBetween(today, deadline.date), days = Math.max(1, daysLeft - (daysLeft > QUIET_DAYS * 2 ? QUIET_DAYS : 0)), left = Math.max(0, deadline.words - learnt);
   const needed = Math.ceil(left / days);
   return { daysLeft, learnt, target: deadline.words, needed, minutes: minutesFor(needed), onTrack: needed <= newLimit };

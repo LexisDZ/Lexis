@@ -7,10 +7,11 @@ import type { ReadingAnswer, ReadingPassage } from '@/lib/types';
 import { AiAssistantPanel } from '../AiAssistantPanel';
 import { useArticleRead, useTip } from '../app/hooks';
 import { builtInArticles } from '@/lib/articles';
-import { finishStep } from '@/lib/daily-lesson';
-import { markArticleRead } from '@/lib/learning-review';
+import { articleDone } from '@/lib/daily-lesson';
+import { translateSentence } from '@/lib/learning-agents';
 import { loadDictionary, wordsIn } from '@/lib/lookup';
 import { OWN_TEXT } from '@/lib/material';
+import { useLookingAt } from '../companion/useCompanion';
 import { AppIcon } from '../AppIcon';
 import { LessonNext } from '../LessonNext';
 import { SentenceFeedback } from '../practice/SentenceFeedback';
@@ -23,28 +24,61 @@ import { useActiveClock } from '../useActiveClock';
 const GESTURE_HINT = '点一下单词看释义，双击句子看翻译。';
 export interface ReaderContext { lesson: LessonState; router: Router; aiEnabled: boolean; onSaved: () => void; }
 
-/** Words being learnt, found in any regular form, so that the text shows which ones it brings back. */
-function useLearning() {
+/** Words already practised, found in any regular form, so that the text shows which ones it brings back. The article's own new words look different: they were not met yet. */
+function useLearning(targets: string[] = []) {
   const [forms, setForms] = useState<Map<string, string>>(new Map());
   const [learning, setLearning] = useState<Set<string>>(new Set());
   useEffect(() => {
-    getLearningHub().then((hub) => setLearning(new Set([...Object.values(hub.progress).map((item) => item.word), ...hub.words.map((card) => card.word)].filter((word) => !Object.hasOwn(hub.extension.known ?? {}, word))))).catch(() => {});
+    getLearningHub().then((hub) => setLearning(new Set(Object.values(hub.progress).map((item) => item.word).filter((word) => !Object.hasOwn(hub.extension.known ?? {}, word))))).catch(() => {});
     loadDictionary().then((dictionary) => setForms(dictionary.forms)).catch(() => {});
   }, []);
-  return (token: string) => { const word = token.toLowerCase(); return learning.has(word) || learning.has(forms.get(word) ?? ''); };
+  return (token: string): 'met' | 'new' | null => { const word = token.toLowerCase(), base = forms.get(word) ?? ''; return learning.has(word) || learning.has(base) ? 'met' : targets.includes(word) || targets.includes(base) ? 'new' : null; };
 }
-function Paragraphs({ paragraphs, at }: { paragraphs: string[]; /** The one being read aloud. */ at: number | null }) {
-  const learning = useLearning(), row = useRef<HTMLParagraphElement>(null);
+function Paragraphs({ paragraphs, at, targets, chinese }: { paragraphs: string[]; /** The one being read aloud. */ at: number | null; targets?: string[]; /** Shown under each paragraph when the reader asks for it. */ chinese?: Array<string | undefined> | null }) {
+  const learning = useLearning(targets), row = useRef<HTMLParagraphElement>(null);
   useEffect(() => { row.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [at]);
-  return <>{paragraphs.map((paragraph, index) => <p className={`reading-paragraph ${at === index ? 'speaking' : ''}`} ref={at === index ? row : undefined} key={index}>{paragraph.split(/([A-Za-z]+(?:[-'’][A-Za-z]+)*)/).map((part, place) => place % 2 && learning(part) ? <mark key={place}>{part}</mark> : part)}</p>)}</>;
+  return <>{paragraphs.map((paragraph, index) => <div key={index}><p className={`reading-paragraph ${at === index ? 'speaking' : ''}`} ref={at === index ? row : undefined}>{paragraph.split(/([A-Za-z]+(?:[-'’][A-Za-z]+)*)/).map((part, place) => { const kind = place % 2 ? learning(part) : null; return kind ? <mark key={place} className={kind === 'new' ? 'later' : undefined}>{part}</mark> : part; })}</p>{chinese ? <p className="reading-chinese">{chinese[index] ?? '…'}</p> : null}</div>)}</>;
 }
 function ReadAloud({ paragraphs, onError, voice }: { paragraphs: string[]; onError: (message: string) => void; voice: ReturnType<typeof useReadAloud> }) {
-  return <button className="secondary-button read-aloud" onClick={() => { onError(''); if (voice.at === null) voice.play(); else voice.stop(); }}><AppIcon name={voice.at === null ? 'volume' : 'close'} size={18} />{voice.at === null ? '读给我听' : '停下'}</button>;
+  return <button className="chip" onClick={() => { onError(''); if (voice.at === null) voice.play(); else voice.stop(); }}><AppIcon name={voice.at === null ? 'volume' : 'close'} size={16} />{voice.at === null ? '读给我听' : '停下'}</button>;
+}
+/** The Chinese of an article: from the app for its own ones, from the learner's model for the rest, one paragraph after another. */
+function useChinese(paragraphs: string[], own: string[] | undefined, onError: (message: string) => void) {
+  const [shown, setShown] = useState(false);
+  const [lines, setLines] = useState<Array<string | undefined>>([]);
+  // One run at a time: hiding ends it, showing again goes on where it stopped, and a paragraph under way is not asked for twice.
+  const run = useRef(0), asked = useRef(new Map<number, Promise<string>>());
+  useEffect(() => () => { run.current++; }, []);
+  async function toggle() {
+    const mine = ++run.current;
+    setShown(!shown);
+    if (shown || own) return;
+    onError('');
+    for (const [at, paragraph] of paragraphs.entries()) {
+      if (run.current !== mine) return;
+      try {
+        const line = asked.current.get(at) ?? translateSentence(paragraph.slice(0, 1500)).then(({ text }) => text);
+        asked.current.set(at, line);
+        const text = await line;
+        setLines((all) => { const next = [...all]; next[at] = text; return next; });
+      } catch (error) { asked.current.delete(at); if (run.current === mine) { onError(error instanceof Error ? error.message : '没有翻译成功，请重试。'); setShown(false); run.current++; } return; }
+    }
+  }
+  return { shown, toggle, lines: shown ? own ?? lines : null };
+}
+/** One question with three answers. Which one is right shows at once, with the line in the text that says so. */
+function Choice({ question, at, onAnswer }: { question: { question: string; answer: string; evidence_quote: string; wrong: string[] }; at: number; onAnswer: (right: boolean) => void }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  // The same order every time, and not always the first one.
+  const options = useMemo(() => { const all = [...question.wrong], place = ([...question.question].reduce((sum, char) => sum + char.charCodeAt(0), at) % (all.length + 1)); all.splice(place, 0, question.answer); return all; }, [question, at]);
+  return <div className="quiz"><p>{question.question}</p>
+    {options.map((option) => <button key={option} className={`quiz-option ${picked && option === question.answer ? 'right' : picked === option ? 'wrong' : ''}`} disabled={Boolean(picked)} onClick={() => { setPicked(option); onAnswer(option === question.answer); }}>{option}</button>)}
+    {picked ? <p className="quiz-why" role="status">{picked === question.answer ? '对了。' : '再看看这句：'}<q>{question.evidence_quote}</q></p> : null}</div>;
 }
 /** The end of an article: it counts as read, and there is a next thing to do. */
-function Done({ id, text, title, context, read }: { id: string; text: string; title: string; context: ReaderContext; read: () => void }) {
+function Done({ id, text, title, context, read, spent }: { id: string; text: string; title: string; context: ReaderContext; read: () => void; /** Milliseconds with the article on screen. */ spent: () => number }) {
   const [done, setDone] = useState(false);
-  if (!done) return <button className="primary-button big center" onClick={() => markArticleRead(id).then(() => finishStep('read')).catch(() => {}).then(() => { setDone(true); read(); context.onSaved(); })}>读完了</button>;
+  if (!done) return <button className="primary-button big center" onClick={() => articleDone(id, wordsIn(text).length, spent()).catch(() => {}).then(() => { setDone(true); read(); context.onSaved(); })}>读完了</button>;
   return <div className="panel stack">
     <h2>读了 {wordsIn(text).length} 个词</h2>
     {context.aiEnabled ? <button className="secondary-button" onClick={() => context.router.replace({ name: 'conversation', scene: `聊聊《${title}》`.slice(0, 200), about: text })}>聊聊这篇</button> : null}
@@ -63,6 +97,7 @@ function PassageReader({ id, context }: { id: string; context: ReaderContext }) 
   const [error, setError] = useState('');
   const request = useRef(0);
   const saving = useRef(false);
+  const clock = useActiveClock(id);
 
   useEffect(() => {
     getReadingPassages().then((list) => setPassage(list.find((item) => item.id === id) ?? null)).catch(() => setError('读取文章失败。'));
@@ -84,6 +119,7 @@ function PassageReader({ id, context }: { id: string; context: ReaderContext }) 
   const end = useArticleRead(id, answer ? undefined : passage?.paragraphs.join(' '));
   const voice = useReadAloud(passage?.paragraphs ?? [], setVoiceError);
   const article = useLookupScope({ sentenceAction: { label: '复述这句话', run: explain } });
+  useLookingAt(answer ? { kind: 'sentence', text: answer.selected_text } : passage ? { kind: 'text', text: `${passage.title}\n${passage.paragraphs.join('\n')}`.slice(0, 1500) } : null);
 
   async function save() {
     if (!passage || !answer || !retelling.trim() || saving.current || saved) return;
@@ -120,10 +156,10 @@ function PassageReader({ id, context }: { id: string; context: ReaderContext }) 
       <h2>{passage.title}</h2>
       {tip ? <p className="tip">{GESTURE_HINT}</p> : null}
       <ReadAloud paragraphs={passage.paragraphs} voice={voice} onError={setVoiceError} />
-      <Paragraphs paragraphs={passage.paragraphs} at={voice.at} />
+      <Paragraphs paragraphs={passage.paragraphs} at={voice.at} targets={passage.focus_words} />
       <div ref={end} />
     </article>
-    <Done id={id} text={passage.paragraphs.join(' ')} title={passage.title} context={context} read={voice.stop} />
+    <Done id={id} text={passage.paragraphs.join(' ')} title={passage.title} context={context} read={voice.stop} spent={clock.elapsed} />
     {voiceError ? <p className="hook-box" role="status">{voiceError}</p> : null}
     {error ? <div className="error" role="alert">{error}</div> : null}
   </section>;
@@ -153,8 +189,12 @@ export function PersonalReader({ id, given, context }: { id: string; given?: Rea
   const tip = useTip('read', 3, true, id);
   const end = useArticleRead(id, active?.text);
   const article = useLookupScope({ onLookup: () => setHint(true) });
-  const paragraphs = useMemo(() => active?.text.split(/\n+/).filter((line) => line.trim()) ?? [], [active]);
+  // A pasted text often starts with its own title, which already stands above.
+  const paragraphs = useMemo(() => { const lines = active?.text.split(/\n+/).filter((line) => line.trim()) ?? []; return lines.length > 1 && lines[0].trim() === active?.title.trim() ? lines.slice(1) : lines; }, [active]);
+  const chinese = useChinese(paragraphs, active?.translation, setMessage);
+  const [quiz, setQuiz] = useState<Record<number, boolean>>({});
   const voice = useReadAloud(paragraphs, setMessage);
+  useLookingAt(active && !hidden ? { kind: 'text', text: `${active.title}\n${active.text}`.slice(0, 1500) } : null);
 
   useEffect(() => {
     if (given) return;
@@ -192,17 +232,21 @@ export function PersonalReader({ id, given, context }: { id: string; given?: Rea
       <h2>{active.title}</h2>
       {hidden ? <p className="tip">原文先收起来了。</p> : <div ref={article}>
         {tip ? <p className="tip">{GESTURE_HINT}</p> : null}
-        <ReadAloud paragraphs={paragraphs} voice={voice} onError={setMessage} />
-        <Paragraphs paragraphs={paragraphs} at={voice.at} />
+        <div className="chip-row reader-tools"><ReadAloud paragraphs={paragraphs} voice={voice} onError={setMessage} />
+          {active.translation || aiEnabled ? <button className="chip" aria-pressed={chinese.shown} onClick={() => { setHint(true); chinese.toggle(); }}>{chinese.shown ? '收起译文' : '看译文'}</button> : null}
+          {aiEnabled ? <button className="chip" onClick={() => context.router.push({ name: 'assistant', looking: { kind: 'text', text: `${active.title}\n${active.text}`.slice(0, 1500) } })}><AppIcon name="spark" size={16} />问它</button> : null}</div>
+        {active.glossary?.length ? <details className="fold glossary"><summary>先认几个词</summary><dl>{active.glossary.map((item) => <div key={item.word}><dt>{item.word}</dt><dd>{item.meaning_zh}</dd></div>)}</dl></details> : null}
+        <Paragraphs paragraphs={paragraphs} at={voice.at} targets={active.generation?.targets} chinese={chinese.lines} />
       </div>}
       <div ref={end} />
     </article>
     {active.generation ? <details className="fold"><summary>读懂了吗？</summary><div className="stack">
-      {active.generation.questions.map((question, index) => <label key={index}>{question.question}
+      {active.generation.questions.map((question, index) => question.wrong?.length ? <Choice key={index} at={index} question={{ ...question, wrong: question.wrong }} onAnswer={(right) => setQuiz((all) => ({ ...all, [index]: right }))} /> : <label key={index}>{question.question}
         <textarea maxLength={1000} value={answers[index] ?? ''} onChange={(event) => setAnswers({ ...answers, [index]: event.target.value })} />
         {showAnswers ? <span className="hook-box">参考：{question.answer}<br />原文：{question.evidence_quote}</span> : null}
       </label>)}
-      <button className="secondary-button" onClick={() => { setShowAnswers(true); setHint(true); }}>看参考答案</button>
+      {active.generation.questions.every((question) => question.wrong?.length) ? Object.keys(quiz).length === active.generation.questions.length ? <p role="status">{active.generation.questions.length} 题对了 {Object.values(quiz).filter(Boolean).length} 题。</p> : null
+        : <button className="secondary-button" onClick={() => { setShowAnswers(true); setHint(true); }}>看参考答案</button>}
     </div></details> : null}
     <details className="fold"><summary>用自己的话说一遍</summary><div className="stack">
       {active.generation ? <><p>{active.generation.retell_task}</p><p>{active.generation.transfer_task}</p></> : null}
@@ -213,7 +257,7 @@ export function PersonalReader({ id, given, context }: { id: string; given?: Rea
       <button className="primary-button" disabled={busy || !answer.trim()} onClick={save}>保存</button>
     </div></details>
     {message ? <p role="status" className="hook-box">{message}</p> : null}
-    <Done id={id} text={active.text} title={active.title} context={context} read={voice.stop} />
+    <Done id={id} text={active.text} title={active.title} context={context} read={voice.stop} spent={clock.elapsed} />
     <p className="tip center">{active.generation ? `AI 写的（${active.generation.model}），没有人工核对${active.generation.check ? `。写完自查过：你可能不认识的词约占 ${Math.round(active.generation.check.share * 100)}%${active.generation.check.rewritten ? '，重写过一次' : ''}` : ''}` : active.source_url === OWN_TEXT ? '我添加的文章' : `来源：${active.source_url}`}</p>
   </section>;
 }

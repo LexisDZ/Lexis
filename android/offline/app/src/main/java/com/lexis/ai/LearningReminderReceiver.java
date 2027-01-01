@@ -27,6 +27,6 @@ public class LearningReminderReceiver extends BroadcastReceiver {
   NotificationManager manager=(NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);
   if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(new NotificationChannel("practice","学习提醒",NotificationManager.IMPORTANCE_DEFAULT));
   PendingIntent open=PendingIntent.getActivity(context,503,new Intent(context,MainActivity.class),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-  try{manager.notify(502,new NotificationCompat.Builder(context,"practice").setSmallIcon(com.lexis.ai.R.drawable.ic_launcher).setContentTitle("给英语一点时间").setContentText(saved.getString("text","回忆几个词，或读一小段。")).setContentIntent(open).setAutoCancel(true).build());}catch(SecurityException ignored){}
+  try{manager.notify(502,new NotificationCompat.Builder(context,"practice").setSmallIcon(com.lexis.ai.R.drawable.ic_note).setContentTitle("给英语一点时间").setContentText(saved.getString("text","回忆几个词，或读一小段。")).setContentIntent(open).setAutoCancel(true).build());}catch(SecurityException ignored){}
  }
 }

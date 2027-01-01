@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used instead of src/companions/res in a build without the characters. -->
+<resources>
+    <item name="icon_deepseek" type="mipmap">@mipmap/lexis</item>
+    <item name="icon_claude" type="mipmap">@mipmap/lexis</item>
+    <item name="icon_gpt" type="mipmap">@mipmap/lexis</item>
+    <item name="icon_grok" type="mipmap">@mipmap/lexis</item>
+    <item name="icon_qwen" type="mipmap">@mipmap/lexis</item>
+    <item name="icon_kimi" type="mipmap">@mipmap/lexis</item>
+    <item name="icon_glm" type="mipmap">@mipmap/lexis</item>
+    <item name="icon_gemini" type="mipmap">@mipmap/lexis</item>
+</resources>

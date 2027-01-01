@@ -1,55 +1,81 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { hasNativeAudio, nativeAudio } from '@/lib/learning-audio';
+import { hush, sayIt, systemRate } from '@/lib/voice';
+import { findSounds } from '@/lib/word-sounds';
 
-/** Speaks English through native TTS on Android and Web Speech in the browser. */
-export function speakText(text: string, onError: (message: string) => void) {
-  if (hasNativeAudio()) {
-    nativeAudio.speak({ text }).catch((e) => onError(e.message ?? '朗读不可用'));
-    return;
-  }
-  if (!('speechSynthesis' in window)) {
-    onError('此设备没有可用朗读，请使用支持语音的系统 WebView。');
-    return;
-  }
-  speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'en-US';
-  utterance.rate = 0.85;
-  utterance.onerror = () => onError('朗读失败，请安装系统英语语音包。');
-  speechSynthesis.speak(utterance);
+/** Counts what was asked for, so that something slower to begin never talks over what came after it. */
+let turn = 0, systemTalks = 0;
+function quietSystem() {
+  if (!systemTalks) return;
+  if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+  if (hasNativeAudio()) nativeAudio.cancel().catch(() => {});
 }
-
-/** Speaks and waits until it is over; rejects when speech is not available, resolves early when it is stopped. */
-export function speakToEnd(text: string): Promise<void> {
-  if (hasNativeAudio()) return nativeAudio.speak({ text, wait: true });
+/** The phone's or the browser's own voice: for Chinese, and wherever the app's voice cannot read or is switched off. A voice that never reports back must not hold up what comes after it. */
+function systemSpeaks(text: string, lang: 'en' | 'zh'): Promise<void> {
+  let timer: ReturnType<typeof setTimeout>;
+  const mine = systemTalks = turn;
+  const silent = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(Error('朗读没有回应，请检查系统的语音设置。')), 8000 + text.length * (lang === 'zh' ? 450 : 190)); });
+  return Promise.race([systemUntilDone(text, lang), silent]).finally(() => { clearTimeout(timer); if (systemTalks === mine) systemTalks = 0; });
+}
+function systemUntilDone(text: string, lang: 'en' | 'zh'): Promise<void> {
+  if (hasNativeAudio()) return nativeAudio.speak({ text, wait: true, lang, rate: lang === 'zh' ? 1 : systemRate() });
   return new Promise((resolve, reject) => {
-    if (!('speechSynthesis' in window)) { reject(Error('此设备没有可用朗读。')); return; }
+    if (!('speechSynthesis' in window)) { reject(Error('此设备没有可用朗读，请使用支持语音的系统 WebView。')); return; }
     speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'en-US';
-    utterance.rate = 0.85;
+    utterance.lang = lang === 'zh' ? 'zh-CN' : 'en-US';
+    utterance.rate = lang === 'zh' ? 1 : systemRate();
     utterance.onend = () => resolve();
     utterance.onerror = (event) => event.error === 'canceled' || event.error === 'interrupted' ? resolve() : reject(Error('朗读失败，请安装系统英语语音包。'));
     speechSynthesis.speak(utterance);
   });
 }
+/** English in the app's own voice first. `inside` is a sentence with the word in it: "a record" and "to record" sound different. */
+async function speak(text: string, lang: 'en' | 'zh', { inside, then, onNote }: { inside?: string; then?: string; onNote?: (message: string) => void } = {}): Promise<void> {
+  const mine = ++turn, on = () => turn === mine;
+  hush();
+  quietSystem();
+  if (lang === 'en') {
+    const outcome = await sayIt({ text, inside }, on, { then });
+    if (outcome.how === 'spoken' || outcome.how === 'stopped' || !on()) return;
+    if (outcome.how === 'unknown') {
+      // A word to be learnt is not read by guesswork while another voice may know it.
+      findSounds(outcome.words);
+      try { await systemSpeaks(text, lang); } catch (error) {
+        const rough = on() ? await sayIt({ text, inside }, on, { guess: true }) : null;
+        if (rough && rough.how !== 'spoken' && rough.how !== 'stopped') throw error;
+        if (on()) onNote?.('发音词典里没有这个词，读音是按拼写推测的。');
+        return;
+      }
+      if (on()) onNote?.('发音词典里没有这个词，用的是手机自带的语音。');
+      return;
+    }
+  }
+  await systemSpeaks(text, lang);
+}
+/** Speaks and comes back at once; `onNote` hears what went wrong, or that a word was read in another way. */
+export function speakText(text: string, onNote: (message: string) => void, inside?: string) {
+  speak(text, 'en', { inside, onNote }).catch((error) => onNote(error?.message ?? '朗读不可用'));
+}
+/** Speaks and waits until it is over; rejects when speech is not available, resolves early when it is stopped. `then` is made ready meanwhile. */
+export const speakToEnd = (text: string, lang: 'en' | 'zh' = 'en', more: { inside?: string; then?: string } = {}): Promise<void> => speak(text, lang, more);
 /** Reads an article one paragraph after another; `at` is the paragraph being read. */
 export function useReadAloud(paragraphs: string[], onError: (message: string) => void) {
   const [at, setAt] = useState<number | null>(null);
-  const turn = useRef(0);
-  const stop = () => { turn.current++; setAt(null); stopSpeaking(); };
-  useEffect(() => () => { turn.current++; stopSpeaking(); }, []);
+  const round = useRef(0);
+  const stop = () => { round.current++; setAt(null); stopSpeaking(); };
+  useEffect(() => () => { round.current++; stopSpeaking(); }, []);
   async function play(from = 0) {
-    const mine = ++turn.current;
+    const mine = ++round.current;
     try {
       for (let index = from; index < paragraphs.length; index++) {
-        if (turn.current !== mine) return;
+        if (round.current !== mine) return;
         setAt(index);
-        await speakToEnd(paragraphs[index]);
+        await speakToEnd(paragraphs[index], 'en', { then: paragraphs[index + 1] });
       }
-    } catch (error) { if (turn.current === mine) onError(error instanceof Error ? error.message : '朗读失败。'); }
-    if (turn.current === mine) setAt(null);
+    } catch (error) { if (round.current === mine) onError(error instanceof Error ? error.message : '朗读失败。'); }
+    if (round.current === mine) setAt(null);
   }
   return { at, play, stop };
 }
@@ -75,6 +101,8 @@ export async function listenOnce(): Promise<string> {
 }
 
 export function stopSpeaking() {
+  turn++;
+  hush();
   if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
   if (hasNativeAudio()) nativeAudio.cancel().catch(() => {});
 }

@@ -4,7 +4,7 @@ import type { ReadingExplanation, SentenceParse } from '@/lib/agent-learning-con
 import { breakDownSentence, explainInReading, savedBreakdown, translateSentence } from '@/lib/learning-agents';
 import { markKnown } from '@/lib/api';
 import { addLookupWord, getLearningHub } from '@/lib/learning-hub';
-import { glossSentence, learnableForms, loadDictionary, lookupWord, sentenceAt, wordAt, wordsIn, type Dictionary, type DictionaryEntry } from '@/lib/lookup';
+import { glossSentence, learnableForms, loadDictionary, lookupWord, modernPhonetic, sentenceAt, wordAt, wordsIn, type Dictionary, type DictionaryEntry } from '@/lib/lookup';
 import { AppIcon } from '../AppIcon';
 import { onBack } from '../app/back';
 import { speakText } from '../practice/audio';
@@ -327,9 +327,9 @@ export function LookupProvider({ routeKey, onOpenAiSettings, onLibraryChanged, r
     return <>
       <div className="lookup-head">
         <div className="lookup-title">
-          {target.kind === 'word' ? <><strong className="lookup-word">{target.word}</strong>{exact?.phonetic ? <span className="phonetic">/{exact.phonetic}/</span> : null}</> : <strong>句子翻译</strong>}
+          {target.kind === 'word' ? <><strong className="lookup-word">{target.word}</strong>{exact && modernPhonetic(exact.phonetic, exact.word) ? <span className="phonetic">/{modernPhonetic(exact.phonetic, exact.word)}/</span> : null}</> : <strong>句子翻译</strong>}
         </div>
-        <button className="icon-button plain" aria-label="朗读" onClick={() => speakText(target.kind === 'word' ? target.word : target.sentence, setMessage)}><AppIcon name="volume" size={20} /></button>
+        <button className="icon-button plain" aria-label="朗读" onClick={() => speakText(target.kind === 'word' ? target.word : target.sentence, setMessage, target.sentence)}><AppIcon name="volume" size={20} /></button>
         <button className="icon-button plain" aria-label="关闭释义" onClick={close}><AppIcon name="close" size={20} /></button>
       </div>
 
@@ -362,7 +362,7 @@ export function LookupProvider({ routeKey, onOpenAiSettings, onLibraryChanged, r
 
       {dictionary && target.kind === 'word' ? entries.length
         ? <div className="lookup-entries">{entries.map((item) => <div key={item.word}>
-          {item !== exact ? <p className="lookup-lemma">{item.word}{item.phonetic ? <span className="phonetic">/{item.phonetic}/</span> : null}</p> : null}
+          {item !== exact ? <p className="lookup-lemma">{item.word}{modernPhonetic(item.phonetic, item.word) ? <span className="phonetic">/{modernPhonetic(item.phonetic, item.word)}/</span> : null}</p> : null}
           {item.senses.map((sense) => <p key={sense}>{sense}</p>)}
         </div>)}</div>
         : <p className="muted">本机词典里没有这个词。开启 AI 后可以用下面的“AI 语境讲解”。</p> : null}

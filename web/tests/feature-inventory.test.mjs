@@ -2,6 +2,7 @@
  * Everything the app can do, done once through the real screens and checked in the stored data. Screens get
  * simplified; this list is what must survive it. Remove an entry only when the feature itself is dropped on purpose.
  */
+import { readState, writeOldState, picture } from './page-state.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import http from 'node:http';
@@ -14,7 +15,7 @@ const web = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = join(web, 'build'), output = resolve(web, '../.test-artifacts');
 mkdirSync(output, { recursive: true });
 if (!existsSync(join(build, 'index.html'))) throw new Error('Run npm run build before browser tests.');
-const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain' };
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.webp': 'image/webp' };
 const server = http.createServer((request, response) => {
   const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
   const path = resolve(build, '.' + (pathname === '/' ? '/index.html' : pathname));
@@ -43,13 +44,9 @@ async function learner({ guide = false } = {}) {
   const open = async (...names) => { await home(); for (const name of names) await tap(name); };
   const fold = (text, scope = page) => scope.locator('summary').filter({ hasText: text }).first().click();
   const says = (text, exact = true) => page.getByText(text, { exact }).first().waitFor();
-  const state = () => page.evaluate(() => new Promise((resolve, reject) => {
-    const request = indexedDB.open('lexis-offline-v1', 2);
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => { const db = request.result, tx = db.transaction('learning', 'readonly'), get = tx.objectStore('learning').get('state'); get.onsuccess = () => resolve(get.result); tx.oncomplete = () => db.close(); };
-  }));
+  const state = () => page.evaluate(readState);
   const feature = async (name, run) => {
-    try { await run(); done.push(name); } catch (error) { failed.push(`${name}\n    ${error.message.split('\n').slice(0, 4).join('\n    ')}`); await page.screenshot({ path: join(output, `feature-failed-${failed.length}.png`) }); }
+    try { await run(); done.push(name); } catch (error) { failed.push(`${name}\n    ${error.message.split('\n').slice(0, 4).join('\n    ')}`); await picture(page, { path: join(output, `feature-failed-${failed.length}.png`) }); }
   };
   const saved = async (name) => { const wait = page.waitForEvent('download'); await tap(name); return readFileSync(await (await wait).path(), 'utf8'); };
   return { context, page, errors, button, tap, home, open, fold, says, state, feature, saved };
@@ -76,20 +73,20 @@ async function withoutAi() {
   await feature('首页：临时改这一轮的时长', async () => {
     await open(); await page.locator('.ring-minutes').click();
     await group('今天学多久').getByRole('button', { name: '10 分' }).click();
-    assert.equal(await group('今天学多久').getByRole('button', { name: '10 分' }).getAttribute('aria-pressed'), 'true');
+    await group('今天学多久').getByRole('button', { name: '10 分', pressed: true }).waitFor(); assert.deepEqual([(await state()).extension.lesson.minutes, (await state()).extension.profile.dailyMinutes], [10, 45], 'only today changes');
   });
   await feature('背词：提示、自动朗读开关', async () => {
-    await page.locator('.start-button').click(); await tap('给点提示'); await says('个字母', false);
+    await page.locator('.start-button').click(); await page.locator('.answer-reveal.study').getByText('analyze', { exact: true }).waitFor(); await tap('先考考我'); await tap('给点提示'); await says('个字母', false);
     await page.locator('.fold.quiet > summary').click();
-    await page.getByLabel('看答案时自动朗读').uncheck();
+    await page.getByLabel('自动朗读').uncheck();
     assert.equal(await page.evaluate(() => localStorage.getItem('lexis-auto-speak')), '0');
-    await page.getByLabel('看答案时自动朗读').check();
+    await page.getByLabel('自动朗读').check();
     await answer.fill('analyze'); await tap('看答案'); await says('对了（看过提示）'); await tap('想起来了');
     const last = (await state()).attempts.at(-1);
     assert.deepEqual([last.word, last.hints_used], ['analyze', 1]);
   });
   await feature('背词：四档评分、朗读、用法、为什么背、跳到任意一个', async () => {
-    await answer.fill('evidence'); await tap('看答案');
+    await tap('先考考我'); await answer.fill('evidence'); await tap('看答案');
     for (const name of ['忘了', '模糊', '记得', '很熟']) await button(name).waitFor();
     await page.getByRole('button', { name: '朗读 evidence' }).click();
     await fold('用法和造句'); for (const name of ['搭配', '词族', '构词', '联想']) await page.locator('.word-card').getByRole('heading', { name }).waitFor();
@@ -99,11 +96,15 @@ async function withoutAi() {
   await feature('背词：背完整轮，看结果，接着上今天的课', async () => {
     for (let guard = 0; guard < 40 && !await page.getByRole('heading', { name: '背完了' }).count(); guard++) {
       if (await button('下一个').count()) { await tap('下一个'); continue; }
+      if (await button('记一下').count()) { await tap('记一下'); await page.waitForTimeout(60); continue; }
       await tap('看答案'); await page.locator('.rating-button').first().waitFor();
       await page.locator('.rating-button').nth(1).click(); await page.waitForTimeout(40);
     }
     await page.getByLabel('本轮结果').waitFor(); await page.getByRole('button', { name: /^下一步：/ }).waitFor(); await tap('今天先到这');
     await page.locator('.today-page').waitFor();
+  });
+  await feature('首页：今天不想做的那一步可以跳过', async () => {
+    const before = await page.locator('.start-button').innerText(); await page.locator('.skip-step').click(); await page.locator('.lesson-steps .skipped').first().waitFor(); assert.notEqual(await page.locator('.start-button').innerText(), before); assert.equal((await state()).extension.lesson.skipped.length, 1);
   });
 
   await feature('词库：搜索、听发音、记自己的联想', async () => {
@@ -129,17 +130,30 @@ async function withoutAi() {
     await open('今天', '更多练习', '听写'); await tap('听发音');
     // The latest words come first.
     const latest = [...new Set((await state()).attempts.map((attempt) => attempt.word))].reverse();
-    await page.getByLabel('你的回答').fill(latest[0]); await tap('保存'); await says('对了。');
-    await tap('下一个'); await page.getByLabel('你的回答').fill('zzz'); await tap('保存'); await says('正确答案：' + latest[1]);
+    await page.getByLabel('你的回答').fill(latest[0]); await tap('看对不对'); await says('对了。');
+    await tap('下一个'); await page.getByLabel('你的回答').fill('zzz'); await tap('看对不对'); await says('正确答案：' + latest[1]);
   });
   await feature('练习：写作三步', async () => {
     await open('更多练习', '写作');
     for (const step of [1, 2, 3]) { await page.getByLabel('你的回答').fill('I analyze step ' + step + '.'); await tap('保存'); await tap(step < 3 ? '下一步' : '下一个'); }
   });
   await feature('练习：跟读录音能回放并保存', async () => {
-    await open('更多练习', '跟读'); await tap('录音'); await page.waitForTimeout(900); await tap('停止录音');
-    await page.locator('audio').waitFor(); await tap('保存'); await says('已保存。');
+    await open('更多练习', '跟读'); await fold('录下来自己听'); await tap('录音'); await page.waitForTimeout(2500); await tap('停止录音');
+    await page.locator('audio').waitFor(); await tap('保存这段录音'); await says('已保存。');
     assert.ok((await state()).extension.events.at(-1).audio_data.length > 500);
+  });
+  await feature('练习：跟读时手机听，没听清的词标出来', async () => {
+    await page.evaluate(() => { window.said = ''; const host = window; host.SpeechRecognition = host.webkitSpeechRecognition = class { start() { setTimeout(() => { this.onresult({ results: [[{ transcript: host.said }]] }); this.onend(); }, 60); } stop() {} }; });
+    await tap('下一个'); const line = await page.locator('.selected-quote').innerText(), words = line.split(' '); await page.evaluate((text) => { window.said = text; }, words.slice(0, -1).join(' '));
+    await tap('开始读'); await page.locator('.said-line .missed').first().waitFor(); assert.equal(await page.locator('.said-line .missed').count(), 1); const before = (await state()).extension.events.length; await page.evaluate((text) => { window.said = text; }, line); await tap('再读一遍'); await says('每个词都听清了。'); assert.equal((await state()).extension.events.length, before, 'a second go is practice, not another record');
+  });
+  await feature('听着学：先念词，停一下，再说意思，然后读文章', async () => {
+    await page.evaluate(() => { localStorage.setItem('lexis-voice', 'system'); window.spoken = []; window.speechSynthesis.speak = (item) => { window.spoken.push([item.lang, item.text]); setTimeout(() => item.onend?.(new Event('end')), 5); }; });
+    await open('更多练习', '听着学'); await tap('播放'); await says('想一想…'); await page.waitForFunction(() => window.spoken.length >= 4, null, { timeout: 9000 }); const said = await page.evaluate(() => window.spoken); assert.deepEqual([said[0][0], said[1][0], said[2][1]], ['en-US', 'zh-CN', said[0][1]]); await tap('暂停'); await tap('下一个'); await page.evaluate(() => localStorage.removeItem('lexis-voice'));
+  });
+  await feature('朗读声音：四种声音和手机自带的，正常或慢一点', async () => {
+    await open('设置', '朗读声音'); for (const name of ['英音男声', '美音女声', '美音男声', '手机自带', '英音女声']) { await page.getByRole('radio', { name }).click(); assert.equal(await page.getByRole('radio', { name }).getAttribute('aria-checked'), 'true'); }
+    await tap('慢一点'); assert.deepEqual(await page.evaluate(() => [localStorage.getItem('lexis-voice'), localStorage.getItem('lexis-voice-slow')]), ['bf_isabella', '1']); await tap('正常');
   });
   await feature('说错的：自己记一条、看当时的回答、重做', async () => {
     await open('更多练习', '说错的'); await tap('＋ 记一条'); await page.getByLabel('错题题目').fill('描述图表'); await page.getByLabel('错题原回答').fill('many evidences');
@@ -184,7 +198,7 @@ async function withoutAi() {
   await feature('隔天抽查：两天后首页有提示并能作答', async () => {
     await home(); await page.clock.setFixedTime(Date.now() + 2 * 86400000); await page.reload({ waitUntil: 'networkidle' });
     await open('更多练习'); await page.locator('.menu-row').filter({ hasText: '隔天抽查' }).getByText(/\d+ 个/).waitFor(); await tap('隔天抽查'); const before = (await state()).extension.events.length;
-    await page.getByLabel('你的回答').fill('analyze'); await tap('保存'); await page.getByRole('status').filter({ hasText: /对了|正确答案/ }).waitFor();
+    await page.getByLabel('你的回答').fill('analyze'); await tap('看对不对'); await page.getByRole('status').filter({ hasText: /对了|正确答案/ }).waitFor();
     const events = (await state()).extension.events; assert.equal(events.length, before + 1); assert.equal(events.at(-1).activity, 'delayed'); assert.ok(events.at(-1).delay_days >= 1);
   });
   await feature('到期复习：两天后首页安排复习', async () => {
@@ -235,7 +249,7 @@ async function withAi() {
     const sheet = page.getByRole('dialog', { name: '句子翻译' });
     await open('阅读', 'A New Paradigm for Language Learning'); await tapWord(page, '.reading-paragraph', 'cognitive', 2); await tap('看不懂？拆开讲'); await sheet.getByRole('alert').waitFor();
     await tap('看不懂？拆开讲'); await sheet.getByRole('heading', { name: '先看主干' }).waitFor(); assert.equal(await sheet.locator('.lookup-breakdown li').count(), 4);
-    await sheet.getByText('光靠技术是不够的', { exact: true }).waitFor(); await sheet.getByText('容易看错的地方').waitFor(); await page.screenshot({ path: join(output, 'sentence-breakdown.png') });
+    await sheet.getByText('光靠技术是不够的', { exact: true }).waitFor(); await sheet.getByText('容易看错的地方').waitFor(); await picture(page, { path: join(output, 'sentence-breakdown.png') });
     const top = async (selector) => (await sheet.locator(selector).first().boundingBox()).y; assert.ok(await top('.lookup-breakdown') < await top('.gloss-list'), 'the breakdown comes before the word list');
     await sheet.locator('.gloss-list button').first().click(); await page.locator('.lookup-word').waitFor(); await page.getByRole('button', { name: '回到整句', exact: false }).click(); await sheet.getByRole('heading', { name: '先看主干' }).waitFor();
     const before = calls.length; await tap('关闭释义'); await tapWord(page, '.reading-paragraph', 'cognitive', 2); await sheet.getByText('本机已保存的拆解', { exact: false }).waitFor(); assert.equal(calls.length, before); await tap('关闭释义');
@@ -280,24 +294,21 @@ async function reviewed() {
     await open('设置', '学习复盘'); await says('背一阵，AI 会帮你复盘'); await says('0 / 30'); await tap('去连接 AI'); await page.getByLabel('服务商').waitFor();
   });
   // Fourteen tries a word, three days apart: enough recalls for a review without reading anything.
-  await page.evaluate(() => new Promise((resolve, reject) => {
+  const old = await state(), day = 86400000, today = new Date().toLocaleDateString('sv-SE');
+  {
     const words = ['analyze', 'evidence', 'consequence', 'significant', 'interpret', 'assumption', 'derive', 'evaluate', 'coherent', 'synthesize', 'mitigate', 'paradigm'], weak = ['derive', 'evaluate', 'coherent', 'mitigate'];
-    const request = indexedDB.open('lexis-offline-v1', 2); request.onerror = () => reject(request.error);
-    request.onsuccess = () => { const db = request.result, tx = db.transaction('learning', 'readwrite'), records = tx.objectStore('learning'), get = records.get('state');
-      get.onsuccess = () => { const value = get.result, day = 86400000, today = new Date().toLocaleDateString('sv-SE');
-        value.batches = [{ ...value.batches[0], words, target_size: words.length }]; value.attempts = []; value.progress = {};
-        for (let turn = 0; turn < 14; turn++) for (const [at, word] of words.entries()) { const missed = weak.includes(word) && turn % 3 !== 0, typed = missed ? (word === 'evaluate' ? 'evacuate' : null) : word;
-          value.attempts.push({ id: word + turn, target_id: 'word:' + word + ':meaning_to_form', word, task_type: 'meaning_to_form', response: typed, correctness: typed === word ? 'correct' : typed ? 'incorrect' : 'unknown', confidence: null, hints_used: 0, latency_ms: 4000, created_at: new Date(Date.now() - (42 - turn * 3) * day + at * 1000).toISOString(), scheduler_version: 'evidence-v3', phase: typed ? 'retrieval' : 'study', rating: missed ? 'again' : 'good', ...(turn ? { gap_days: 3 } : {}) }); }
-        for (const word of words) value.progress['word:' + word + ':meaning_to_form'] = { word, stability: 3, difficulty: 5, due_at: today, reviews: 14, lapses: 2, last_rating: 'good', recall_attempted: true, recall_response: word, confidence: null, hints_used: 0, last_task_type: 'meaning_to_form', scheduler_version: 'evidence-v3' };
-        records.put(value, 'state'); };
-      tx.oncomplete = () => { db.close(); resolve(); }; tx.onabort = () => reject(tx.error); };
-  }));
+    old.batches = [{ ...old.batches[0], words, target_size: words.length }]; old.attempts = []; old.progress = {};
+    for (let turn = 0; turn < 14; turn++) for (const [at, word] of words.entries()) { const missed = weak.includes(word) && turn % 3 !== 0, typed = missed ? (word === 'evaluate' ? 'evacuate' : null) : word;
+      old.attempts.push({ id: word + turn, target_id: 'word:' + word + ':meaning_to_form', word, task_type: 'meaning_to_form', response: typed, correctness: typed === word ? 'correct' : typed ? 'incorrect' : 'unknown', confidence: null, hints_used: 0, latency_ms: 4000, created_at: new Date(Date.now() - (42 - turn * 3) * day + at * 1000).toISOString(), scheduler_version: 'evidence-v3', phase: typed ? 'retrieval' : 'study', rating: missed ? 'again' : 'good', ...(turn ? { gap_days: 3 } : {}) }); }
+    for (const word of words) old.progress['word:' + word + ':meaning_to_form'] = { word, stability: 3, difficulty: 5, due_at: today, reviews: 14, lapses: 2, last_rating: 'good', recall_attempted: true, recall_response: word, confidence: null, hints_used: 0, last_task_type: 'meaning_to_form', scheduler_version: 'evidence-v3' };
+  }
+  await page.evaluate(writeOldState, old); await page.reload({ waitUntil: 'networkidle' });
   await feature('学习复盘：学够了 AI 自己复盘，首页提醒，看得到依据和练法', async () => {
     await open('设置', 'AI 设置'); await page.getByLabel('main 模型').fill('test-model'); await page.getByLabel('main 密钥').fill('test-key'); await tap('连接'); await says('连上了。');
     await home(); await button('学习复盘').waitFor(); assert.equal(sent('signals').length, 1);
     const [request] = sent('signals'); assert.deepEqual(request.signals.map((signal) => signal.id).sort(), ['hard-words', 'mixups']);
     await tap('学习复盘'); await says('大部分词隔几天还记得，有几个词总和别的弄混。'); await fold('分不清 evaluate 和 evacuate'); await says('写成了别的词', false); await says('背到时，把容易混的词放在一起对比。');
-    await page.screenshot({ path: join(output, 'learning-review.png'), fullPage: true });
+    await picture(page, { path: join(output, 'learning-review.png'), fullPage: true });
     await home(); assert.equal(await button('学习复盘').count(), 0, 'read once, the reminder is gone');
     const { progress } = await state(); assert.ok(Object.values(progress).every((item) => item.reviews === 14), 'no grade or date was touched');
   });
@@ -305,7 +316,7 @@ async function reviewed() {
     await page.locator('.start-button').click(); const shown = new Set(), weak = ['derive', 'evaluate', 'coherent', 'mitigate'];
     for (let card = 0; card < 4; card++) {
       await tap('看答案'); const word = await page.locator('.answer-reveal .prompt-word').innerText(); shown.add(word);
-      if (word === 'evaluate') { await says('evacuate'); await says('中间是 value', false); await page.screenshot({ path: join(output, 'learning-review-card.png') }); }
+      if (word === 'evaluate') { await says('evacuate'); await says('中间是 value', false); await picture(page, { path: join(output, 'learning-review-card.png') }); }
       await tap('记得'); await page.waitForTimeout(80);
     }
     assert.deepEqual([...shown].sort(), weak.slice().sort(), 'the weak words open the round');
@@ -330,41 +341,41 @@ async function reviewed() {
 
 /** From the first screen to the second day, without a model. */
 async function newcomer() {
-  const { context, page, errors, button, tap, open, says, state, feature } = await learner({ guide: true });
+  const { context, page, errors, button, tap, open, fold, says, state, feature } = await learner({ guide: true });
   const pack = async () => (await state()).extension.packs;
   await feature('引导：目标、摸底、每天多久，认识 Agent，返回键不退出', async () => {
     await tap('旅行'); await page.locator('.choice.accent').click(); await page.locator('.placement-word').waitFor();
     for (let at = 0; at < 60 && await page.locator('.placement-word').count(); at++) { await (at < 6 ? page.locator('.placement .choice').first() : button('不认识')).click(); await page.waitForTimeout(15); }
-    await says('这只是粗略估计', false); await tap('继续'); await tap('20 分钟'); await tap('知道了'); await says('按你的目标排每天的课'); await tap('开始背词'); await page.locator('.word-card .prompt-main').waitFor();
-    const { extension } = await state(); assert.ok(extension.placement.asked >= 12); assert.equal(extension.profile.goal, '旅行'); assert.deepEqual(await pack(), ['travel']);
+    await says('这只是粗略估计', false); await tap('继续'); await tap('20 分钟'); await tap('知道了'); await says('按你的目标排每天的课'); await tap('开始背词'); await page.locator('.answer-reveal.study').waitFor();
+    const { extension } = await state(); assert.ok(extension.placement.asked >= 12); assert.equal(extension.profile.goal, '旅行'); assert.deepEqual(await pack(), [extension.placement.words < 1500 ? 'starter' : 'travel']);
     assert.equal(await page.evaluate(() => window.lexisHandleBack()), true); await page.locator('.today-page').waitFor(); assert.equal(await page.evaluate(() => window.lexisHandleBack()), false);
   });
   await feature('背词：输入框不给联想，早就会的词跳过，都能撤销', async () => {
-    await page.locator('.start-button').click(); const field = page.locator('.recall-field'), prompt = page.locator('.prompt-main'), first = await prompt.innerText();
+    await page.locator('.start-button').click(); const field = page.locator('.recall-field'), prompt = page.locator('.prompt-word'), first = await prompt.innerText();
+    await tap('早就会'); await says('不再问', false); assert.notEqual(await prompt.innerText(), first); await tap('撤销'); await page.waitForFunction((text) => document.querySelector('.prompt-word')?.textContent === text, first); assert.ok(!Object.hasOwn((await state()).extension.known ?? {}, first)); await tap('先考考我');
     assert.deepEqual(await field.evaluate((element) => [element.autocomplete, element.getAttribute('autocorrect'), element.getAttribute('autocapitalize'), element.spellcheck]), ['off', 'off', 'none', false]);
-    await tap('早就会'); await says('不再问', false); assert.notEqual(await prompt.innerText(), first); await tap('撤销'); await page.waitForFunction((text) => document.querySelector('.prompt-main')?.textContent === text, first); assert.equal(Object.keys((await state()).extension.known).filter((word) => !word).length, 0);
     await tap('不认识'); await tap('按错了'); await says('记得怎么样？'); assert.equal((await state()).attempts.length, 0); assert.deepEqual((await state()).progress, {}); await tap('忘了');
   });
   await feature('背词：第一次不认识算新学，不算忘了；想多学就加', async () => {
     for (let guard = 0; guard < 60 && !await page.getByRole('heading', { name: '背完了' }).count(); guard++) {
-      if (await button('下一个').count()) await tap('下一个'); else if (await page.locator('.rating-button').count()) { const buttons = page.locator('.rating-button:enabled'), many = await buttons.count(); if (many) await buttons.nth(many === 4 ? 2 : 1).click({ timeout: 500 }).catch(() => {}); } else if (await button('知道了，等会儿再问我').count()) await tap('知道了，等会儿再问我'); else if (await page.locator('.badge').innerText() === '新词') await tap('不认识'); else await tap('看答案');
+      if (await button('下一个').count()) await tap('下一个'); else if (await page.locator('.rating-button').count()) { const buttons = page.locator('.rating-button:enabled'), many = await buttons.count(); if (many) await buttons.nth(many === 4 ? 2 : 1).click({ timeout: 500 }).catch(() => {}); } else if (await button('知道了，等会儿再问我').count()) await tap('知道了，等会儿再问我'); else if (await button('记一下').count()) await tap('记一下'); else await tap('看答案');
       await page.waitForTimeout(40);
     }
     const summary = await page.getByLabel('本轮结果').innerText(); assert.match(summary, /新学/); assert.doesNotMatch(summary, /忘了/);
-    await button(/^再学 \d+ 个新词$/).click(); await page.locator('.word-card .prompt-main').waitFor(); await tap('退出练习');
+    await button(/^再学 \d+ 个新词$/).click(); await page.locator('.answer-reveal.study').waitFor(); await tap('退出练习');
   });
   await feature('每天的课：背完接着读，读完接着练，首页记着做到哪', async () => {
-    await page.locator('.lesson-steps').waitFor(); const steps = await page.locator('.lesson-steps strong').allInnerTexts(); assert.deepEqual(steps.slice(0, 2), ['背词', '读一篇']); assert.ok(steps.length >= 3);
-    await tap('读一篇'); await page.locator('.reading-paragraph mark').first().waitFor(); await button('读给我听').waitFor(); await tap('读完了'); await page.getByRole('button', { name: /^下一步：/ }).waitFor(); await page.evaluate(() => window.lexisHandleBack());
-    await page.locator('.lesson-steps .done').filter({ hasText: '读一篇' }).waitFor(); await says('连续 1 天', false);
+    await page.locator('.lesson-steps').waitFor(); const steps = await page.locator('.lesson-steps strong').allInnerTexts(); assert.equal(steps[0], '背词'); assert.match(steps[1], /^读/); assert.ok(steps.length >= 3);
+    await button(/^读.+分钟$/).click(); await page.locator('.reading-paragraph').first().waitFor(); await button('读给我听').waitFor(); await tap('看译文'); assert.match(await page.locator('.reading-chinese').first().innerText(), /[\u4e00-\u9fff]{4}/); await fold('读懂了吗？'); for (const quiz of await page.locator('.quiz').all()) await quiz.locator('.quiz-option').first().click(); await says('题对了', false); await tap('读完了'); await page.getByRole('button', { name: /^下一步：/ }).waitFor(); await page.evaluate(() => window.lexisHandleBack());
+    await says('连续 1 天', false); const read = page.locator('.lesson-steps .menu-row').nth(1); assert.match(await read.innerText(), /读完了|还有/);
   });
   await feature('词包：看得到词，加一包就开始学；词库按记得多牢分开', async () => {
-    await open('词库', '添加新词'); await page.locator('.word-row > summary').filter({ hasText: '日常生活' }).click(); await page.locator('.word-row[open] .pack-words').getByText('borrow 借入', { exact: false }).waitFor(); await tap('学这一包'); await says('加好了', false); assert.deepEqual(await pack(), ['travel', 'daily']);
+    await open('词库', '添加新词'); await page.locator('.word-row > summary').filter({ hasText: '日常生活' }).click(); await page.locator('.word-row[open] .pack-words').getByText('borrow 借入', { exact: false }).waitFor(); await tap('学这一包'); await says('加好了', false); assert.equal((await pack()).at(-1), 'daily');
     await open('词库'); await page.getByRole('group', { name: '按记得多牢筛选' }).getByRole('button', { name: /还没背/ }).click(); assert.ok(await page.locator('.word-row').count() > 20);
     await page.locator('.word-row > summary').first().click(); await page.locator('.word-row[open]').getByText('来自自带词包', { exact: false }).waitFor(); await tap('早就会了'); await page.getByRole('group', { name: '按记得多牢筛选' }).getByRole('button', { name: /早就会/ }).waitFor();
   });
   await feature('目标日期：算出每天要几个，一键采用', async () => {
-    await open('设置', '学习计划'); await page.getByLabel('有考试或出行日期').check(); await page.getByLabel('叫什么').fill('雅思考试'); await page.getByLabel('到那天想学多少个词').fill('500'); await page.getByRole('button', { name: /^改成每天 \d+ 个$/ }).click(); await tap('保存'); await says('已保存。');
+    await open('设置', '学习计划'); await page.getByLabel('有考试或出行日期').check(); await page.getByLabel('叫什么').fill('雅思考试'); await page.getByLabel('到那天再学多少个新词').fill('500'); await page.getByRole('button', { name: /^改成每天 \d+ 个$/ }).click(); await tap('保存'); await says('已保存。');
     const { profile } = (await state()).extension; assert.ok(profile.newLimit > 6); assert.equal(profile.deadline.words, 500); await open('今天'); await page.locator('.pace-row').getByText('雅思考试', { exact: false }).waitFor();
   });
   await feature('它眼中的我：写一条，删一条', async () => {
@@ -372,7 +383,7 @@ async function newcomer() {
   });
   await feature('第二天：还有新词，隔天的记忆直接用平时的复习算', async () => {
     await open(); await page.clock.setFixedTime(Date.now() + 4 * 86400000); await page.reload({ waitUntil: 'networkidle' }); await page.locator('.lesson-steps').waitFor(); assert.match(await page.locator('.lesson-steps').innerText(), /复习 \d+ · 新词 \d+/);
-    await page.locator('.start-button').click(); for (let at = 0; at < 3; at++) { await tap('看答案'); await page.locator('.rating-button').nth(2).click(); await page.waitForTimeout(60); } await tap('退出练习'); await open('设置', '学习记录'); await page.locator('.meter').filter({ hasText: '3–7 天后' }).getByText(/\d/).last().waitFor();
+    await page.locator('.start-button').click(); for (let at = 0; at < 3; at++) { if (await button('记一下').count()) { await tap('记一下'); await page.waitForTimeout(60); continue; } await tap('看答案'); await page.locator('.rating-button').nth(2).click(); await page.waitForTimeout(60); } await tap('退出练习'); await open('设置', '学习记录'); await page.locator('.meter').filter({ hasText: '3–7 天后' }).getByText(/\d/).last().waitFor();
   });
   assert.deepEqual(errors, []);
   await context.close();
@@ -402,10 +413,12 @@ async function agent() {
     for (const name of ['日常交流']) await tap(name); await page.locator('.choice').nth(1).click(); await tap('20 分钟'); await tap('知道了'); await tap('先连接 AI'); await page.getByLabel('main 密钥').fill('test-key'); await tap('自动找模型名'); await says('找到 2 个模型', false); assert.equal(await page.getByLabel('main 模型').inputValue(), 'everyday-chat');
     await tap('连接'); await says('连上了。'); await tap('去看今天的课'); await page.getByRole('heading', { name: '第一次出门' }).waitFor(); const { extension } = await state(); assert.equal(extension.catalog.filter((card) => card.generation.prompt_version.startsWith('vocabulary')).length, 12, 'two days of words, on the day it was connected'); assert.equal(sent((call) => call.propose).length, 1);
   });
-  await feature('今天补来的词今天就学', async () => { const words = new Set((await state()).extension.catalog.filter((card) => card.generation.prompt_version.startsWith('vocabulary')).map((card) => card.meaning_zh)); await page.locator('.start-button').click(); assert.ok(words.has(await page.locator('.prompt-main').innerText())); await tap('退出练习'); });
+  await feature('今天补来的词今天就学', async () => { const words = new Set((await state()).extension.catalog.filter((card) => card.generation.prompt_version.startsWith('vocabulary')).map((card) => card.word)); await page.locator('.start-button').click(); assert.ok(words.has(await page.locator('.prompt-word').innerText())); await tap('退出练习'); });
   await feature('Agent：一句话改目标、加词、换主题、记住，都能撤销', async () => {
     await page.locator('.agent-bar').click(); await tap('下周要去日本出差'); await page.locator('.act').nth(3).waitFor(); await button('开始对话').waitFor(); const { extension } = await state(); assert.equal(extension.profile.goal, '去日本出差'); assert.equal(extension.profile.deadline.label, '东京出差'); assert.equal(extension.lesson.theme, '东京出差'); assert.equal(extension.memory.facts[0].text, '下周去日本出差');
     const added = (await page.locator('.act').nth(1).innerText()).match(/[a-z]+/g); assert.equal(added.length, 3); assert.ok(added.every((word) => extension.catalog.some((card) => card.word === word)));
+    // The way back is still there after a look at the home page.
+    await open('今天'); await page.getByRole('heading', { name: '东京出差' }).waitFor(); await page.locator('.agent-bar').click(); await page.locator('.act').nth(3).waitFor();
     for (let at = 0; at < 4; at++) { await page.locator('.act .text-button').first().click(); await page.waitForTimeout(120); } const after = (await state()).extension; assert.equal(after.profile.goal, '日常交流'); assert.equal(after.profile.deadline, undefined); assert.equal(after.lesson.theme, '第一次出门'); assert.equal(after.memory.facts.length, 0); assert.ok(added.every((word) => !after.catalog.some((card) => card.word === word)));
   });
   await feature('Agent：先查记录再回答；没有的工具什么也改不了', async () => {
@@ -416,7 +429,7 @@ async function agent() {
     await open('阅读', '用我在背的词写一篇'); await page.getByLabel('想读什么').fill('A walk'); await tap('写一篇'); await page.getByRole('heading', { name: 'Easy walk' }).waitFor(); await says('重写过一次', false); const [reading] = (await state()).extension.readings; assert.equal(reading.generation.check.rewritten, true); assert.ok(sent((call) => call.problems)[0].problems[0].includes('perfidious'));
   });
   await feature('造句当场批改，写错的自动收好，明天首页提醒再说一次', async () => {
-    await open('今天'); await page.locator('.start-button').click(); await tap('不认识'); await fold('用法和造句'); await page.locator('.reconstruction textarea').fill('Yesterday I goed there.'); await tap('让 AI 改一改'); await says('Yesterday I went there.'); await says('go 的过去式是 went。'); const [mistake] = (await state()).mistakes; assert.equal(mistake.expected_answer, 'Yesterday I went there.'); await tap('退出练习');
+    await open('今天'); await page.locator('.start-button').click(); await tap('先考考我'); await tap('不认识'); await fold('用法和造句'); await page.locator('.reconstruction textarea').fill('Yesterday I goed there.'); await tap('让 AI 改一改'); await says('Yesterday I went there.'); await says('go 的过去式是 went。'); const [mistake] = (await state()).mistakes; assert.equal(mistake.expected_answer, 'Yesterday I went there.'); await tap('退出练习');
     await open('更多练习', '说错的'); await fold('看当时的回答'); await says('go 的过去式是 went。');
   });
   await feature('AI 用量：次数、token，填了单价就算钱', async () => {
@@ -426,9 +439,67 @@ async function agent() {
   await context.close();
 }
 
+/** The optional characters: a look, a figure that calls the agent, and a manner of speaking the learner can rewrite. */
+async function companions() {
+  const { context, page, errors, tap, open, fold, says, state, feature, button } = await learner();
+  const calls = [], pet = page.locator('.pet-body'), shown = (scope) => scope.locator('.figure').getAttribute('src'), accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
+  const missing = []; page.on('response', (answer) => { if (answer.status() >= 400) missing.push(answer.url()); });
+  await context.route('https://api.deepseek.com/**', async (route) => {
+    let request = {}; try { request = JSON.parse(route.request().postDataJSON().messages.at(-1).content); } catch {} if (request.tools) calls.push(request);
+    await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: request.tools ? JSON.stringify({ say: '让我潜下去想想。', mood: request.message.includes('夸') ? 'shy' : 'proud', do: [], replies: [] }) : '你好。' } }] }) });
+  });
+  await feature('形象：默认没有，选一个就换配色、出现小人，刷新后还在', async () => {
+    await open(); assert.equal(await pet.count(), 0); const before = await accent(); await open('设置', '形象'); assert.equal(await page.locator('.companion-pick').count(), 9);
+    await tap('DeepSeek 娘'); await page.locator('.companion-stage').waitFor(); assert.notEqual(await accent(), before); await tap('DeepSeek 娘，点一下换个神态'); await page.locator('.companion-stage .figure[data-pose=happy]').waitFor();
+    await open('今天'); await pet.waitFor(); assert.equal((await state()).extension.companion.id, 'deepseek'); await page.reload({ waitUntil: 'networkidle' }); await pet.waitFor(); assert.match(await shown(pet), /deepseek\/q\//); assert.notEqual(await accent(), before);
+  });
+  await feature('桌宠：点一下就叫出 AI，没连 AI 时带路去连', async () => { await pet.click(); await button('去连接 AI').waitFor(); await page.getByRole('heading', { name: 'DeepSeek 娘' }).waitFor(); assert.equal(await pet.count(), 0, 'on this page it stands in the talk'); });
+  await feature('桌宠：能拖到另一边，记得位置，拖动不会误开 AI', async () => {
+    await open('今天'); const from = await pet.boundingBox(); await page.mouse.move(from.x + 40, from.y + 40); await page.mouse.down(); await page.mouse.move(200, 420, { steps: 5 }); await page.mouse.move(40, 520, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(80);
+    await page.locator('.today-page').waitFor(); const to = await pet.boundingBox(); assert.ok(to.x < 20 && to.y > from.y + 150, JSON.stringify(to)); await page.reload({ waitUntil: 'networkidle' }); await pet.waitFor(); assert.ok(Math.abs((await pet.boundingBox()).y - to.y) < 3);
+  });
+  await feature('桌宠：按住是摸头，不会打开 AI', async () => { const at = await pet.boundingBox(); await page.mouse.move(at.x + 40, at.y + 40); await page.mouse.down(); await page.locator('.pet-body[data-act=pat]').waitFor(); await page.locator('.pet-says').waitFor(); await page.mouse.up(); await page.waitForTimeout(80); await page.locator('.today-page').waitFor(); });
+  await feature('桌宠：背词时只露半边，不挡按钮；考的时候不把题目带给 AI', async () => {
+    await open('设置', 'AI 设置'); await page.getByLabel('main 模型').fill('test-model'); await page.getByLabel('main 密钥').fill('test-key'); await tap('连接'); await says('连上了。'); await open('今天');
+    await page.locator('.start-button').click(); await button('记一下').waitFor(); const body = await pet.boundingBox(), card = await page.locator('.word-card .card-actions').boundingBox(); assert.ok(body.width <= 42 && (body.x + body.width <= card.x || body.x >= card.x + card.width), JSON.stringify([body, card])); assert.match(await shown(pet), /edge_left/);
+    const word = await page.locator('.prompt-word').innerText(); await pet.click(); await page.locator('.looking-at').filter({ hasText: word }).waitFor(); await tap('返回');
+    await tap('先考考我'); await pet.click(); await page.locator('.agent-input').waitFor(); assert.equal(await page.locator('.looking-at').count(), 0); await tap('返回'); await tap('退出练习');
+  });
+  await feature('桌宠：读文章时点它，问的就是这一篇', async () => { await open('阅读', 'A New Paradigm for Language Learning'); await page.locator('.reading-paragraph').first().waitFor(); await pet.click(); await page.locator('.looking-at').filter({ hasText: 'A New Paradigm' }).waitFor(); await page.getByLabel('跟 DeepSeek 娘 说').fill('讲了什么'); await tap('发送'); await says('让我潜下去想想。'); const { looking_at: asked } = calls.at(-1); assert.equal(asked.kind, 'text'); assert.match(asked.text, /^A New Paradigm for Language Learning\n.{200}/s); });
+  await feature('人设：默认就有，能自己改、能恢复，发给 AI 的是改过的', async () => {
+    await open('今天'); await pet.click(); await page.getByLabel('跟 DeepSeek 娘 说').fill('夸夸你'); await tap('发送'); await says('让我潜下去想想。'); assert.equal(calls.at(-1).character.name, 'DeepSeek 娘'); assert.match(calls.at(-1).character.manner, /大肥鱼/); await page.locator('.agent-figure .figure[data-pose=pat]').waitFor(); await picture(page, { path: join(output, 'companion-talk.png') });
+    await open('设置', '形象'); await fold('人设'); await page.getByLabel('DeepSeek 娘怎么说话').fill('你是一只只说四个字的鲸鱼。'); await tap('保存'); await says('记住了，下一句话就用新的。'); await open('今天'); await pet.click(); await page.getByLabel('跟 DeepSeek 娘 说').fill('你好'); await tap('发送'); await page.locator('.agent-figure .figure[data-pose=proud]').waitFor(); assert.equal(calls.at(-1).character.manner, '你是一只只说四个字的鲸鱼。');
+    await open('设置', '形象'); await fold('人设'); await tap('恢复原来的'); await says('换回原来的了。'); assert.match(await page.getByLabel('DeepSeek 娘怎么说话').inputValue(), /大肥鱼/);
+  });
+  await feature('形象：立绘和 Q 版能换，八个都有图', async () => {
+    await open('设置', '形象'); for (const name of ['Claude 娘', 'GPT 娘', 'Grok', '千问大小姐', 'Kimi', 'GLM', '哈基米']) { await tap(name); await button(`${name}，点一下换个神态`).waitFor(); }
+    await tap('立绘'); await page.locator('.companion-card .figure.full').waitFor(); await open('今天'); await page.locator('.pet.full .pet-body').waitFor(); assert.match(await shown(pet), /gemini\/face\//); await pet.click(); await page.locator('.agent-figure .figure.full').waitFor();
+  });
+  await feature('图标：底栏和今天的课跟着形象变，也能换回线条', async () => {
+    await open('今天'); assert.match(await page.locator('.nav-item img').first().getAttribute('src'), /gemini\/m\/stand/); assert.ok(await page.locator('.lesson-steps img').count()); assert.match(await page.locator('link[rel=icon]').getAttribute('href'), /gemini/);
+    await open('设置', '图标'); await tap('简洁线条'); await page.locator('.icon-grid svg').first().waitFor(); await open('今天'); assert.equal(await page.locator('.nav-item img').count(), 0); await open('设置', '图标'); await tap('跟着哈基米'); await page.locator('.icon-grid img').first().waitFor();
+  });
+  await feature('形象：小人可以收起来，也可以整个不用', async () => {
+    const mine = await accent(); await open('设置', '形象'); await page.getByLabel('在屏幕上陪着我').uncheck(); await open('今天'); assert.equal(await pet.count(), 0); assert.equal(await accent(), mine, 'the colours stay'); await open('设置', '形象'); await fold('图是谁画的'); await says('ZipZipPipe', false); await tap('不用'); await page.getByRole('heading', { name: '让谁陪你学？' }).waitFor(); assert.notEqual(await accent(), mine); await open('今天'); await page.locator('.agent-bar').click(); await page.getByRole('heading', { name: 'Lexis' }).waitFor(); await page.getByLabel('跟 Lexis 说').fill('你好'); await tap('发送'); await page.waitForTimeout(150); assert.equal(calls.at(-1).character, undefined);
+  });
+  await feature('图标：上传自己的图片，裁成小方块，刷新后还在，能用回原来的', async () => {
+    // A wide red picture with a blue middle: what is kept is the middle square. No character is needed for it.
+    await open('设置', '图标');
+    const picked = await page.evaluate(() => { const canvas = document.createElement('canvas'); canvas.width = 900; canvas.height = 300; const context = canvas.getContext('2d'); context.fillStyle = '#ff0000'; context.fillRect(0, 0, 900, 300); context.fillStyle = '#0000ff'; context.fillRect(300, 0, 300, 300); return canvas.toDataURL('image/png').split(',')[1]; });
+    await page.getByLabel('给“阅读”换图片').setInputFiles({ name: 'mine.png', mimeType: 'image/png', buffer: Buffer.from(picked, 'base64') }); await says('“阅读”换好了。');
+    const kept = (await state()).extension.icons.reading; assert.ok(kept.length < 20000, String(kept.length)); assert.deepEqual(await page.evaluate(async (data) => { const image = new Image(); image.src = data; await image.decode(); const canvas = document.createElement('canvas'); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight; const context = canvas.getContext('2d'); context.drawImage(image, 0, 0); const [r, , b] = context.getImageData(4, 72, 1, 1).data; return [canvas.width, canvas.height, r < 40, b > 200]; }, kept), [144, 144, true, true]);
+    await open('今天'); await page.locator('.nav-item .own img').waitFor(); await page.reload({ waitUntil: 'networkidle' }); await page.locator('.nav-item .own img').waitFor(); assert.equal(await page.locator('.nav-item .own img').count(), 1);
+    await open('设置', '图标'); await page.getByLabel('给“对话”换图片').setInputFiles({ name: 'not-a-picture.png', mimeType: 'image/png', buffer: Buffer.from('hello') }); await says('打不开这张图片，换一张试试。'); await page.getByLabel('给“对话”换图片').setInputFiles({ name: 'mine.png', mimeType: 'image/png', buffer: Buffer.from(picked, 'base64') }); await says('“对话”换好了。'); await picture(page, { path: join(output, 'icons.png') });
+    await tap('“阅读”用回原来的'); await page.waitForTimeout(80); assert.deepEqual(Object.keys((await state()).extension.icons), ['talk']); await open('今天'); assert.equal(await page.locator('.nav-item .own').count(), 0);
+  });
+  assert.deepEqual(missing, []);
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
 try {
   browser = await chromium.launch({ executablePath, headless: true, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
-  await Promise.all([withoutAi(), withAi(), reviewed(), newcomer(), agent()]);
+  await Promise.all([withoutAi(), withAi(), reviewed(), newcomer(), agent(), companions()]);
   if (failed.length) throw new Error(`${failed.length} 个功能不可用：\n- ${failed.join('\n- ')}`);
   console.log(`PASS: ${done.length} features work from their screens:\n- ${done.join('\n- ')}`);
 } finally {

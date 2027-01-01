@@ -1,3 +1,4 @@
+import { forgetAnswers, readState, source } from './page-state.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -70,7 +71,7 @@ async function click(label) {
 async function fill(selector, value) {
   await evaluate('(() => {const input=document.querySelector(' + JSON.stringify(selector) + '); if(!input)throw Error("Missing input"); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value").set.call(input,' + JSON.stringify(value) + '); input.dispatchEvent(new Event("input",{bubbles:true}));})()');
 }
-const state = () => evaluate('(async()=>new Promise((resolve,reject)=>{const open=indexedDB.open("lexis-offline-v1",2);open.onerror=()=>reject(open.error);open.onsuccess=()=>{const db=open.result,tx=db.transaction("learning","readonly"),get=tx.objectStore("learning").get("state");get.onsuccess=()=>resolve(get.result);tx.oncomplete=()=>db.close();};}))()');
+const state = () => evaluate(source(readState));
 
 import http from 'node:http';
 const tapText = (selector, word, times) => evaluate('(() => { for (const element of document.querySelectorAll(' + JSON.stringify(selector) + ')) { const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT); for (let node = walker.nextNode(); node; node = walker.nextNode()) { const index = node.data.indexOf(' + JSON.stringify(word) + '); if (index < 0) continue; element.scrollIntoView({ block: "center", behavior: "instant" }); const range = document.createRange(); range.setStart(node, index); range.setEnd(node, index + ' + word.length + '); const box = range.getBoundingClientRect(); for (let count = 0; count < ' + times + '; count++) node.parentElement.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 })); return true; } } throw Error("Missing text: " + ' + JSON.stringify(word) + '); })()');
@@ -130,7 +131,7 @@ try {
   for (const profile of profiles) assert.ok((await native('models', { model: profile })).data.includes('chat-small'));
   assert.deepEqual(listed, ['/main/v1/models', '/light/v1/models', '/chat/v1/models', '/anthropic/v1/models', '/gemini/v1beta/models', '/ollama/api/tags']);
   // A translation kept from an earlier run would be shown without asking anybody.
-  await evaluate('(async()=>new Promise((resolve,reject)=>{const open=indexedDB.open("lexis-offline-v1",2);open.onerror=()=>reject(open.error);open.onsuccess=()=>{const db=open.result,tx=db.transaction("learning","readwrite"),store=tx.objectStore("learning"),get=store.get("state");get.onsuccess=()=>{const value=get.result;if(value?.extension?.tutor){value.extension.tutor=value.extension.tutor.filter((item)=>item.agent!=="translation");store.put(value,"state");}};tx.oncomplete=()=>{db.close();resolve();};};}))()');
+  await evaluate(source(forgetAnswers, 'translation'));
   for (const name of ['返回', '返回', '阅读', 'A New Paradigm for Language Learning']) { await until('!!document.querySelector("[aria-label=' + JSON.stringify(name).replaceAll('"', '\\"') + ']") || [...document.querySelectorAll("button")].some((item) => item.textContent.trim() === ' + JSON.stringify(name) + ')'); await click(name); }
   await until('!!document.querySelector(".reading-paragraph mark")');
   await tapText('.reading-paragraph', 'technology', 2);

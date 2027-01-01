@@ -187,6 +187,7 @@ public class ModelGatewayPlugin extends Plugin {
         // The caller gives up at timeoutMs, so this side stops a little earlier and leaves nothing running.
         final int limit = Math.max(15000, Math.min(90000, call.getInt("timeoutMs", 40000))) - 5000;
         requests.execute(() -> {
+            final long begun = System.nanoTime();
             HttpURLConnection connection = null;
             java.util.Timer deadline = new java.util.Timer(true);
             try {
@@ -216,7 +217,8 @@ public class ModelGatewayPlugin extends Plugin {
                     }
                     JSObject result = new JSObject(); result.put("data", new String(output.toByteArray(), StandardCharsets.UTF_8)); call.resolve(result);
                 }
-            } catch (Exception error) { call.reject("模型连接失败，请检查网络或配置。"); }
+            } catch (java.net.SocketTimeoutException slow) { call.reject("模型超时。"); }
+            catch (Exception error) { call.reject(System.nanoTime() - begun > (limit - 500) * 1_000_000L ? "模型超时。" : "模型连接失败，请检查网络或配置。"); }
             finally { deadline.cancel(); if (connection != null) connection.disconnect(); }
         });
     }

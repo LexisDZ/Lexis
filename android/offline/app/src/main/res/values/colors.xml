@@ -4,4 +4,8 @@
     <color name="page_light">#eef1f7</color>
     <color name="page_dark">#0b0b0d</color>
     <color name="page">@color/page_light</color>
+    <!-- The widget follows the system theme, not the one chosen in the app. -->
+    <color name="widget_card">#ffffff</color>
+    <color name="widget_text">#101114</color>
+    <color name="widget_quiet">#5b6070</color>
 </resources>

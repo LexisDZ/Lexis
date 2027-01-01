@@ -1,9 +1,11 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { approveWord, getLearningHub, importCatalog, savePersonalHook } from '@/lib/learning-hub';
-import { hookOf } from '@/lib/local-content';
+import { dueLabel, hookOf } from '@/lib/local-content';
 import { saveBackupFile } from '@/lib/backup-files';
 import bundledPack from '@/lib/ecdict-common.json';
+import shortMeanings from '@/lib/common-meanings.json';
+import { briefMeaning } from '@/lib/lookup';
 import { AiVocabularyPanel } from '../AiVocabularyPanel';
 import { AppIcon } from '../AppIcon';
 import { CatalogEditor } from '../CatalogEditor';
@@ -86,9 +88,9 @@ export function LibraryScreen({ router, onChanged }: { router: Router; onChanged
     {words.length ? <div className="menu-group">{words.slice(0, 50).map((word) => {
       const entry = entries.get(word.word), kind = kinds.get(word.word)!;
       const hook = hookOf(hub.extension.hooks, word.word) ?? '';
-      return <details className="word-row" key={word.word}><summary><strong>{word.word}</strong><span>{word.meaning_zh}</span><i className={`firm-dot ${kind}`} title={FIRMNESS[kind]} /></summary><div className="more-list">
-        <p>{FIRMNESS[kind]}{hub.progress[`word:${word.word}:meaning_to_form`] ? `，下次 ${hub.progress[`word:${word.word}:meaning_to_form`].due_at}` : ''}</p>
-        <div className="card-actions"><button className="secondary-button" onClick={() => speakText(word.word, setMessage)}>听发音</button>
+      return <details className="word-row" key={word.word}><summary><strong>{word.word}</strong><span>{briefMeaning(word.meaning_zh)}</span><i className={`firm-dot ${kind}`} title={FIRMNESS[kind]} /></summary><div className="more-list">
+        <p>{FIRMNESS[kind]}{hub.progress[`word:${word.word}:meaning_to_form`] ? `，${dueLabel(hub.progress[`word:${word.word}:meaning_to_form`].due_at)}再问` : ''}</p>
+        <div className="card-actions"><button className="secondary-button" onClick={() => speakText(word.word, setMessage, word.example || undefined)}>听发音</button>
         <button className="secondary-button" onClick={() => action(() => markKnown([word.word], kind !== 'known'))}>{kind === 'known' ? '还是要背' : '早就会了'}</button></div>
         {word.example ? <div><h3>例句</h3><p>{word.example}</p></div> : null}
         {word.collocations.length ? <div><h3>搭配</h3><p>{word.collocations.join(' · ')}</p></div> : null}
@@ -160,7 +162,9 @@ export function AddWordsScreen({ router, onChanged, onOpenAiSettings }: { router
     <details className="fold"><summary>常用 1000 词</summary><div className="stack">
       <p>按词频排的基础词，不用联网。你看过释义再加入。</p>
       <button className="secondary-button" disabled={busy} onClick={() => action(async () => {
-        await importCatalog(JSON.stringify(bundledPack));
+        // One or two senses that can be asked, picked from the same dictionary line.
+        const short = shortMeanings.meanings as Record<string, string>;
+        await importCatalog(JSON.stringify({ ...bundledPack, words: bundledPack.words.map((card) => ({ ...card, meaning_zh: Object.hasOwn(short, card.word) ? short[card.word] : card.meaning_zh })) }));
         router.push({ name: 'review-words' });
       })}>{busy ? '正在打开…' : '挑词'}</button>
       <small>释义来自开源词典 ECDICT，没有逐条审核。</small>

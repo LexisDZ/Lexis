@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 7 has no adaptive icons: there the plain square is used. A file, not an alias: an alias must point to its own kind. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"><item android:drawable="@drawable/ic_launcher" /></layer-list>

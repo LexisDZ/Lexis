@@ -6,16 +6,18 @@ import { focusWords,memoryField } from './learner-memory';
 import { LEARNING_POLICY,PEDAGOGY_VERSION,isNewWord,parseQueuePlan,queueItemId,parseGeneratedReading,parseReadingExplanation,parseSentenceBreakdown } from './agent-learning-contracts';
 import { complaints,inspectArticle,reachOf,roughness } from './article-check';
 import { loadDictionary } from './lookup';
-import { rankBand } from './word-screening';
+import { rankBand, saidKnown } from './word-screening';
 import type { LearningQueue } from './types';
 export interface WordPlan { picks:LearningQueue['items']; summary:string; model:string; fallback:boolean; }
 /**
  * Asks the planner which of the offered new words to meet today. Reviews are not its
  * business: their order is decided on the device and makes little difference, while
- * waiting for a model costs practice time. Null when there is nothing to choose from.
+ * waiting for a model costs practice time. `theme` is one the learner already chose for
+ * today. Null when there is nothing to choose from.
  */
-export async function planVocabulary(queue:LearningQueue):Promise<WordPlan|null>{
- const places=queue.items.filter(isNewWord);let offered=queue.new_candidates??[];
+export async function planVocabulary(queue:LearningQueue,theme=''):Promise<WordPlan|null>{
+ // What the learner asked for stays; only the other places are open.
+ const places=queue.items.filter(item=>isNewWord(item)&&!item.asked);let offered=(queue.new_candidates??[]).filter(item=>!item.asked);
  if(!places.length||!offered.length)return null;
  const state=await readLocalState(),epoch=state.restoreEpoch??'';
  const describe=(item:LearningQueue['items'][number])=>{
@@ -26,15 +28,15 @@ export async function planVocabulary(queue:LearningQueue):Promise<WordPlan|null>
  let input='';
  for(;;offered=offered.slice(0,-4)){
   input=JSON.stringify({
-   task:'Choose exactly '+places.length+' items from "new_words" for the learner to meet today, in the order to meet them. Return {"summary":"Chinese rationale","order":[{"id":"exact supplied id","reason":"Chinese explanation","connection":"brief connection or uncertainty"}]}.',
+   task:'Choose exactly '+places.length+' items from "new_words" for the learner to meet today, in the order to meet them: words that belong in one situation'+(theme?', the one named by todays_theme':'')+'. An article and a talk are built from them afterwards. Return {"summary":"Chinese rationale","order":[{"id":"exact supplied id","reason":"Chinese explanation","connection":"brief connection or uncertainty"}]}.',
    policy:LEARNING_POLICY,state_version:{epoch},learner:state.extension?.profile??emptyExtension().profile,...memoryField(state.extension?.memory),
-   reviewed_today:queue.items.filter(item=>!isNewWord(item)).slice(0,40).map(item=>item.card.word),
+   ...(theme?{todays_theme:theme}:{}),reviewed_today:queue.items.filter(item=>!isNewWord(item)).slice(0,40).map(item=>item.card.word),
    new_words:[...places,...offered].map(describe)
   });
   if(input.length<=12000||!offered.length)break;
  }
  if(input.length>12000)throw Error('备选新词的材料过多。');
- const round={...queue,new_candidates:offered};
+ const round={...queue,items:places,new_candidates:offered};
  let result;
  try {result=await runAgent('vocabulary_planner',input,raw=>{try{parseQueuePlan(raw,round);return true;}catch{return false;}});}
  catch(error){const cached=state.extension?.tutor?.slice().reverse().find(t=>t.agent==='vocabulary_planner'&&t.input===input&&t.prompt_version===PEDAGOGY_VERSION);if(!cached)throw error;parseQueuePlan(cached.output,round);result={text:cached.output,modelId:cached.model_id,modelName:'已保存的选词结果（当前网络不可用）',usedFallback:false};}
@@ -45,8 +47,10 @@ export async function planVocabulary(queue:LearningQueue):Promise<WordPlan|null>
  return {picks:plan.order.map(item=>({...map.get(item.id)!,reason:item.reason,relation_to_previous:item.connection})),summary:plan.summary,model:result.modelName,fallback:result.usedFallback};
 }
 /** `wanted` are words of today's lesson; without them the latest and the weak ones are used. */
-export async function generateReading(topic:string,length:number,wanted:string[]=[]){
- if(!topic.trim()||topic.length>200||![120,200,300].includes(length))throw Error('请填写主题并选择文章长度。');
+export const LENGTHS=[120,200,300,400];
+export type ReadingStep='write'|'check'|'rewrite';
+export async function generateReading(topic:string,length:number,wanted:string[]=[],onStep:(step:ReadingStep)=>void=()=>{}){
+ if(!topic.trim()||topic.length>200||!LENGTHS.includes(length))throw Error('请填写主题并选择文章长度。');
  const hub=await getLearningHub(),state=await readLocalState();
  // Two words the reviews named, those written about least first, and one learnt lately; without a memory, the latest three.
  const memory=hub.extension.memory,written=new Map<string,number>();
@@ -55,15 +59,18 @@ export async function generateReading(topic:string,length:number,wanted:string[]
  const pool=new Set(state.batches.flatMap(batch=>batch.words)),candidates=[...new Set([...wanted.slice(0,3),...weak,...hub.attempts.slice(-20).reverse().map(a=>a.word),...hub.words.map(w=>w.word).filter(word=>!pool.size||pool.has(word))])];
  const targets=candidates.filter(word=>hub.words.some(w=>w.word===word)).slice(0,wanted.length?4:3);
  const input=JSON.stringify({task:'Write an original fictional everyday story or dialogue in English, not factual reporting, suitable for the learner. Return JSON only.',topic,target_length:length,learner:hub.extension.profile,...memoryField(memory),targets:targets.map(word=>({word,meaning:hub.words.find(w=>w.word===word)?.meaning_zh})),policy:LEARNING_POLICY,
- reading_rules:['Meaning first: coherent interesting message, not a word-list disguised as prose.','Use common surrounding vocabulary, modest sentence length and natural recycling of the 3 targets. Do not force unrelated roots or synonyms together.','If learner_memory is supplied, write for it: use its words among the targets in two clearly different sentences each, let a grammar weakness appear several times in its correct form, and make the transfer task practise one of them. Never mention a weakness in the text.','Provide 2-4 comprehension questions with exact supporting quotes. Include retelling and a different personal-context transfer task.','Self-reported level and the small known-word sample are incomplete. Do not claim a measured CEFR or 98% coverage.'],
- contract:{title:'Title',paragraphs:['paragraph one','paragraph two'],target_words:targets,questions:[{question:'question',answer:'answer',evidence_quote:'exact quote'}],retell_task:'English task',transfer_task:'English task',difficulty_note:'Chinese difficulty choices and uncertainty'}});
+ reading_rules:['Meaning first: coherent interesting message, not a word-list disguised as prose.','Use common surrounding vocabulary, modest sentence length and natural recycling of the 3 targets. Do not force unrelated roots or synonyms together.','If learner_memory is supplied, write for it: use its words among the targets in two clearly different sentences each, let a grammar weakness appear several times in its correct form, and make the transfer task practise one of them. Never mention a weakness in the text.','Provide 2-4 comprehension questions with exact supporting quotes, each with one right answer and two wrong ones of about the same length that a careful reader can rule out. Include retelling and a different personal-context transfer task.','Self-reported level and the small known-word sample are incomplete. Do not claim a measured CEFR or 98% coverage.'],
+ contract:{title:'Title',paragraphs:['paragraph one','paragraph two'],target_words:targets,questions:[{question:'question',answer:'right answer',wrong:['wrong answer','wrong answer'],evidence_quote:'exact quote'}],retell_task:'English task',transfer_task:'English task',difficulty_note:'Chinese difficulty choices and uncertainty'}});
  const valid=(raw:string)=>{try{parseGeneratedReading(raw,targets,length,true);return true;}catch{return false;}};
+ onStep('write');
  let result=await runAgent('reading_author',input,valid,60000),reading=parseGeneratedReading(result.text,targets,length,true);
  // The device reads it first. One rewrite at most, and the better of the two is kept.
- const dictionary=await loadDictionary(),checked=hub.extension.placement?.words,reach=reachOf(rankBand(hub.extension.profile.level,state.attempts,dictionary,checked),checked);
+ onStep('check');
+ const dictionary=await loadDictionary(),checked=hub.extension.placement?.words,reach=reachOf(rankBand(hub.extension.profile.level,state.attempts,dictionary,checked,saidKnown(hub.extension)),checked);
  const met=new Set([...hub.words.map(w=>w.word),...Object.keys(hub.extension.known??{})]),inspect=(draft:typeof reading)=>inspectArticle(draft.paragraphs.join('\n'),{dictionary,reach,met,targets});
  let fit=inspect(reading),rewritten=false;
  if(!fit.ok){
+  onStep('rewrite');
   try{
    const again=await runAgent('reading_author',JSON.stringify({task:'Rewrite this article for the same learner. Keep the story and the JSON contract; fix every problem listed. Return the whole article as JSON.',problems:complaints(fit,reach),targets,target_length:length,article:{title:reading.title,paragraphs:reading.paragraphs,target_words:targets,questions:reading.questions,retell_task:reading.retell_task,transfer_task:reading.transfer_task,difficulty_note:reading.difficulty_note}}),valid,60000);
    const next=parseGeneratedReading(again.text,targets,length,true),nextFit=inspect(next);

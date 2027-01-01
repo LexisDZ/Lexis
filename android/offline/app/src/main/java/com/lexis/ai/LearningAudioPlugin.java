@@ -10,6 +10,7 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
 import android.util.Base64;
 import com.getcapacitor.*;
 import com.getcapacitor.annotation.*;
@@ -35,12 +36,17 @@ public class LearningAudioPlugin extends Plugin {
   getActivity().runOnUiThread(()->{tts=new TextToSpeech(getContext(), status->{if(status==TextToSpeech.SUCCESS){int result=tts.setLanguage(Locale.US);ready=result>=TextToSpeech.LANG_AVAILABLE;}});
    tts.setOnUtteranceProgressListener(new UtteranceProgressListener(){@Override public void onStart(String id){}@Override public void onDone(String id){spoken(id,false);}@Override public void onError(String id){spoken(id,true);}@Override public void onStop(String id,boolean interrupted){spoken(id,false);}});});
  }
+ private boolean installed(){try{Voice voice=tts.getVoice();return voice!=null&&voice.getFeatures()!=null&&!voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED);}catch(Exception unknown){return false;}}
  @PluginMethod public void speak(PluginCall call){
   String text=call.getString("text","");
   if(text.isEmpty()||text.length()>12000){call.reject("朗读文字无效。");return;}
   getActivity().runOnUiThread(()->{
    if(!ready||tts==null){call.reject("请安装或启用系统英语语音包。");return;}
-   tts.setSpeechRate(.85f);
+   boolean chinese="zh".equals(call.getString("lang","en"));
+   // The engine may name a language whose voice was never downloaded; it would then say nothing and report nothing.
+   if(chinese&&(tts.setLanguage(Locale.CHINA)<TextToSpeech.LANG_AVAILABLE||!installed())){tts.setLanguage(Locale.US);call.reject("没有中文语音包。");return;}
+   if(!chinese)tts.setLanguage(Locale.US);
+   tts.setSpeechRate(chinese?1f:Math.max(.5f,Math.min(1.2f,call.getFloat("rate",.85f))));
    endSpeaking();
    boolean wait=Boolean.TRUE.equals(call.getBoolean("wait",false));String id="lexis-"+(++sentences);
    if(wait)speaking.put(id,call);

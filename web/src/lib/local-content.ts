@@ -8,7 +8,11 @@ export const WORDS: WordCard[] = seed.map((word) => ({
   ...word, provenance: 'legacy_seed_unverified', quality_status: 'unverified',
 }));
 export const WORD_MAP = new Map(WORDS.map((word) => [word.word, word]));
+let active: readonly CatalogEntry[] | null = null;
+/** Whether the words everybody sees are those of this very list. Checking somebody else's backup leaves its words behind. */
+export const isActive = (catalog: readonly CatalogEntry[]) => active === catalog;
 export function activateCatalog(catalog: CatalogEntry[] = []): void {
+  active = catalog;
   WORDS.splice(seed.length);
   WORDS.push(...catalog.filter(card => card.reviewed && !seed.some(item => item.word === card.word)).map(card => ({ ...card, provenance: card.source_url, quality_status: card.reviewed_by === 'agent' ? 'unverified' as const : 'reviewed' as const })));
   WORD_MAP.clear(); for (const card of WORDS) WORD_MAP.set(card.word, card);
@@ -41,6 +45,13 @@ export function dateAfter(days: number, from = new Date()): string {
 /** Whole local calendar days from one date to a later one; a clock set back counts as the same day. */
 export function daysBetween(from: string, to: string): number {
   return Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 86400000));
+}
+
+/** A date the way people say it: 今天, 明天, 5 天后, and a real date only when it is far away. */
+export function dueLabel(day: string, today = localDate()): string {
+  if (day <= today) return '今天';
+  const days = daysBetween(today, day);
+  return days === 1 ? '明天' : days <= 30 ? `${days} 天后` : `${Number(day.slice(0, 4)) === Number(today.slice(0, 4)) ? '' : day.slice(0, 4) + ' 年 '}${Number(day.slice(5, 7))} 月 ${Number(day.slice(8))} 日`;
 }
 
 export function getWord(word: string): WordCard {

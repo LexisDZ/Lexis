@@ -11,6 +11,12 @@ public class MainActivity extends BridgeActivity {
     private static final String ASK_PAGE = "(function(){try{return window.lexisHandleBack?!!window.lexisHandleBack():null}catch(e){return null}})()";
 
     @Override
+    public void onStop() {
+        super.onStop();
+        LauncherIcon.putOn(this);
+    }
+
+    @Override
     public void onCreate(Bundle savedInstanceState) {
         SplashScreen.installSplashScreen(this);
         registerPlugin(LearningFilesPlugin.class);

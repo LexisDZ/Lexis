@@ -1,125 +1,678 @@
+## starter-cat | starter | A Busy Cat | 很容易 | cat, window, breakfast, fish, chicken, morning
+A black cat comes to my window every morning. I give him some fish. I call him Coffee. He eats, sleeps on my chair, and goes away.
+> 每天早上，一只黑猫都会来到我的窗前。我给它一点鱼吃。我叫它“咖啡”。它吃完，在我的椅子上睡一觉，然后就走了。
+One morning, there was a letter around his neck. "This is my cat Max," it said. "Why does he never want breakfast?"
+> 一天早上，它的脖子上挂着一封信。“这是我的猫，叫马克斯，”信上说，“它为什么从来不想吃早饭？”
+I felt bad. I wrote back, "Sorry! He eats fish here at eight."
+> 我很过意不去，就回信说：“对不起！它八点在我这儿吃鱼。”
+The next day, there were two new letters. "He eats chicken here at nine," said one. The other said, "What? He drinks my milk at ten!"
+> 第二天，来了两封新的信。一封说：“它九点在我这儿吃鸡肉。”另一封说：“什么？它十点还来喝我的牛奶呢！”
+Now we all drink tea together on Sundays. The cat does not come. He has found a new window across the street.
+> 现在，每到星期天，我们几个人就聚在一起喝茶。猫并不来。它在街对面又找到了一扇新的窗户。
+? Why does Max not want breakfast at home? | He eats at other houses. | He eats fish here at eight. | He is sick in the morning. | He does not like fish.
+? What does the cat get at nine? | Chicken. | He eats chicken here at nine | Fish. | Milk.
+? Where does the cat go now? | To a new house. | He has found a new window across the street. | To the tea table. | To the writer's chair.
+
+## starter-bus | starter | Bus Number Eight | 很容易 | bus, ticket, apple, son, busy
+I take bus number eight to work every day. An old woman always sits behind the driver. She buys a ticket and gives him an apple.
+> 我每天坐八路公交车去上班。有位老太太总是坐在司机后面。她买一张票，再给司机一个苹果。
+One day I sit next to her. "Do you work in the city?" I ask. "No," she says. "I come to see my son."
+> 有一天，我坐到她旁边。“您在城里上班吗？”我问。“不，”她说，“我是来看儿子的。”
+"Is he at home now?" I ask. "He is never at home," she says. "He is always busy. So I buy a ticket."
+> “他现在在家吗？”我问。“他从来不在家，”她说，“他总是很忙。所以我就买张票。”
+I do not understand. Then we come to the last stop. The driver holds up the apple and turns around. "Mom," he says, "did you eat breakfast?"
+> 我没听懂。这时，车到了终点站。司机举起那个苹果，转过身来。“妈，”他说，“您吃早饭了吗？”
+? What does the old woman give the driver? | An apple. | She buys a ticket and gives him an apple. | A letter. | Her lunch.
+? Why does the old woman come to the city? | To see her son. | I come to see my son. | To go to work. | To buy apples.
+? Who is her son? | The driver. | The driver holds up the apple and turns around. "Mom," he says | The writer. | A man at the last stop.
+
+## starter-egg | starter | One Egg, Please | 很容易 | shop, egg, buy, tomorrow, grandmother, tea
+Mr. Lee has a small shop. Every evening, a little girl comes in. "One egg, please," she says. She pays, says thank you, and runs home.
+> 李先生开着一家小店。每天傍晚，都有一个小女孩走进来。“请给我一个鸡蛋。”她说。她付了钱，说声谢谢，就跑回家去。
+On Friday he asks her, "Why not buy ten? They are cheap today." "But then I can't come tomorrow," she says.
+> 星期五，他问她：“为什么不买十个呢？今天鸡蛋便宜。”“可那样我明天就不能来了。”她说。
+"Do you like my shop so much?" he asks. "My grandmother says you live alone," she answers. "You need someone to talk to."
+> “你就这么喜欢我的店吗？”他问。“奶奶说你一个人住，”她回答，“你需要有个人说说话。”
+The next evening, he puts out three cups. "Go and get your grandmother," he says. "The tea is ready. And one egg for you?"
+> 第二天傍晚，他摆出了三个杯子。“去把你奶奶请来，”他说，“茶已经好了。你呢，还是要一个鸡蛋？”
+"No, thank you," says the girl. "We are very tired of eggs."
+> “不用了，谢谢，”女孩说，“鸡蛋我们早就吃腻了。”
+? When does the girl come to the shop? | In the evening. | Every evening, a little girl comes in. | In the morning. | At lunch time.
+? Why does she not buy ten eggs? | She wants to come back tomorrow. | "But then I can't come tomorrow," she says. | She does not have much money. | She cannot carry ten eggs home.
+? What does the grandmother say about Mr. Lee? | He lives alone. | My grandmother says you live alone | He makes good tea. | He sells bad eggs.
+
+## starter-lunch | starter | A Picture of Lunch | 很容易 | mother, phone, lunch, soup, cook
+My mother has a new phone. Every day she sends me a picture. It is always her lunch. On Monday it is rice and fish. On Tuesday it is chicken.
+> 妈妈有了一部新手机。她每天都给我发一张照片，拍的总是她的午饭。星期一是米饭和鱼。星期二是鸡肉。
+On Friday I ask her why. "Now you know what I eat," she writes. "And you?"
+> 星期五，我问她为什么。“现在你知道我吃什么了，”她写道，“那你呢？”
+I look at my desk. I see cold coffee and a small cake. I run out and buy some hot soup. I send her a picture. "I made this," I write.
+> 我看了看自己的桌子，上面是凉掉的咖啡和一小块蛋糕。我跑出去买了一份热汤，给她发了一张照片。“这是我自己做的。”我写道。
+She answers very fast. "Nice soup," she writes. "But that is not your bowl. I bought all your bowls. See you on Sunday. I will teach you to cook."
+> 她回得很快。“汤不错，”她写道，“可那不是你的碗。你的碗全是我买的。星期天见，我来教你做饭。”
+? What does the mother send every day? | A picture of her food. | It is always her lunch. | A picture of her kitchen. | A long letter.
+? What is on the writer's desk? | Coffee and cake. | I see cold coffee and a small cake. | Rice and fish. | A bowl of hot soup.
+? How does the mother know the soup is not homemade? | She looks at the bowl. | But that is not your bowl. | She sees a shop in the picture. | She knows the taste of it.
+
+## starter-clock | starter | Ten Minutes Fast | 很容易 | kitchen, late, father, sister, right, night
+The clock in our kitchen is ten minutes fast. My father did this to help us. But we all know about it. "We still have ten minutes," we say. So we are late every day.
+> 我们家厨房里的钟快十分钟。这是爸爸为了帮我们才调的。可是我们全都知道。“还有十分钟呢。”我们总这么说。结果我们天天迟到。
+One night, my father changes the clock. Now it tells the right time. He does not say a word.
+> 一天夜里，爸爸调了钟。现在它走得准了。他一个字也没说。
+In the morning, my sister looks at the clock. "Good," she says. "We still have ten minutes." We eat another egg. We look for our shoes. Then we see our bus go past the window.
+> 早上，姐姐看了看钟。“很好，”她说，“还有十分钟呢。”我们又吃了一个鸡蛋，又去找鞋子。接着，我们就看见我们的公交车从窗外开过去了。
+"Dad!" we call. He is still drinking his tea. He looks at the clock and jumps up. "I changed it," he says, "and I forgot!" Now we are all running after the bus.
+> “爸爸！”我们喊道。他还在喝茶呢。他看了看钟，一下子跳了起来。“我把钟调过了，”他说，“结果自己给忘了！”现在，我们全家都在追那辆公交车。
+? Why are they late every day? | They think they have more time. | "We still have ten minutes," we say. | Their bus always comes too early. | Nobody looks at the clock.
+? What does the father do to the clock one night? | He sets it to the right time. | Now it tells the right time. | He makes it ten minutes fast. | He puts it in another room.
+? Why is the father late, too? | He forgot about the change. | "I changed it," he says, "and I forgot!" | He could not find his shoes. | He did not hear them call.
+
+## starter-chair | starter | The Old Chair | 很容易 | chair, street, door, summer, winter
+I do not need my old chair now. I carry it out. I leave it by my door. Someone can take it.
+> 我用不着那把旧椅子了。我把它搬了出去，放在我家门边。谁想要都可以拿走。
+In the morning, an old man sits on it. "Thank you," he says. "The street is long, and my legs are bad."
+> 早上，一位老人正坐在上面。“谢谢你，”他说，“这条街很长，我的腿又不好。”
+Later, a woman eats her lunch there. A boy stands on it to call his cat. Nobody takes the chair. Everybody uses it.
+> 后来，一位女士在那儿吃午饭。一个男孩站在上面喊他的猫。没有人拿走这把椅子。人人都在用它。
+So it stays there all summer. In winter, one leg breaks. I take it inside.
+> 于是，它整个夏天都留在那里。到了冬天，一条椅子腿断了。我把它拿进了屋。
+The next day, I see a new chair there. The old man is sitting on it. "This one is mine," he says. "But you can use it, too."
+> 第二天，我看见那里有了一把新椅子。那位老人正坐在上面。“这把是我的，”他说，“不过你也可以用。”
+? Why does the old man like the chair? | His legs are bad. | The street is long, and my legs are bad. | He has no chair at home. | He is waiting for a bus.
+? What does the boy do with the chair? | He stands on it. | A boy stands on it to call his cat. | He takes it home. | He eats lunch on it.
+? Who brings the new chair? | The old man. | "This one is mine," he says. | The writer. | The boy with the cat.
+
+## daily-knocks | daily | Three Knocks | 容易 | neighbour, noisy, complain, leak, repair, polite
+Nina's upstairs neighbour played the piano every night at ten. He was not bad, but he was noisy. Nina was shy, and she did not like to complain. So she stood on a chair with a wooden spoon. She knocked on the ceiling three times. The music only got louder.
+> 妮娜楼上的邻居每天晚上十点弹钢琴。他弹得不差，就是太吵。妮娜很腼腆，不喜欢抱怨。于是她拿着一把木勺站到椅子上，在天花板上敲了三下。琴声反而更响了。
+This went on for two years. He played, and she knocked. Then one Sunday, while she was cooking, there was a leak. Water was falling from the ceiling into her soup. She ran up the stairs, ready to say everything at last.
+> 就这样过了两年。他弹他的，她敲她的。后来有个星期天，她正在做饭，天花板漏水了。水一滴滴落进她的汤里。她跑上楼梯，准备把心里的话一口气全说出来。
+An old man opened the door. His shoes were full of water. "I am so sorry," he said. "My washing machine is broken, and I am trying to repair it." Then he saw the spoon in her hand. "It is you!" he cried. "You play the drum! You always come in at the best part."
+> 一位老人开了门，鞋里全是水。“真对不起，”他说，“我的洗衣机坏了，我正想办法修呢。”接着，他看见了她手里的勺子。“原来是你！”他叫起来，“你就是那个打鼓的！你总是在最精彩的地方加进来。”
+Nina looked at the spoon. She was too polite to tell him the truth. They worked on the machine together, and then he made coffee. Now he plays at eight, because she asked him to. She goes upstairs to listen, and she always brings the spoon.
+> 妮娜看了看勺子。她太有礼貌了，没法把实情告诉他。他们一起动手修洗衣机，然后他煮了咖啡。现在他改在八点弹琴，因为她请他这样做。她会上楼去听，而且总是带着那把勺子。
+? What did Nina do about the music at first? | She knocked on the ceiling. | She knocked on the ceiling three times. | She wrote her neighbour a letter. | She played her own music.
+? Why did Nina finally go upstairs? | Water was coming into her kitchen. | Water was falling from the ceiling into her soup. | The piano was too loud that day. | Her neighbour asked her for help.
+? What did the old man think about the knocking? | She was playing along with him. | You always come in at the best part. | She was angry about the noise. | She was working on her kitchen.
+
+## daily-dog | daily | A Dog Called Rocket | 容易 | exercise, adopt, tired, weekend, habit, lazy
+Every evening Sam sat down with a snack and got up again at midnight. He was always tired. "You need exercise," said his doctor. "Why don't you adopt a dog? A dog has to go out every day."
+> 每天晚上，萨姆拿着零食一坐下，到半夜才起身。他总是很累。“你需要运动，”医生说，“为什么不领养一条狗呢？狗每天都得出门。”
+At the weekend Sam went to a home for lost animals. A big brown dog looked up at him with kind eyes. "He is very quiet," said the woman at the desk. She did not say anything else. Sam called the dog Rocket.
+> 周末，萨姆去了一家流浪动物收容所。一条棕色的大狗抬起头，用温和的眼睛望着他。“它很安静。”柜台后面的女士说。别的她什么也没说。萨姆给这条狗取名叫“火箭”。
+Their first walk was short. After a hundred steps, Rocket lay down in the middle of the path. Sam called him. He pulled. He offered him some cheese. Rocket ate the cheese and closed his eyes. In the end Sam picked him up and carried him home.
+> 他们第一次散步没走多远。走了一百步，火箭就在路中间躺下了。萨姆叫它，拉它，又拿奶酪哄它。火箭吃掉奶酪，闭上了眼睛。最后，萨姆只好把它抱起来，一路抱回了家。
+The same thing happened the next day, and the day after that. Soon it was a habit. People in the street began to smile and hold doors open for them.
+> 第二天是这样，第三天还是这样。没过多久，这就成了习惯。街上的人开始冲他们微笑，还帮他们扶着门。
+In spring Sam went back to his doctor. She listened to his heart and looked very pleased. "Your arms are strong, too," she said. "So the dog is good for you." "Yes," said Sam. "He is too lazy to walk. One of us has to work."
+> 春天，萨姆又去看医生。她听了听他的心跳，显得非常满意。“你的胳膊也很有力气，”她说，“看来这条狗对你有好处。”“是啊，”萨姆说，“它太懒，不肯走路。我们俩总得有一个出力。”
+? Why did the doctor talk about a dog? | Sam needed to move more. | "You need exercise," said his doctor. | Sam felt lonely at home. | Sam asked her about pets.
+? What did Rocket do on the first walk? | He lay down on the path. | Rocket lay down in the middle of the path | He ran away from Sam. | He pulled Sam down the street.
+? How did they get home that day? | Sam carried the dog. | Sam picked him up and carried him home | Rocket followed the cheese. | They took a bus.
+? What did the doctor notice in spring? | Sam was stronger. | Your arms are strong, too | Sam was still tired. | Sam was afraid of dogs.
+
+## daily-lamp | daily | The Fish Lamp | 容易 | wedding, gift, relative, surprise, forgive
+Aunt Rosa gave us a lamp for our wedding. It was green, and it looked like an angry fish. We said thank you and put it in a cupboard. A year later we gave it to my cousin for his birthday.
+> 我们结婚时，罗莎姑妈送了一盏灯。灯是绿色的，看上去像一条生气的鱼。我们道了谢，把它放进柜子里。一年后，我们把它送给表弟当生日礼物。
+That should have been the end of the story. But we have a big family, and the lamp liked to travel. One relative after another kept it for a year and then gave it away. Last month we moved into a new house. My sister arrived with a large box. "It is only a small surprise," she said. We knew before we opened it. The fish was back.
+> 故事本该到此结束。可是我们家亲戚多，这盏灯又爱旅行。亲戚们一个接一个，把它留上一年，又转手送出去。上个月我们搬进了新家。姐姐抱着一个大箱子来了。“只是一个小小的惊喜。”她说。还没打开，我们就知道了。那条鱼回来了。
+On Sunday Aunt Rosa came to dinner. We quickly put the lamp on the table. She stopped at the door. "You still have it?" she asked. "Of course," said my wife. "We love it."
+> 星期天，罗莎姑妈来吃晚饭，我们赶紧把灯摆到桌上。她在门口停住了脚步。“你们还留着它？”她问。“当然，”我妻子说，“我们可喜欢它了。”
+My aunt looked at the fish, and then at us. "Then please forgive me," she said. "It was a gift from my own wedding. I waited thirty years to give it away."
+> 姑妈看看那条鱼，又看看我们。“那就请你们原谅我吧，”她说，“它是我自己结婚时收到的礼物。我等了三十年，才把它送出去。”
+We told her the truth, and we all laughed until the food was cold. The lamp can stay here until June. My brother is getting married then, and he has no idea.
+> 我们把实情告诉了她，大家一直笑到饭菜都凉了。这盏灯可以在这儿待到六月。到时候我弟弟要结婚，而他还什么都不知道。
+? What did the couple do with the lamp at first? | They put it in a cupboard. | We said thank you and put it in a cupboard. | They put it on the dinner table. | They gave it back to Aunt Rosa.
+? How did the lamp come back to them? | The writer's sister brought it. | My sister arrived with a large box. | Aunt Rosa found it in a shop. | They saw it at a wedding.
+? Where did Aunt Rosa get the lamp? | It was a wedding gift. | It was a gift from my own wedding. | She bought it on a trip. | She found it in her new house.
+? Who will probably get the lamp next? | The writer's brother. | My brother is getting married then, and he has no idea. | The writer's cousin. | The writer's aunt.
+
+## travel-stones | travel | Nothing but Stones | 容易 | luggage, customs, declare, island, souvenir, airport
+The old man had very little luggage. His only bag was small, but he needed both hands to lift it. "Do you have anything to declare?" asked the customs officer. "Only stones," he said.
+> 老人的行李很少。他只有一个小包，却要用两只手才提得起来。“您有什么要申报的吗？”海关人员问。“只有石头。”他说。
+She opened the bag. There were nineteen stones inside, all grey or brown. Each one had a piece of paper around it. She read a few. One stone was from a beach, and one was from an island. One was from a mountain road. "They are not worth any money," he said quickly. "Each one is a souvenir for my wife."
+> 她打开了包。里面有十九块石头，全是灰色或棕色的。每一块上都裹着一张纸。她读了几张。一块来自海滩，一块来自一座岛。还有一块来自一条山路。“它们不值钱，”他急忙说，“每一块都是带给我妻子的纪念品。”
+"Most people buy a cup," said the officer. The man smiled. "We always travelled together," he said. "Now her legs are bad, and she stays at home. Photos are not enough for her. So she closes her eyes and holds a stone. Then I tell her about the place."
+> “大多数人都买个杯子。”海关人员说。老人笑了。“我们以前总是一起旅行，”他说，“现在她腿不好，只能待在家里。光看照片，她觉得不够。所以她就闭上眼睛，手里握着一块石头。然后我就给她讲那个地方。”
+The officer closed the bag with care. "Wait here, please," she said, and she went out through a side door. The man looked at the clock. Had he broken a rule?
+> 海关人员小心地合上包。“请在这儿等一下。”她说完，从一扇侧门走了出去。老人看了看钟。他是不是违反了什么规定？
+Two minutes later she came back with rain in her hair. She put a small black stone in his hand. "This one is from outside the airport," she said. "You forgot the last stop."
+> 两分钟后她回来了，头发上沾着雨水。她把一块黑色的小石头放在他手里。“这块是机场外面的，”她说，“您忘了最后一站。”
+? What was in the old man's bag? | Stones from many places. | There were nineteen stones inside | Expensive gifts for his wife. | Old photos from his trips.
+? Why did his wife not travel with him? | She could not walk well. | Now her legs are bad, and she stays at home. | She was afraid of flying. | She had to work at home.
+? Why did the officer go outside? | To get one more stone. | This one is from outside the airport | To ask about the rules. | To talk to the man's wife.
+
+## travel-castle | travel | Where Is the Castle? | 容易 | castle, map, straight, crossroads, opposite, tourist
+There was a castle on my map, but I could not find it. I had walked around the little town twice. An old man was sitting in the sun, so I asked him. "Go straight on," he said. "Turn left at the crossroads. It is opposite the bank."
+> 我的地图上有一座城堡，可我就是找不到。我已经绕着这座小镇走了两圈。有位老人正坐着晒太阳，我就去问他。“一直往前走，”他说，“到十字路口左转，就在银行对面。”
+I did what he said. But opposite the bank there was only a bakery. I asked a woman with a dog. She pointed at the bakery and walked on. I asked a boy on a bicycle. He pointed at the bakery, too, and laughed.
+> 我照他说的走了。可是银行对面只有一家面包店。我问一位牵着狗的女士。她指了指面包店，就走开了。我又问一个骑自行车的男孩。他也指了指面包店，还笑了起来。
+Maybe it was a joke, I thought, and they played it on every tourist. I was hungry and a little angry, so I went in. "I am looking for the castle," I said. "Good," said the baker. "Would you like some bread, too?"
+> 我心想，这也许是个玩笑，他们对每个游客都来这一套。我又饿又有点生气，就走了进去。“我在找城堡。”我说。“很好，”面包师说，“要不要也来点面包？”
+Then he saw my face, and he put his hand on the wall. It was very old and very thick. "The castle fell down two hundred years ago," he said. "People needed houses, so they used the stones. The school has some, and the bank has some. But this wall never fell. You are standing in the king's kitchen."
+> 接着他看到我的表情，把手放在了墙上。那面墙非常古老，也非常厚。“城堡两百年前就塌了，”他说，“人们需要房子，就用了那些石头。学校用了一些，银行也用了一些。不过这面墙一直没有倒。你现在就站在国王的厨房里。”
+I ate my bread slowly, with my back against the stones. Most castles are cold. This one was warm, and it smelled of breakfast.
+> 我背靠着石墙，慢慢吃着面包。大多数城堡都是冷冰冰的。这一座却很暖和，还飘着早餐的香味。
+? What did the writer see opposite the bank? | A bakery. | opposite the bank there was only a bakery | A castle. | A school.
+? What did the writer think about the people at first? | They were playing a joke. | Maybe it was a joke, I thought | They did not know the town. | They were afraid of tourists.
+? What happened to the castle? | People built houses with its stones. | People needed houses, so they used the stones. | It burned down in a great fire. | The king sold it to the bank.
+? Why did everyone point at the bakery? | It was part of the castle. | You are standing in the king's kitchen. | The writer looked hungry. | The baker had a better map.
+
+## travel-menu | travel | Angry Grandmother with Rice | 容易 | menu, translate, vegetarian, local, dessert, bill
+The restaurant had six tables, and the menu was not in English. "No problem," said Paul. "My phone can translate everything." He held it over the first line. We read the words together: Angry Grandmother with Rice.
+> 这家餐馆有六张桌子，菜单上没有英文。“没问题，”保罗说，“我的手机什么都能翻译。”他把手机举到第一行上方。我们一起读出那几个字：愤怒的奶奶配米饭。
+I am a vegetarian, so I was a little worried. I showed the words to the waiter. "No meat," he said with a smile. "But be careful." We ordered two plates.
+> 我吃素，所以有点担心。我把这几个字指给服务员看。“没有肉，”他笑着说，“不过要小心。”我们点了两份。
+The rice was red and very spicy. After one bite, Paul could not speak. After two bites, I was crying. But it was the best local food of our whole trip. We did not stop.
+> 米饭是红色的，辣得厉害。吃了一口，保罗说不出话来。吃了两口，我已经在流眼泪了。可这是我们整个旅途中最好吃的当地菜。我们没有停下来。
+Then the kitchen door opened. A very small old woman came out and stood beside our table. She did not smile. She looked at my plate, and then at Paul's. We ate faster. When both plates were empty, she went back into the kitchen. A minute later the waiter brought us a dessert. We had not ordered it.
+> 这时，厨房的门开了。一位个子很小的老太太走出来，站在我们桌边。她没有笑。她看看我的盘子，又看看保罗的盘子。我们吃得更快了。等两个盘子都空了，她才回到厨房。一分钟后，服务员给我们端来一份甜点。那不是我们点的。
+At the end of the meal we asked for the bill. There was one more line at the bottom, without a price. Paul held his phone over it. We read the words together: Grandmother is not angry now.
+> 吃完饭，我们要了账单。最下面多出一行字，后面没有价钱。保罗把手机举到上面。我们一起读出那几个字：奶奶现在不生气了。
+? How did they read the menu? | With a phone. | My phone can translate everything. | With a dictionary. | With a local friend.
+? Why was the writer crying? | The food was very spicy. | The rice was red and very spicy. | The waiter was not kind. | There was meat in the rice.
+? When did the old woman go back to the kitchen? | After they ate everything. | When both plates were empty, she went back into the kitchen. | After they paid the bill. | After Paul spoke to her.
+? What was the last line on the bill? | A message about the cook. | Grandmother is not angry now. | The price of the dessert. | The name of the restaurant.
+
 ## daily-umbrella | daily | The Borrowed Umbrella | 容易 | borrow, neighbour, promise, remind, apologize
 It started to rain on Friday morning, and Mia could not find her umbrella. She knocked on her neighbour's door. "Can I borrow yours?" she asked. "Of course," said Mr. Hall, "but promise to bring it back. It was a gift from my wife."
-
-Mia had a busy day. She bought bread at the grocery, went to work, and came home late and tired. The rain had stopped, and the umbrella was still on the bus.
-
-She did not sleep well. In the morning she went next door to apologize. Mr. Hall only laughed. "The bus driver is my brother," he said. "He called to remind me that I should look after my things." The umbrella was already dry and standing by the door.
-? Why was the umbrella special to Mr. Hall? | It was a gift from his wife. | It was a gift from my wife.
-? How did the umbrella come back? | The bus driver was Mr. Hall's brother. | "The bus driver is my brother," he said.
+> 星期五早上下起了雨，米娅找不到自己的雨伞。她敲了敲邻居家的门。“能借一下您的伞吗？”她问。“当然可以，”霍尔先生说，“不过你得答应把它还回来。那是我妻子送我的礼物。”
+Mia had a busy day. She went to work, stopped at a shop, and came home late and tired. The rain was over. Then she remembered: the umbrella was still on the bus.
+> 米娅忙了一整天。她去上了班，顺路进了一家商店，很晚才疲惫地回到家。雨已经停了。这时她才想起来：雨伞还在公交车上。
+She did not sleep well. In the morning she went next door to apologize. Mr. Hall only laughed. "The bus driver is my brother," he said. "He knew the umbrella at once, and he brought it back last night. He even had to remind me to look after my things!" The umbrella was already dry and standing by the door.
+> 她没睡好。第二天早上，她去隔壁道歉。霍尔先生只是笑了起来。“那个公交车司机是我兄弟，”他说，“他一眼就认出了这把伞，昨天晚上就送回来了。他居然还得提醒我，要看好自己的东西！”雨伞已经干了，正立在门边。
+? Why was the umbrella special to Mr. Hall? | It was a gift from his wife. | It was a gift from my wife. | It was very old and expensive. | He had made it himself.
+? Where did Mia leave the umbrella? | On the bus. | the umbrella was still on the bus | At a shop. | At her office.
+? How did the umbrella come back? | Mr. Hall's brother brought it. | he brought it back last night | Mia went back to the bus to get it. | A passenger found it in the street.
 
 ## daily-soup | daily | Too Much Salt | 容易 | recipe, ingredient, stir, guest, honest
 Tom wanted to cook dinner for his parents. He found a recipe for tomato soup. It looked easy: there were only six ingredients. He put everything in a pot, let it boil, and began to stir.
-
+> 汤姆想给父母做一顿晚饭。他找到一份番茄汤的食谱。看起来很简单：只有六种食材。他把所有东西放进锅里，煮开，然后开始搅拌。
 Then the phone rang. When he came back, he could not remember if he had added the salt. So he added it again.
-
-His father sat down like a guest in a restaurant. He took one spoon and drank a whole glass of water. "Be honest," said Tom. "Is it too salty?" His mother smiled. "It is a very good recipe," she said, "for four people and a horse." They ordered pizza, and Tom kept the recipe. The next time, he turned off his phone first. The main ingredient, he says now, is attention.
-? Why did Tom add salt twice? | He could not remember if he had added it. | he could not remember if he had added the salt
-? What did the family eat in the end? | Pizza. | They ordered pizza
+> 这时电话响了。等他回来，他已经想不起自己有没有放过盐。于是他又放了一次。
+His father sat down like a guest in a restaurant. He tried one spoonful and drank a whole glass of water. "Be honest," said Tom. "Is it too salty?" His mother smiled. "It is a very good recipe," she said, "for four people and a horse." They ordered pizza, and Tom kept the recipe. The next time, he turned off his phone first. The main ingredient, he says now, is attention.
+> 父亲像餐馆里的客人一样坐了下来。他喝了一勺汤，接着灌下整整一杯水。“说实话，”汤姆说，“是不是太咸了？”母亲微微一笑。“这份食谱非常好，”她说，“够四个人加一匹马吃。”他们点了比萨，汤姆把食谱留了下来。下一次做饭，他先关掉了手机。他现在常说，最重要的食材是专心。
+? Why did Tom add salt twice? | He was not sure he had added it. | he could not remember if he had added the salt | His father likes salty soup. | The recipe told him to do it.
+? What did the family eat in the end? | Pizza. | They ordered pizza | Tomato soup. | Only bread.
+? What did Tom do differently the next time? | He turned off his phone. | he turned off his phone first | He used a new recipe. | He left out the salt.
 
 ## travel-gate | travel | Gate Nineteen | 容易 | flight, passport, delay, passenger, luggage
 Our flight to Lisbon had a two-hour delay, so nobody was in a hurry. A small boy sat next to me at gate nineteen. He was holding a passport and a plastic dinosaur.
-
-"Are you a passenger too?" he asked. "Yes," I said. "Are you travelling alone?" He shook his head and pointed at a woman who was asleep between two large bags. "My mother is tired. I am looking after the luggage."
-
-When the screen finally changed, everyone stood up at once. The boy touched his mother's arm and said quietly, "It is time." She opened her eyes and looked for her bag, her coat, and the tickets. He had already put them on her knees. On the plane I saw him again. He was asleep before we left the ground, and the dinosaur was wearing the seat belt.
-? Why was nobody in a hurry? | The flight was two hours late. | Our flight to Lisbon had a two-hour delay
-? What had the boy done for his mother? | He had put her things on her knees. | He had already put them on her knees.
+> 我们飞往里斯本的航班晚点两个小时，所以谁也不着急。在十九号登机口，一个小男孩坐在我旁边，手里拿着一本护照和一只塑料恐龙。
+"Are you a passenger too?" he asked. "Yes," I said. "Are you travelling alone?" He shook his head and pointed at a woman. She was asleep between two large bags. "My mother is tired. I am looking after the luggage."
+> “你也是乘客吗？”他问。“是啊，”我说，“你是一个人出门吗？”他摇摇头，指了指一个女人。她在两只大包中间睡着了。“我妈妈累了，我在帮她看行李。”
+When the screen finally changed, everyone stood up at once. The boy touched his mother's arm and said quietly, "It is time." She opened her eyes and looked for her bag, her coat, and the tickets. He had already put them on her knees. On the plane I saw him again. He was asleep before we left the ground. The dinosaur was wearing a seat belt, too.
+> 屏幕上的信息终于变了，大家一下子都站了起来。男孩碰了碰妈妈的胳膊，轻声说：“到时间了。”她睁开眼睛，找她的包、外套和机票。他早就把它们放在她的膝上了。上了飞机，我又看见了他。飞机还没离地，他就睡着了。那只恐龙也系着安全带。
+? Why was nobody in a hurry? | The flight was two hours late. | Our flight to Lisbon had a two-hour delay | The gate was close to the door. | They had come a day too early.
+? What was the boy doing while his mother slept? | Looking after the bags. | I am looking after the luggage. | Looking for the right gate. | Playing with other children.
+? What had the boy done for his mother? | He had put her things on her knees. | He had already put them on her knees. | He had carried her bags to the plane. | He had bought her something to drink.
 
 ## travel-island | travel | The Wrong Island | 适中 | reservation, harbour, island, map, local
 We had a reservation at a small hotel, and we had a map. What we did not have was the right boat. In the harbour there were two, both white, both leaving at noon, and we chose the one with more seats.
-
+> 我们在一家小旅馆订了房，也带了地图，唯独没有上对船。港口里停着两艘船，都是白色的，都在中午开船，我们选了座位比较多的那一艘。
 An hour later we stepped onto an island that was not on our map. There was one road, one shop, and a very surprised local man with a bicycle. "The next boat is tomorrow," he said. "But my sister has a spare room."
-
-His sister gave us fish, bread, and a towel each. In the evening the whole village came to look at us. Nobody spoke much English, and we did not need it. When I look at the photos now, I can hardly remember the hotel we had booked. The wrong island is the one we go back to every summer.
-? What mistake did the travellers make? | They took the wrong boat. | What we did not have was the right boat.
-? Where did they spend the night? | In a spare room at the local man's sister's house. | "But my sister has a spare room."
+> 一小时后，我们踏上了一座岛，它不在我们的地图上。岛上有一条路、一家商店，还有一个推着自行车的当地男人，一脸惊讶。“下一班船是明天，”他说，“不过我妹妹家有一间空房。”
+His sister gave us fish, bread, and a towel each. In the evening the whole village came to look at us. Nobody spoke much English, and we did not need it. When I look at the photos now, I can hardly remember the name of the hotel we had booked. The wrong island is the one we go back to every summer.
+> 他妹妹给了我们鱼和面包，还给每人一条毛巾。到了晚上，全村的人都来看我们。没有谁会说多少英语，我们也用不着。现在再看那些照片，我几乎想不起当初订的那家旅馆叫什么名字了。那座去错了的岛，才是我们每年夏天都会回去的地方。
+? What mistake did the travellers make? | They took the wrong boat. | What we did not have was the right boat. | They left their map at home. | They came to the harbour too late.
+? Where did they spend the night? | At the home of a local man's sister. | "But my sister has a spare room." | In the small hotel they had booked. | On the white boat in the harbour.
+? Where do the travellers go every summer now? | To the wrong island. | The wrong island is the one we go back to every summer. | To the hotel they first booked. | To a new island each time.
 
 ## work-deadline | work | The Quiet Deadline | 适中 | deadline, client, draft, colleague, confirm
-The client wanted the report by Friday at noon. On Wednesday Lena had a title and a cup of cold coffee. She worked late, wrote a rough draft, and did not like any of it.
-
+The client wanted the report by Friday at noon. On Tuesday Lena had a title and a cup of cold coffee. She worked late that night and the next, wrote a rough draft, and did not like any of it.
+> 客户要求在星期五中午之前拿到报告。到了星期二，莉娜手上只有一个标题和一杯凉掉的咖啡。那天晚上和第二天晚上，她都加班到很晚，写出一份粗略的草稿，却没有一处满意。
 On Thursday a colleague stopped at her desk. "Did you confirm the deadline?" he asked. Lena had not. She called the client, a little embarrassed. "Friday?" said the voice on the phone. "Oh, you can have until the end of the month. We only need the summary this week."
-
-She wrote the summary in twenty minutes. Then she sat back and thought about the two nights she had lost. Nobody had asked for them. Since then she has kept a small note next to her screen. It does not say work harder. It says ask first.
-? What did the client really need that week? | Only the summary. | We only need the summary this week.
-? What did Lena learn? | To ask before she starts. | It says ask first.
+> 星期四，一位同事在她桌边停下。“你确认过截止时间吗？”他问。莉娜没有。她给客户打了电话，有点不好意思。“星期五？”电话那头说，“哦，月底之前给我们就行。这周我们只需要摘要。”
+She wrote the summary in twenty minutes. Then she sat back and thought about the two nights she had lost. Nobody had asked for them. Since then she has kept a small note next to her screen. It does not say "Work harder." It says "Ask first."
+> 她用二十分钟写完了摘要。然后她往椅背上一靠，想着自己搭进去的那两个晚上。没有人要求她这样做。从那以后，她一直在屏幕旁边放着一张小纸条。上面写的不是“更努力地工作”，而是“先问一问”。
+? What did the client really need that week? | Only the summary. | We only need the summary this week. | The whole report. | A better title.
+? When does the client need the full report? | By the end of the month. | you can have until the end of the month | By Friday at noon. | By the end of the week.
+? What did Lena learn? | To ask before she starts. | It says "Ask first." | To work late more often. | To write her drafts faster.
 
 ## work-interview | work | One Question | 适中 | interview, candidate, experience, pressure, career
 The interview had gone badly. Omar had forgotten the name of the company, spilled his water, and called the manager by the wrong name twice. Outside sat one candidate after another, and all of them wore better shoes.
-
+> 面试进行得很糟。奥马尔忘了公司的名字，打翻了自己的水，还两次叫错了经理的名字。外面坐着一个又一个候选人，个个穿的鞋都比他的好。
 "Last question," said the manager. "Tell me about a time you worked under pressure." Omar looked at the wet table. "The past thirty minutes," he said.
-
-There was a silence. Then the manager began to laugh, and so did the woman beside her. They talked for another half hour, mostly about things that go wrong and what people do next. Omar had less experience than the others, and he said so. A week later the phone rang. It was the beginning of his career, and he still keeps a cloth in his bag when he meets a new client.
-? Which answer changed the interview? | He said that the past thirty minutes were his time under pressure. | "The past thirty minutes," he said.
-? Did Omar hide his lack of experience? | No, he said it openly. | Omar had less experience than the others, and he said so.
+> “最后一个问题，”经理说，“请讲一次你在压力下工作的经历。”奥马尔看了看湿漉漉的桌子。“刚刚过去的这三十分钟。”他说。
+There was a silence. Then the manager began to laugh, and so did the woman beside her. They talked for another half hour, mostly about things that go wrong and what people do next. Omar had less experience than the others, and he said so. A week later the phone rang. It was the beginning of his career. He still takes a cloth along whenever he meets a new client.
+> 一阵沉默。接着经理笑了起来，她旁边的女士也笑了。他们又聊了半个小时，聊的大多是事情会怎样出错，以及出错之后人们怎么办。奥马尔的经验比别人少，他也照实说了。一个星期后，电话响了。他的职业生涯就从这里开始了。直到现在，每次去见新客户，他还会带上一块抹布。
+? Which answer changed the interview? | The past thirty minutes. | "The past thirty minutes," he said. | My first week as a waiter. | The day I lost my last job.
+? Did Omar hide his lack of experience? | No, he said it openly. | Omar had less experience than the others, and he said so. | Yes, he changed the subject. | Yes, he invented an old job.
+? What does Omar still take to meet new clients? | A cloth. | He still takes a cloth along whenever he meets a new client. | A bottle of water. | A better pair of shoes.
 
 ## cet4-market | cet4 | The Saturday Market | 适中 | community, rural, previously, investment, improvement
-For years nothing happened on the square of our village. Like many rural places, it had previously been lively, and then the shops closed one after another. The young people left, and the bus came only twice a day.
-
+For years nothing happened in our village square. Like many rural places, the village had previously been lively, but then the shops closed one after another. The young people left, and the bus came only twice a day.
+> 多年来，我们村的广场上总是什么动静也没有。和许多乡村一样，这里从前也很热闹，可后来商店一家接一家地关了门。年轻人走了，公交车一天只来两趟。
 It was the baker's idea to open a market on Saturdays. The first week there were four tables. It was not an enormous success, but people stayed to talk. The next month there were twenty tables, a man who repaired bicycles, and a choir.
-
+> 在星期六办集市，是面包师的主意。第一个星期只有四张桌子。算不上大获成功，但人们留下来聊起了天。到了下个月，已经有了二十张桌子、一个修自行车的人，还有一支合唱团。
 The whole investment was a box of lamps and some wood. Nobody has become rich. The improvement is of a different kind: people know each other's names again. A community, the baker says, is like bread. It needs time, warmth, and somebody who gets up early.
-? What had happened to the village before the market? | The shops closed and young people left. | the shops closed one after another
-? What does the baker compare a community to? | Bread. | A community, the baker says, is like bread.
+> 全部投资不过是一箱灯和一些木料。没有谁因此发财。改善体现在另一个方面：人们又叫得出彼此的名字了。面包师说，社区就像面包。它需要时间，需要温暖，还需要有个人早早起床。
+? What had happened to the village before the market? | Shops closed and young people left. | the shops closed one after another. The young people left | A new road brought many visitors. | The baker moved away to the city.
+? How big was the market in its first week? | It had only four tables. | The first week there were four tables. | It had twenty tables. | It filled the whole square.
+? What got better because of the market? | People know each other again. | people know each other's names again | The old shops have opened again. | The bus comes more often.
 
 ## cet4-noise | cet4 | Learning in Noise | 较难 | concentration, stimulate, rhythm, frequently, impact
 Many students say that they study better with music. Is it true? The answer depends on the task and on the person.
-
+> 许多学生说，听着音乐学习效果更好。真是这样吗？答案要看是什么任务，也要看是什么人。
 Quiet music with a steady rhythm can stimulate a tired brain, and it hides sudden noises that would break your concentration. For simple work, such as sorting notes, it may do no harm at all. Songs with words are another matter. When you read, your brain has to deal with language, and a singer brings a second stream of it. The two compete, and reading usually loses.
-
-There is an easy way to find out what the impact is for you. Study one page with music and one without, and close the book each time. Then write down what you remember. People are frequently surprised by the result, because feeling focused and learning well are not the same thing.
-? Why can songs with words make reading harder? | They bring a second stream of language. | a singer brings a second stream of it
-? How can you find out what works for you? | Study one page each way and write down what you remember. | Study one page with music and one without
+> 节奏平稳的轻柔音乐能给疲倦的大脑提神，还能盖住那些会打断你专注的突然声响。做整理笔记这类简单的事，它可能毫无坏处。带歌词的歌就是另一回事了。阅读时，大脑要处理语言，而歌手又带来了另一股语言。两者互相争抢，输的通常是阅读。
+There is an easy way to find out what impact music has on you. Study one page with music and one without, and close the book each time. Then write down what you remember. People are frequently surprised by the result, because feeling focused and learning well are not the same thing.
+> 想知道音乐对你有什么影响，有一个简单的办法。听着音乐学一页，不听音乐再学一页，每次学完都合上书，然后写下你记住的内容。人们常常对结果感到惊讶，因为觉得自己很专心和真正学得好，并不是一回事。
+? Why can songs with words make reading harder? | Their words compete with the text. | a singer brings a second stream of it. The two compete, and reading usually loses. | They are louder than other music. | Their rhythm is not steady enough.
+? How can you find out what works for you? | Compare a page with music and one without. | Study one page with music and one without | Ask other students which songs they like. | Play the same quiet song for a whole week.
+? Why does the result often surprise people? | Feeling focused is not learning well. | feeling focused and learning well are not the same thing | Music helps them with every task. | They cannot remember either page.
 
 ## cet6-repair | cet6 | The Right to Repair | 较难 | premise, controversy, initially, monopoly, hamper
-When a phone breaks, most people buy a new one. A growing number of citizens reject the premise behind this habit. They argue that whoever owns a machine should be able to open it, understand it, and fix it.
-
-Initially the idea sounded like a hobby for engineers. It turned into a public controversy when farmers could not repair their own tractors without a code from the maker. Critics said that companies were building a monopoly on repair. The companies answered that untrained hands are dangerous, and that open designs would hamper safety.
-
+When a phone breaks, most people buy a new one. Some reject the premise behind this habit, namely that broken means finished. They argue that whoever owns a machine should be able to open it, understand it, and fix it.
+> 手机坏了，大多数人会买一部新的。有些人不认同这种习惯背后的前提，也就是“坏了就等于没用了”。他们主张，机器归谁所有，谁就应该能够打开它、弄懂它、修好它。
+Initially this sounds like a hobby for engineers. It becomes a public controversy on the day a farmer cannot repair her own tractor without a code from the maker. Critics say that the company is building a monopoly on repair. The company answers that untrained hands are dangerous, and that open designs would hamper its efforts to keep customers safe.
+> 起初，这听起来像是工程师的一种爱好。可是有一天，一位农民没有厂家提供的代码就修不了自己的拖拉机，它便成了一场公开的争论。批评者说，这家公司正在垄断维修。公司则回应说，没受过训练的人动手很危险，而开放的设计会妨碍它保障顾客的安全。
 Both sides have a point. A badly repaired battery can burn. But a repair guide costs very little, and throwing away a good machine because of one small part costs everyone something. The question is no longer whether people may repair things, but who has to help them do it.
-? What made the idea a public controversy? | Farmers could not repair their tractors without a code from the maker. | farmers could not repair their own tractors without a code from the maker
-? What do the companies fear? | That untrained people get hurt and open designs reduce safety. | untrained hands are dangerous
+> 双方都有道理。修理不当的电池可能会起火。但一份维修指南花不了多少钱，而因为一个小零件就扔掉一台好机器，每个人都要付出一些代价。问题已经不再是人们可不可以修东西，而是谁必须帮助他们修。
+? What makes the idea a public controversy? | A farmer needs a code to fix her tractor. | a farmer cannot repair her own tractor without a code from the maker | Engineers refuse to share their hobby. | A badly repaired battery starts a fire.
+? What does the company warn about? | Repairs by untrained people. | untrained hands are dangerous | Higher prices for small parts. | Old machines that waste energy.
+? What is the question now, according to the text? | Who has to help people repair things. | The question is no longer whether people may repair things, but who has to help them do it. | Whether people may repair things at all. | How much a new machine should cost.
 
 ## cet6-memory | cet6 | What We Forget | 较难 | perception, cognitive, trivial, intuition, underestimate
-Ask someone to draw a coin that they use every day, and the result is usually wrong. The numbers are missing, or the head looks the other way. We have seen the coin a thousand times, yet our perception never kept the details, because they were trivial for our purpose. We only needed to know that it was money.
+Ask someone to draw a coin that they use every day, and the result is usually wrong. The numbers are missing, or the head looks the other way. We have seen the coin a thousand times, yet our perception has always passed over the details, because they were trivial for our purpose. We only needed to know that it was money.
+> 请一个人画出他每天都在用的硬币，结果通常是错的。数字漏掉了，或者头像朝向了另一边。这枚硬币我们见过上千次，可我们的感知总是略过那些细节，因为就我们的用途而言，它们无关紧要。我们只需要知道那是钱。
+The coin reveals a cognitive trap. Seeing something again and again gives us the feeling of knowing it, and intuition tells us that the feeling is reliable. It is not. We underestimate how much we have never really looked at.
+> 这枚硬币暴露了一个认知陷阱。一样东西反复看，会让我们觉得自己很了解它，而直觉告诉我们，这种感觉是可靠的。其实不然。有多少东西是我们从来没有真正看过的，我们自己往往低估了。
+The cure is simple and a little uncomfortable: close your eyes and try to bring the thing back to mind. What comes back is what you know. The gaps show you exactly where to look next.
+> 补救的办法很简单，只是有点不好受：闭上眼睛，试着把那样东西回想出来。想得起来的，就是你知道的。空缺之处则准确地告诉你，接下来该看哪里。
+? Why do people draw the coin badly? | They never needed its details. | our perception has always passed over the details, because they were trivial for our purpose | They have not seen it often. | The picture on it has changed.
+? What does seeing something again and again give us? | The feeling that we know it. | Seeing something again and again gives us the feeling of knowing it | A clear memory of every detail. | The wish to look more closely.
+? What does the writer suggest doing? | Recalling the thing with closed eyes. | close your eyes and try to bring the thing back to mind | Taking a photo of the thing every day. | Copying the thing slowly on paper.
 
-Cognitive scientists often use examples like this one. Seeing something again and again gives us the feeling of knowing it, and intuition tells us that the feeling is reliable. It is not. We underestimate how much we have never really looked at.
+## ielts-roof | ielts | Gardens in the Air | 较难 | mitigate, congestion, withstand, ongoing, feasible, outweigh
+On a hot afternoon a dark roof can become too hot to touch. One answer is to cover flat roofs with soil and plants. Supporters say that these gardens mitigate the heat, hold back rainwater, and offer a habitat for insects and birds.
+> 在炎热的下午，深色的屋顶可能会烫得没法碰。一个办法是在平屋顶上铺上土壤，种上植物。支持者说，这些花园能缓解高温、留住雨水，还能为昆虫和鸟类提供栖息地。
+They are not a cure for everything. A garden on a roof does nothing about the traffic congestion in the street below. It is also heavy, so an old building may need stronger walls to withstand the weight. And plants need care, which is an ongoing cost.
+> 它们并不能解决所有问题。屋顶上的花园对楼下街道的交通拥堵毫无作用。它还很重，老建筑可能需要更结实的墙才能承受这份重量。而且植物需要照料，这是一笔持续的开支。
+Whether the idea is feasible depends on the building and on the climate. For a new school in a hot city, the benefits often outweigh the cost. For a small house in a rainy town, a few trees in the street may do more. The best projects begin on the ground, with a simple question: what problem are we trying to solve?
+> 这个想法是否可行，取决于建筑，也取决于气候。对炎热城市里的一所新学校来说，好处往往大于成本。对多雨小镇上的一座小房子来说，在街边种几棵树也许更有用。最好的项目都从地面上开始，从一个简单的问题开始：我们到底想解决什么问题？
+? What can a roof garden not do? | Reduce the traffic below. | A garden on a roof does nothing about the traffic congestion in the street below. | Hold back rainwater. | Give insects and birds a home.
+? When do the benefits often outweigh the cost? | For a new school in a hot city. | For a new school in a hot city, the benefits often outweigh the cost. | For a small house in a rainy town. | For an old building with weak walls.
+? What should a project begin with? | A question about the problem. | with a simple question: what problem are we trying to solve? | A list of suitable plants. | A search for stronger walls.
 
-The cure is simple and a little uncomfortable: close your eyes and try to bring the thing back. What comes back is what you know. The gaps show you exactly where to look next.
-? Why do people draw the coin badly? | They never kept details that did not matter for their purpose. | they were trivial for our purpose
-? What does the writer suggest doing? | Trying to bring the thing back with closed eyes. | close your eyes and try to bring the thing back
-
-## ielts-roof | ielts | Gardens in the Air | 较难 | mitigate, congestion, habitat, outweigh, climate
-On a hot afternoon a dark roof can become too hot to touch. Some cities now ask builders to cover flat roofs with soil and plants. Supporters say that these gardens mitigate the heat, hold back rain water, and offer a habitat for insects and birds.
-
-They are not a cure for everything. A garden on a roof does nothing about traffic congestion, and it is heavy, so old buildings may need stronger walls. The first years are expensive as well, because young plants need care.
-
-Whether the idea is viable depends on the building and on the climate. For a new school in a hot city, the benefits often outweigh the cost. For a small house in a rainy town, a few trees in the street may do more. The best projects begin with a simple question: what problem are we trying to solve?
-? Name one thing a roof garden cannot do. | It does nothing about traffic congestion. | A garden on a roof does nothing about traffic congestion
-? When do the benefits often outweigh the cost? | For a new school in a hot city. | For a new school in a hot city, the benefits often outweigh the cost.
-
-## ielts-language | ielts | When a Language Falls Silent | 较难 | linguistic, dwindle, curriculum, resilience, vulnerable
+## ielts-language | ielts | When a Language Falls Silent | 较难 | dwindle, vulnerable, inevitable, resilience, curriculum
 Many of the world's languages are spoken only by small groups, and the number of speakers continues to dwindle. A language becomes vulnerable when children stop using it at home. Parents may choose the national language because they want good jobs for their children, and nobody can blame them.
-
-What disappears is more than a list of words. A small language may have names for twenty kinds of ice, or a song that tells sailors where the rocks are. Linguistic knowledge of this kind is rarely written down.
-
-There are signs of resilience. In some places grandparents now visit nurseries once a week and speak only the old language. Elsewhere it has entered the school curriculum, first as a game and later as a subject. None of this is quick. But a language, unlike a building, can be brought back by people who simply decide to talk.
-? When does a language become vulnerable? | When children stop using it at home. | A language becomes vulnerable when children stop using it at home.
-? What do grandparents do in some places? | They visit nurseries and speak only the old language. | grandparents now visit nurseries once a week and speak only the old language
+> 世界上有许多语言只有很小的群体在使用，而且使用者的人数还在不断减少。当孩子们在家里不再说一种语言时，这种语言就变得脆弱了。父母也许会选择国家通用语言，因为他们希望孩子将来有好工作，这谁也不能责怪他们。
+What disappears is more than a list of words. A small language may have a word for the smell of rain on hot stones, or a song that tells sailors where the rocks are. Linguistic knowledge of this kind is rarely written down.
+> 消失的不只是一串词汇。一种小语言里也许有一个词，专指雨落在滚烫石头上的气味，也许有一首歌，告诉水手礁石在哪里。这类语言知识很少被写下来。
+The loss can look inevitable, but there are signs of resilience. In some places grandparents now visit nurseries once a week and speak only the old language. Elsewhere it has entered the school curriculum, first as a game and later as a subject. None of this is quick. But a language, unlike a building, can be brought back by people who simply decide to talk.
+> 这种消失看似不可避免，但也有一些迹象显示出语言的韧性。在有些地方，祖父母现在每周去一次幼儿园，只说那种古老的语言。在另一些地方，它已经进入学校课程，起初是游戏，后来成了一门科目。这些都不会很快见效。但语言和建筑不同，只要有人决定开口说，就能让它重新活过来。
+? When does a language become vulnerable? | When children stop using it at home. | A language becomes vulnerable when children stop using it at home. | When schools begin to teach it as a subject. | When its words are written down in books.
+? What may be lost together with a small language? | A song that tells sailors about rocks. | a song that tells sailors where the rocks are | A school where sailors are trained. | A machine that measures the rain.
+? What do grandparents do in some places? | Speak the old language in nurseries. | grandparents now visit nurseries once a week and speak only the old language | Write lists of old words at home. | Help parents find better jobs in the city.
 
 ## paper-tea | paper | The Tea Experiment | 适中 | hypothesis, experiment, random, evidence, conclusion
-A woman once claimed that she could taste whether the milk or the tea had been poured into the cup first. Most people at the table laughed. One of them, a scientist, proposed an experiment.
-
-He prepared eight cups. In four of them the milk went in first, and in four the tea. The cups were handed to her in random order, so that she could not guess from a pattern. His hypothesis was the boring one: she cannot tell the difference, and any success is luck.
-
-The beauty of the design is that it tells us how much evidence is enough. Getting all eight cups right by luck alone would happen only once in seventy tries. So a perfect score would lead to a clear conclusion, and one mistake would leave us in doubt. The story became famous because it shows, with a tray of tea, how to turn a claim into a test.
-? Why were the cups given in random order? | So that she could not guess from a pattern. | so that she could not guess from a pattern
-? How often would luck alone give a perfect score? | Once in seventy tries. | would happen only once in seventy tries
+There is an old story about a woman and a cup of tea. She claimed that she could taste whether the milk or the tea had been poured in first. Most people at the table laughed. One of them, a scientist, proposed an experiment.
+> 有一个老故事，讲的是一位女士和一杯茶。她说，她能尝出杯子里先倒的是牛奶还是茶。桌边的大多数人都笑了。其中有一位科学家，他提议做一个实验。
+He prepared eight cups. In four of them the milk went in first, and in four the tea. He told her the numbers, but he handed her the cups in random order. That way she could not guess from a pattern. His hypothesis was the boring one: she cannot tell the difference, and any success is luck.
+> 他准备了八杯。其中四杯先倒牛奶，另外四杯先倒茶。他把数目告诉了她，但按随机的顺序把杯子递给她，这样她就无法根据规律来猜。他的假设是最无趣的那一种：她分辨不出来，猜对了也只是运气。
+The beauty of the design is that it tells us how much evidence is enough. Getting all eight cups right by luck alone would happen about once in seventy tries. So a perfect score would lead to a clear conclusion, but a single mistake would leave us in doubt. The story became famous because it shows, with a tray of tea, how to turn a claim into a test. And did she pass? A good test is worth the tea either way.
+> 这个设计的妙处在于，它告诉我们多少证据才算够。单凭运气把八杯全部说对，大约七十次里才会有一次。所以，满分会得出明确的结论，而只要错一杯，我们就仍然无法确定。这个故事后来出了名，因为它用一托盘茶说明了怎样把一个说法变成一次检验。那么，她通过了吗？只要检验设计得好，不管结果如何，这些茶都没有白泡。
+? Why were the cups given in random order? | So that she could not see a pattern. | That way she could not guess from a pattern. | So that the tea would stay hot longer. | So that everyone could taste one cup.
+? What was the scientist's hypothesis? | She could not tell the difference. | she cannot tell the difference, and any success is luck | She would get every cup right. | Tea tastes better with more milk.
+? How often would luck alone give a perfect score? | About once in seventy tries. | about once in seventy tries | Once in eight tries. | Half of the time.
 
 ## paper-abstract | paper | How to Read a Paper Backwards | 较难 | abstract, method, sample, limitation, assumption
 Few people read a research paper from the first line to the last. Experienced readers begin with the abstract, look at the figures, and then jump to the end. They want to know what was found before they decide whether to trust it.
-
+> 很少有人把一篇研究论文从第一行读到最后一行。有经验的读者先读摘要，看看图表，然后直接跳到结尾。他们想先知道发现了什么，再决定要不要相信它。
 Only then do they turn to the method. How large was the sample? Who was left out? What was compared with what? A surprising result from twelve people deserves interest, not belief. Good authors help at this point: they name each limitation of their work, and they say which assumption would change the result if it were false.
-
+> 直到这时，他们才去看方法。样本有多大？哪些人没有包括在内？拿什么和什么作了比较？从十二个人身上得出的惊人结果，值得关注，但还不能就此相信。好的作者在这里会帮上忙：他们列出研究的每一项局限，并说明哪一个假设如果不成立，就会改变结果。
 The introduction can wait. It explains why the question matters, and by now you know whether the answer does. Reading in this order feels strange at first. It saves time, and it trains a useful habit: asking how the authors know, not only what they say.
-? What do experienced readers look at first? | The abstract, then the figures and the end. | begin with the abstract, look at the figures, and then jump to the end
-? What habit does this order train? | Asking how the authors know what they say. | asking how the authors know, not only what they say
+> 引言可以等一等再读。它解释这个问题为什么重要，而到这时，你已经知道答案重不重要了。按这个顺序阅读，一开始会觉得奇怪。但它节省时间，还能培养一个有用的习惯：不只问作者说了什么，还要问他们是怎么知道的。
+? How do experienced readers begin? | With the abstract, figures and end. | begin with the abstract, look at the figures, and then jump to the end | With the introduction and the method. | With the method and the sample.
+? What does a surprising result from twelve people deserve? | Interest, but not yet belief. | A surprising result from twelve people deserves interest, not belief. | Belief, if the authors are known. | Nothing, because it must be false.
+? What habit does this order train? | Asking how the authors know. | asking how the authors know, not only what they say | Reading every line in order. | Learning results by heart.
+
+## work-fish-invoice | work | An Invoice for Fish Food | 适中 | invoice, department, approve, warehouse, staff, expense
+Nadia had been in the finance department for nine days when she found a strange invoice. It was for twelve euros, and it said only two words: fish food. The company sold paint.
+> 娜迪娅到财务部上班才九天，就发现了一张奇怪的发票。金额是十二欧元，上面只写着两个字：鱼食。可这家公司是卖油漆的。
+She looked through the older files. The same invoice had arrived every month for six years, and somebody had always paid it. "I can't approve this," she told her manager. "We don't have a fish." Her manager knew nothing about a fish either. He asked her to find out who was ordering the food.
+> 她翻了翻以前的档案。六年来，同样的发票每个月都会寄来，而且每次都有人付了款。“这个我不能批，”她对经理说，“我们又没有养鱼。”经理也从没听说过什么鱼。他让她去查清楚，是谁在订这些鱼食。
+Nadia asked in the kitchen, in the sales office and at the front desk. Nobody could help her. In the end a driver pointed across the yard. "Try the warehouse," he said, "but go at night."
+> 娜迪娅问了厨房，问了销售办公室，又问了前台，谁也帮不上忙。最后，一位司机指了指院子对面。“去仓库看看吧，”他说，“不过要晚上去。”
+She went back at ten that evening. Between two high shelves stood a large glass tank with a lamp above it. A fat orange fish swam slowly through the green light. Beside the tank, two night guards and a cleaner were eating soup and laughing.
+> 当晚十点，她又回到公司。两排高高的货架之间放着一个大玻璃缸，上方亮着一盏灯。一条胖胖的橙色的鱼在绿光里慢慢游着。鱼缸旁边，两名夜班保安和一名清洁工正喝着汤，有说有笑。
+"That's Gustav," said the older guard. "A customer left him here when he moved abroad. Before that, each of us ate alone in a corner, and most people left after three months. Now we all take our break here. Nobody has left in six years."
+> “它叫古斯塔夫，”年长的那位保安说，“一位顾客搬去国外时，把它留在了这里。在那之前，我们都是各自躲在角落里吃饭，大多数人干上三个月就走了。现在大家都来这儿休息。六年了，没有一个人走。”
+Nadia thought about the cost of finding new night staff again and again. Then she thought about twelve euros. The next morning she signed the invoice, and she moved the expense from "other" to "staff care". On Fridays she sometimes works late now, and she brings her own soup.
+> 娜迪娅想了想，要是一次又一次地重新招夜班员工，得花多少钱；接着又想了想那十二欧元。第二天早上，她在发票上签了字，并把这笔开支从“其他”挪到了“员工关怀”。如今，她星期五有时也会工作到很晚，还会带上自己的汤。
+? How long had the company been paying for the fish food? | For six years. | The same invoice had arrived every month for six years | For nine days. | For three months.
+? Where did the fish come from? | A customer had left it behind. | A customer left him here when he moved abroad. | The manager had bought it. | A driver had found it in the yard.
+? Why was the fish good for the company? | The night workers stopped leaving. | Nobody has left in six years. | It brought in new customers. | It kept the warehouse safe at night.
+
+## work-two-lamps | work | Two Lamps on the Fourth Floor | 适中 | productive, workload, resign, pressure, overtime
+Every evening at seven, two lamps were still on at the end of the fourth floor. One belonged to Ivan, who had joined the company in spring. The other belonged to his boss, Mrs. Okoro.
+> 每天晚上七点，四楼尽头总还亮着两盏台灯。一盏是伊万的，他春天才进公司。另一盏是他的上司奥科罗太太的。
+Ivan usually finished his work by half past five. He was most productive in the morning, and his workload was not heavy. But how could he go home while his boss was still at her desk? So he put his files in order, and then he put them in a different order. He even learned the names of the longest rivers in Africa.
+> 伊万通常五点半就把活儿干完了。他上午效率最高，工作量也不算大。可是上司还坐在桌前，他怎么好意思回家呢？于是他把文件整理好，再换一种顺序重新整理一遍。他甚至把非洲最长的那些河的名字都背了下来。
+At home his dinner got cold, and his friends stopped inviting him to football. By November he was so tired of his evenings that he wanted to resign.
+> 家里的晚饭放凉了，朋友们也不再叫他去踢球。到了十一月，他实在受够了这样的夜晚，甚至想辞职。
+One Tuesday the lift broke down, and the two of them walked down the dark stairs together. "May I ask you something?" said Mrs. Okoro. "Is the pressure getting too much for you? You work overtime every single day, and it worries me."
+> 一个星期二，电梯坏了，两个人一起沿着昏暗的楼梯往下走。“我能问你一件事吗？”奥科罗太太说，“你是不是压力太大，快受不了了？你天天加班，我很担心。”
+Ivan stopped on the second floor. "I'm only here because you're here," he said.
+> 伊万在二楼停下了脚步。“我留下来，只是因为您还在。”他说。
+There was a long silence. Then Mrs. Okoro sat down on the stairs and laughed until she cried. "I finish at five," she said. "But I was taught that a good boss never leaves before her team. I've read thirty-one detective stories since April."
+> 沉默了好一阵。接着，奥科罗太太一屁股坐在楼梯上，笑得眼泪都出来了。“我五点就忙完了，”她说，“可是以前别人教我，好上司绝不能比下属先走。从四月到现在，我已经看了三十一本侦探小说。”
+Seven months of evenings were gone, and both of them had only wanted to be polite. The next day, at half past five exactly, two lamps went out at the same time. The cleaner had never seen the fourth floor dark before. She was so surprised that she called the guard.
+> 七个月的夜晚就这样没了，而两个人都不过是想讲点礼貌。第二天五点半整，两盏灯同时熄灭。清洁工从没见过四楼黑着灯的样子。她大吃一惊，把保安都叫来了。
+? Why did Ivan stay so late? | His boss was still there. | how could he go home while his boss was still at her desk? | He had too much work. | He wanted to earn more money.
+? What did Mrs. Okoro do in the evenings? | She read detective stories. | I've read thirty-one detective stories since April. | She learned about rivers. | She checked Ivan's files.
+? Where did the two find out the truth? | On the stairs. | the two of them walked down the dark stairs together | In the office. | At a football match.
+
+## work-lost-voice | work | The Week Without a Voice | 适中 | branch, detail, delegate, supervise, responsible
+Rosa ran the oldest branch of a small chain of bakeries, and she cared about every detail. She checked the bread, the windows and the way people tied their aprons. Her boss often told her to delegate more. "I do," she always answered. "And then I do it again myself."
+> 罗莎管着一家小型连锁面包房里最老的那家分店，每一个细节她都放在心上。面包、橱窗，连大家围裙的系法，她都要检查。老板常劝她多把事情交给别人做。“我交了啊，”她总是这样回答，“然后我自己再做一遍。”
+One Monday in January she woke up and could not speak. The doctor looked into her throat and shook his head. "No talking for a week," he said. "Don't even whisper."
+> 一月的一个星期一，她醒来发现自己说不出话了。医生看了看她的喉咙，摇了摇头。“一个星期不许说话，”他说，“小声说也不行。”
+Rosa went to work anyway, with a small notebook. She wanted to supervise everything as usual, but writing was slow. Before she had finished the words "Not so much flour", the bread was already in the oven. Before she had finished the word "Smile", the customer had gone.
+> 罗莎还是去上班了，带着一个小本子。她想像平时一样什么都盯着，可是写字太慢了。“面粉别放那么多”还没写完，面包已经进了烤箱。“微笑”还没写完，顾客已经走了。
+So, for the first time in eleven years, she just watched. On Tuesday Emil, who was responsible for the window, put the small cakes in front instead of the big ones. By noon they were sold out. On Wednesday shy Lin began to talk to the customers, because somebody had to. It turned out that she was very funny. Two people even came back to hear the end of a story.
+> 于是，十一年来头一回，她只是在一旁看着。星期二，负责橱窗的埃米尔没有把大蛋糕摆在前面，而是换上了小蛋糕。不到中午就卖光了。星期三，腼腆的小林开始和顾客聊天，因为总得有人开口。原来她非常风趣。有两位顾客甚至又跑回来，要听完一个故事的结尾。
+On Thursday morning Rosa stood in the shower and, without thinking, began to sing. Her voice was back. She sang the whole song, loudly and happily, right to the end. Then she got dressed, drove to the bakery and opened her notebook. "Still nothing," she wrote. "Please go on without me."
+> 星期四早上，罗莎站在淋浴下，不知不觉唱起歌来。她的声音回来了。她把整首歌从头唱到尾，唱得又响亮又开心。然后她穿好衣服，开车来到面包房，翻开小本子。“还是说不出话，”她写道，“你们接着干，不用管我。”
+? Why was the notebook not much help? | Things happened faster than she could write. | the bread was already in the oven | Nobody in the shop could read her writing. | She left it at home on the first day.
+? What did Emil do on Tuesday? | He moved the small cakes forward. | put the small cakes in front instead of the big ones | He used less flour in the bread. | He told the customers a story.
+? Why did Rosa write "Still nothing" on Thursday? | She wanted the others to go on alone. | Please go on without me. | Her throat still hurt too much. | No cakes had been sold that morning.
+
+## work-soft-chair | work | A Very Unusual Complaint | 适中 | delivery, complaint, guarantee, replace, feedback
+Most letters to the furniture company were short and angry. A leg was loose, or the delivery was three weeks late. This one was so polite that Theo, who answered them all, read it twice.
+> 寄到这家家具公司的信，大多又短又火气十足。不是椅子腿松了，就是送货晚了三个星期。这一封却客气得很，负责回复所有来信的西奥忍不住读了两遍。
+"Dear Sir or Madam," it began. "I would like to make a complaint about my new armchair. It is much too comfortable. Every evening at eight I sit down to play chess with my wife. Every evening at ten past eight I am asleep. She has now won forty-one games, and she tells the neighbours. Your guarantee says that you will replace any chair that does not suit the customer. Please send me a worse one. Yours, Arthur Bell."
+> “尊敬的先生或女士，”信的开头写道，“我要投诉我新买的扶手椅。它实在太舒服了。每天晚上八点，我坐下来和妻子下国际象棋。每天晚上八点十分，我就睡着了。她现在已经赢了四十一局，还到处讲给邻居听。你们的保证书上说，椅子不合顾客心意，一律更换。请给我寄一把差一点的。阿瑟·贝尔敬上。”
+Theo showed the letter to everyone in the office. They did not sell any worse chairs, or at least nobody wanted to admit it. In the end he put a small alarm clock into a box and added a card. "Please set it for nine minutes past eight," he wrote. "We hope that the games will get longer."
+> 西奥把信拿给办公室里的每个人看。他们不卖更差的椅子，至少谁也不愿意承认有卖。最后，他把一只小闹钟装进盒子，又附上一张卡片。“请把它定在八点零九分，”他写道，“希望你们的棋局能下得久一点。”
+For three weeks he heard nothing. Then a second letter came from the same address, but the writing was different.
+> 一连三个星期都没有回音。后来，从同一个地址又寄来一封信，笔迹却不一样。
+"Dear Theo," it said, "here is some feedback on your clock. It works very well. Arthur now stays awake until the end of every game, and he still loses. I never needed the chair to beat him. The only difference is that he can no longer blame it. He is thinking about blaming the table next, so please do not be surprised. With kind regards, Vera Bell."
+> “亲爱的西奥，”信上说，“来说说你那只闹钟的使用反馈吧。它好用极了。阿瑟现在每一局都能清醒地下到最后，然后照样输。我赢他从来不靠那把椅子。唯一的区别是，他再也不能怪椅子了。他正打算接下来怪桌子，所以到时候请别吃惊。祝好，薇拉·贝尔。”
+? What was Arthur's problem with the armchair? | He always fell asleep in it. | Every evening at ten past eight I am asleep. | One of its legs was loose. | It arrived three weeks late.
+? What did Theo send to Arthur? | An alarm clock. | he put a small alarm clock into a box | A harder chair. | A book about chess.
+? What do we learn from the second letter? | Vera is simply the better player. | I never needed the chair to beat him. | Arthur has finally won a game. | The clock does not work very well.
+
+## cet4-piano-lease | cet4 | The Piano in the Lease | 适中 | lease, tenant, landlord, confess, hesitate, barely
+The flat was bright, quiet and surprisingly cheap. Then Marta read the last line of the lease. "The tenant must play the piano for ten minutes every day." The piano stood in the corner, black and heavy, under a white cloth.
+> 这套公寓明亮、安静，而且出奇地便宜。接着，玛尔塔读到了租约的最后一行：“房客每天必须弹十分钟钢琴。”那架钢琴就立在墙角，又黑又沉，上面盖着一块白布。
+"I've never played in my life," said Marta. She did not want to lose the flat, but she thought it was better to confess at once. The landlord, an old man named Mr. Sorel, did not hesitate. "Good," he said, and he gave her the keys.
+> “我这辈子从来没弹过琴。”玛尔塔说。她不想错过这套公寓，但觉得还是马上坦白比较好。房东索雷尔先生是位老人，他一点儿也没犹豫。“很好。”他说着，就把钥匙给了她。
+On the first evening she could barely find two notes that sounded right together. She was like somebody looking for a light switch in the dark. On the second evening she found the beginning of a children's song. After a month she could play the whole song, but never without a mistake. When she stopped, it was always very quiet downstairs, where Mr. Sorel lived. She was sure that he was suffering.
+> 第一天晚上，她几乎找不出两个合在一起好听的音，就像在黑暗里摸电灯开关。第二天晚上，她找到了一首儿歌的开头。一个月后，她能弹完整首歌了，只是没有一次不出错。每次她停下来，楼下索雷尔先生住的地方总是静悄悄的。她确信他一定听得很难受。
+In spring she knocked on his door. "I'm getting a little better," she said, "but it must be terrible for you. There are good music students in this town. Why don't you look for one of them?"
+> 春天到了，她敲开了他的门。“我弹得稍微好一点了，”她说，“可是您听着一定很受罪。城里有的是优秀的音乐学生，您为什么不找一个呢？”
+He poured her some tea first. "My daughter learned on that piano," he said. "Now she plays in big halls, and I have all her recordings. They are perfect. But for years I cooked dinner while she got that same song wrong. I can buy perfect music in any shop. Nobody sells the mistakes."
+> 他先给她倒了杯茶。“我女儿就是在那架钢琴上学会的，”他说，“现在她在大音乐厅里演出，她的录音我全都有，张张都完美。可是有好多年，我一边做晚饭，一边听她把那首歌弹错。完美的音乐，随便哪家店都买得到。弹错的，可没有人卖。”
+Marta went back upstairs and sat down at the piano. By now she could play the song quite well. That evening she was careful to get the end wrong.
+> 玛尔塔回到楼上，在钢琴前坐下。如今，她已经能把这首歌弹得相当好了。那天晚上，她特意把结尾弹错了。
+? What did Marta tell the landlord at once? | She could not play the piano. | I've never played in my life | She could not pay much money. | She did not like the old piano.
+? What did Marta believe about Mr. Sorel? | He did not enjoy her playing. | She was sure that he was suffering. | He could not hear her playing. | He wanted to sell the piano.
+? What did Mr. Sorel really miss? | The sound of someone learning. | Nobody sells the mistakes. | His daughter's best concerts. | The company of music students.
+
+## cet4-one-note | cet4 | One Small Note | 适中 | orchestra, nightmare, faint, steadily, instantly
+In our town orchestra Felix plays the triangle. In the long piece that we perform every winter, he has exactly one note. It comes after thirty-eight minutes. Until then he sits at the back and counts.
+> 在我们镇的管弦乐团里，费利克斯是敲三角铁的。我们每年冬天都演奏同一首长曲子，他在里面只有一个音，要等三十八分钟才轮到。在那之前，他就坐在后排数拍子。
+People make jokes about it, of course. "Don't tire yourself out," the drummer tells him every year. Felix only smiles. Missing that moment is his nightmare, so he practises more than any of us. He counts on the bus, and he counts while he washes the dishes.
+> 当然，大家常拿这件事开玩笑。“可别累着了。”鼓手每年都这么对他说。费利克斯只是笑笑。错过那一刻是他的噩梦，所以他练得比我们谁都多。坐公交车时他在数，洗碗时他也在数。
+Last winter the hall was full. We had been playing for thirty-five minutes when there was a faint click, and all the lights went out. We could not see our music, the conductor or even our own hands. For a while we went on from memory. Then the violins got ahead, the flutes slowed down, and little by little the whole piece began to fall apart.
+> 去年冬天，音乐厅里坐满了人。我们演奏到第三十五分钟的时候，只听见轻轻的“咔嗒”一声，所有的灯都灭了。我们看不见乐谱，看不见指挥，连自己的手都看不见。有一阵子，我们凭着记忆继续演奏。后来小提琴抢了拍，长笛慢了下来，整首曲子渐渐开始散架。
+At the back, Felix went on counting steadily. He does not need light for that. And at the right moment, high and clear above the noise, came one small silver note.
+> 后排的费利克斯依然稳稳地数着。做这件事，他不需要灯光。就在该响起的那一刻，一个小小的、银子般的音响了起来，又高又清亮，盖过了那片嘈杂。
+Everybody in the orchestra knows what comes after the triangle. We had been laughing about it for years. Instantly sixty people knew where they were, and we all came in together on the next beat. When the lights came back, the audience thought that we had planned it.
+> 三角铁之后接的是什么，乐团里人人都知道，毕竟这件事我们已经笑了好多年。一瞬间，六十个人都明白了自己该在哪里，大家在下一拍齐齐地跟了进来。等灯光重新亮起，观众还以为这是我们安排好的。
+At the end the conductor asked Felix to stand up first. The drummer has not made a joke since then. Last week, very quietly, he asked Felix to teach him to count like that.
+> 演出结束时，指挥请费利克斯第一个起立致意。从那以后，鼓手再也没开过玩笑。上个星期，他悄悄地请费利克斯教他那样数拍子。
+? How many notes does Felix play in the winter piece? | Only one. | he has exactly one note | Thirty-eight. | About sixty.
+? What went wrong in the dark? | The players did not keep together. | the violins got ahead, the flutes slowed down | Felix forgot where he was. | The audience began to leave the hall.
+? Why could Felix still do his part? | He only had to count. | He does not need light for that. | He had a small lamp with him. | He could follow the conductor.
+
+## cet4-fast-clock | cet4 | Seven Minutes Fast | 适中 | inspector, council, restore, resident, consequently, alter
+The clock on our town hall was seven minutes fast. It had been fast for so long that nobody talked about it any more. Then an inspector came to look at the roof, and he compared the clock with his watch. "This is a public clock," he said. "It should be correct." He wrote it down in his report.
+> 我们镇公所的大钟快了七分钟。它快了太久太久，已经没有人再提起这件事了。后来，一位检查员来查看屋顶，拿大钟和自己的手表对了一下。“这是公共时钟，”他说，“应该走得准才对。”他把这一条写进了报告。
+The council was embarrassed. A man came from the city with a case full of tools. He needed two days to clean and restore the old clock. On Friday evening the mayor made a short speech, and everybody clapped. The clock was right at last.
+> 镇议会很难为情。一个人提着满满一箱工具从城里赶来，花了两天把这座老钟清洗、修复好。星期五晚上，镇长讲了几句话，大家都鼓了掌。大钟终于准了。
+On Saturday half the town missed the bus. For thirty years every resident had known one simple rule. When the clock says eight, you still have time to finish your coffee. Now there was no time, but everybody finished their coffee anyway. Consequently the baker opened late, and the dentist sat alone in his office. A wedding began without the bride's favourite uncle.
+> 星期六，半个镇子的人都没赶上公交车。三十年来，每个居民都知道一条简单的规矩：大钟指到八点，你还来得及把咖啡喝完。现在来不及了，可大家还是照样把咖啡喝完。结果，面包师开门晚了，牙医独自坐在诊室里干等。还有一场婚礼，新娘最喜欢的舅舅没到就开始了。
+It did not get better. You can alter a clock in two days, but a town takes longer. After three weeks the council met again, and the room had never been so full. An old woman stood up at the back. "That clock was never wrong," she said. "It was kind." Nobody spoke against her.
+> 情况一直没有好转。改一座钟只要两天，改一个镇子却要久得多。三个星期后，镇议会又开了一次会，会场从来没有那么满过。一位老太太在后排站了起来。“那座钟从来没有错，”她说，“它是一片好心。”没有一个人反对。
+So the man with the tools came back, and he asked twice if he had understood us correctly. Today the clock is seven minutes fast again, and the bus is full. Under the clock hangs a small sign for visitors and inspectors. It says: "Correct for people who live here."
+> 于是，那个带工具的人又来了，他问了两遍，确认自己没有听错。如今，大钟又快了七分钟，公交车上也坐满了人。钟下面挂着一块小牌子，是给游客和检查员看的，上面写着：“对住在这里的人来说，这钟很准。”
+? Why had the inspector come to the town? | To look at the roof. | an inspector came to look at the roof | To repair the clock. | To check the buses.
+? Why did so many people miss the bus on Saturday? | They kept to their old habit. | everybody finished their coffee anyway | The bus did not come that day. | The clock had stopped in the night.
+? What did the old woman think of the fast clock? | It had been good to people. | It was kind. | It had cost too much money. | It had made the town look silly.
+? What did the council do in the end? | It made the clock fast again. | Today the clock is seven minutes fast again | It asked for a later bus. | It bought a second clock.
+
+## cet4-missing-page | cet4 | The Missing Page | 适中 | mystery, clue, reader, identify, imagination
+I bought the book for one euro at a street market. It was an old detective story about a rich man, a locked room and a missing knife. I read it in two evenings, and I wrote down every clue. At midnight I wanted to see the mystery solved at last, but the last page was not there. Somebody had cut it out.
+> 这本书是我花一欧元在街头集市上买的。那是一本老侦探小说，讲的是一个有钱人、一间上了锁的屋子和一把不见了的刀。我用两个晚上读完，把每一条线索都记了下来。到了半夜，我正想看看谜底究竟是什么，却发现最后一页不见了。有人把它剪掉了。
+Inside the cover I found a telephone number in pencil, and under it one question: "Who was it?"
+> 在封面内侧，我发现了一个用铅笔写的电话号码，下面还有一个问题：“是谁干的？”
+I called the next morning. A woman answered, and when I mentioned the book, she sounded delighted. "First tell me what you think," she said. I told her that it was the gardener, because he had wet shoes on a dry day. I could hear her writing it down.
+> 第二天早上我打了过去。接电话的是一位女士，我一提起这本书，她听上去高兴极了。“先说说你是怎么想的。”她说。我告诉她，是园丁干的，因为那天没下雨，他的鞋却是湿的。我听得出来，她正把这话记下来。
+"Very nice," she said. "Last month a reader told me that it was the dog. He needed twenty minutes to explain how. Another man managed to identify four different killers. And a girl of eleven said that the rich man wasn't dead at all. He was just tired of his family."
+> “真不错，”她说，“上个月有位读者告诉我，是那条狗干的。他用了二十分钟才解释清楚是怎么干的。还有一位先生居然认出了四个不同的凶手。有个十一岁的小姑娘说，那个有钱人根本没死，他只是受够了他的家人。”
+"And what does the last page say?" I asked. She sighed. "It was his brother, and he did it for the money. I was so disappointed! The writer simply had no imagination left. So I cut the page out, sold the book and waited for better endings. People always pass it on, and I have sixty-two now."
+> “那最后一页到底是怎么写的？”我问。她叹了口气。“是他兄弟干的，为了钱。我失望极了！作者的想象力显然已经用光了。所以我把那一页剪下来，把书卖掉，等着更好的结局。大家总会把书再传给别人，到现在，我已经收到六十二个结局了。”
+That afternoon I took the book back to the market. A young man picked it up. "Is it any good?" he asked. "It's excellent," I said. "And the ending is entirely up to you."
+> 当天下午，我把书带回了集市。一个年轻人把它拿了起来。“这书好看吗？”他问。“好看极了，”我说，“而且结局完全由你决定。”
+? What was written inside the cover? | A number and a question. | Inside the cover I found a telephone number in pencil | The name of the killer. | A list of all the clues.
+? Why did the woman cut out the last page? | She found the ending dull. | I was so disappointed! The writer simply had no imagination left. | It was already torn and dirty. | She wanted to sell it alone.
+? What does the woman collect? | Endings that people think of. | waited for better endings | Old books about rich families. | Pages from different stories.
+? What happened to the book in the end? | It went back to the market. | I took the book back to the market | It went to the woman on the phone. | It was given to a library.
+
+## cet4-tickle | cet4 | Why You Can't Tickle Yourself | 适中 | muscle, prediction, sensation, surprisingly, instance, gap
+"Dad," said Ida at breakfast, "why can't I tickle myself?" She had tried it in bed, under both arms and on both feet. Nothing had happened. Her father put down his cup and tried it too. He looked a little silly, but he did not laugh either.
+> “爸爸，”吃早饭时艾达问，“为什么我不能挠自己痒痒呢？”她在床上试过了，两边胳肢窝和两只脚底都挠了，一点反应也没有。爸爸放下杯子，也试了试。他的样子有点傻，不过他也没有笑出来。
+The answer, he explained, has a lot to do with surprise. Whenever you move a muscle on purpose, your brain makes a quick prediction. It already knows where your hand is going and how the touch will feel. When the touch comes, it is old news. So the brain turns the sensation down, the way you turn down a radio.
+> 他解释说，答案和“意外”大有关系。每当你有意动用一块肌肉，大脑就会迅速做出预测。它早就知道你的手要去哪里，碰上去会是什么感觉。等真的碰到时，这已经是旧闻了。于是大脑把这种感觉调低，就像你把收音机的音量调小一样。
+This is surprisingly useful. All day long your tongue touches your teeth and your arms brush against your sides. With every step your feet press on the floor. If you noticed all of it, you would hardly have time to think. Because the brain ignores most of these touches, it can watch for things from outside. A spider on your neck, for instance, deserves your full attention.
+> 这一点出人意料地有用。一整天里，你的舌头碰着牙齿，手臂擦过身侧。每走一步，双脚都踩着地面。要是样样都留意，你几乎就没有时间思考了。正因为大脑忽略了这些触碰中的大部分，它才能留心来自外界的东西。比如说，脖子上爬了一只蜘蛛，那就值得你全神贯注了。
+When somebody else tickles you, your brain cannot make such a good guess. You know that something will happen, but not exactly where or when. That small gap in your knowledge is enough. You jump, you laugh and you want it to stop, often all at the same moment.
+> 别人挠你痒痒的时候，大脑就猜不了那么准了。你知道会有事情发生，却不知道究竟在哪里、在什么时候。就差这么一点点不知道，便足够了。你跳起来，你大笑，你想让对方停下，而且常常是同时发生的。
+Ida thought about this while she finished her bread. "So it works best when you don't see it coming," she said. "Exactly," said her father, and he went back to his newspaper. That was a mistake. Under the table, a small cold foot was already on its way.
+> 艾达一边吃完面包，一边琢磨这番话。“所以，趁人没防备的时候最管用。”她说。“没错。”爸爸说完，又看起了报纸。这可是个错误。桌子底下，一只冰凉的小脚已经出发了。
+? What does your brain do when you move your own hand? | It works out how the touch will feel. | It already knows where your hand is going and how the touch will feel. | It makes every touch feel stronger. | It forgets what the other hand does.
+? Why is it useful to ignore your own touch? | You can notice things from outside. | it can watch for things from outside | You can fall asleep more easily. | You can move your hands faster.
+? What is probably going to happen next? | Ida will tickle her father. | a small cold foot was already on its way | Her father will tickle Ida. | A spider will frighten them both.
+
+## cet4-other-lane | cet4 | The Other Lane Is Always Faster | 适中 | definitely, proof, odds, logical, seemingly
+Dana has a theory about supermarkets. Whichever lane she chooses, the one next to it moves faster. "It's definitely true," she told her friend Paul on a busy Friday evening. "I have terrible luck with queues. Do you want proof? Look at that!" In the next lane a man with a very full basket was already paying.
+> 关于超市，达娜有一套理论：不管她选哪条收银通道，旁边那条总是走得更快。“这绝对是真的，”一个繁忙的星期五晚上，她对朋友保罗说，“我排队的运气糟透了。你要证据吗？你看！”旁边那条通道里，一个篮子装得满满的男人已经在付钱了。
+Paul, who teaches maths, looked delighted. "It has nothing to do with luck," he said. "Count the lanes." There were five. "They all look the same, and you can't know which one is the fastest. So the odds that you've picked it are one in five. Four times out of five, somebody else will win."
+> 保罗是教数学的，他一听就来了精神。“这跟运气没关系，”他说，“你数数有几条通道。”一共五条。“它们看起来都差不多，你没法知道哪条最快。所以你恰好选中最快那条的可能性是五分之一。五次里有四次，都是别人赢。”
+"But it feels much worse than that," said Dana.
+> “可是我感觉比这惨多了。”达娜说。
+"There's a logical reason for that too," said Paul. "When your lane is slow, you have nothing to do except look around and get angry. You remember it for a week. When your lane is fast, you pack your bags, pay and leave. Nobody goes home and tells the family about a quick queue."
+> “这也有合乎逻辑的解释，”保罗说，“你这条队走得慢的时候，你没事可做，只能东张西望、越看越气，过了一个星期都还记得。你这条队走得快的时候，你装好东西，付钱走人。谁会回到家里，跟家人讲今天排队有多快呢？”
+Dana thought about it. She asked if the same rule worked on the road and at the airport. Paul said that it did. On the back of her shopping list he drew a seemingly endless row of little cars. She was just telling him that his cars looked like potatoes when somebody coughed.
+> 达娜想了想，问这条规律在马路上和机场里是不是也管用。保罗说也管用。他在她的购物清单背面画了一长排小汽车，好像怎么也画不完。她正说他画的车像土豆，忽然听见有人咳嗽了一声。
+It was the woman at the till. "Next, please," she said, and it was not the first time. There was nobody in front of them any more. In the other four lanes people were still waiting, and some of them looked quite angry. Dana had picked the fastest lane of all, and she had not even noticed.
+> 是收银台的那位女士。“下一位。”她说，而且这已经不是第一遍了。他们前面一个人也没有了。另外四条通道里，大家都还在等，有几位看上去相当恼火。达娜选中了最快的一条，自己却压根儿没有发现。
+? How likely was it that Dana would pick the fastest lane? | One chance in five. | the odds that you've picked it are one in five | Four chances in five. | One chance in two.
+? Why do people remember slow queues so well? | They have time to get angry. | you have nothing to do except look around and get angry | They spend more money there. | They mostly meet them on Fridays.
+? What did Paul draw? | A long row of cars. | he drew a seemingly endless row of little cars | A plan of the supermarket. | A bag full of potatoes.
+? What was the surprise at the end? | Dana's lane had been the fastest. | Dana had picked the fastest lane of all | The woman had closed the till. | Paul had chosen a different lane.
+
+## cet6-clock | cet6 | Four Minutes Slow | 较难 | municipal, nuisance, technician, precision, petition, tolerance
+The clock on our town hall had been four minutes slow for as long as anyone could remember. Visitors found this charming for a day and annoying for the rest of their stay. Residents never noticed it at all, because we had all learned, without being taught, to add four minutes in our heads.
+> 从大家记事起，镇政厅上的那座钟就一直慢四分钟。游客头一天觉得这很可爱，剩下的日子就觉得烦人了。本地人却从来没留意过，因为我们都无师自通，学会了在心里加上四分钟。
+Then a new municipal manager arrived, a man who wore two watches and trusted neither of them. He called the clock a public nuisance and put its repair at the top of his list. "A town that cannot tell the time," he said at his first meeting, "cannot expect to be taken seriously." Nobody could think of a good argument against this, so nobody offered one.
+> 后来，镇上来了一位新的市政主管，此人戴着两块手表，却哪一块都信不过。他说这座钟是公害，把修钟列为头等大事。“一个连时间都报不准的镇子，”他在第一次会上说，“就别指望别人把它当回事。”谁也想不出什么像样的理由来反驳，也就没人反驳。
+A technician came from the city on a Monday. She climbed the tower, cleaned out an astonishing quantity of feathers, and set the clock with a precision it had not known in our lifetime. By noon the hands were perfectly correct.
+> 一个星期一，城里来了一位技师。她爬上钟楼，清出了多得惊人的羽毛，然后把钟校准到了我们这辈子从未见过的精确程度。到了中午，指针已经分毫不差。
+By Friday the town was in trouble, because we were four minutes early for everything. Children pushed against a locked school gate. The choir began to sing before its conductor had found his glasses. At the station, people ran with all their strength for trains that had not yet come in. We knew exactly what was wrong, and knowing did not help. We looked up, added four, and started to run.
+> 到了星期五，镇上就乱了套，因为我们做什么事都早到四分钟。孩子们挤在还没开锁的校门前。合唱团的指挥还没找到眼镜，歌声就已经响起来了。车站里，人们拼尽全力去赶还没进站的火车。我们很清楚问题出在哪儿，可清楚也没用。我们抬头一看，加上四分钟，然后拔腿就跑。
+A petition appeared on the counter of the post office. Within two days it carried more names than the town had adults, since several people had felt strongly enough to sign twice. It asked, very politely, for the clock to be made wrong again.
+> 邮局的柜台上出现了一份请愿书。不到两天，上面的签名就比全镇的成年人还多，因为有几个人实在太在意，签了两次。请愿书非常客气地请求：把钟重新调错。
+The manager read it in silence. To his credit, he did not lecture us. A standard, he said later, is only useful if people share it, and for generations the town had shared a small mistake more successfully than most places share the truth. His tolerance for error, he admitted, had grown by exactly four minutes.
+> 主管默默地读完了。值得称道的是，他没有教训我们。他后来说，标准只有大家共同遵守才有用，而一代又一代以来，这个镇子共守一个小错误，比大多数地方共守真相还要成功。他承认，自己对误差的容忍度不多不少，正好增加了四分钟。
+So the technician returned and turned the hands back. As she packed her tools, she asked whether he wanted a notice to explain the difference to visitors. He said that he would think about it, and looked at his left wrist, and then at his right. Both watches, she noticed, were now four minutes slow.
+> 于是技师又来了一趟，把指针拨了回去。收拾工具的时候，她问主管要不要立个牌子，向游客说明这个时间差。他说会考虑考虑，然后看了看左手腕，又看了看右手腕。她注意到，那两块表现在都慢了四分钟。
+? Why did residents never notice that the clock was slow? | They corrected the time without thinking about it. | we had all learned, without being taught, to add four minutes in our heads | They could not see the tower from their own homes. | They had been told about the fault at school.
+? What went wrong after the clock was repaired? | People turned up too early everywhere. | we were four minutes early for everything | The trains began to leave ahead of time. | The clock stopped again within a few days.
+? What did the petition ask for? | A clock that was slow again. | It asked, very politely, for the clock to be made wrong again. | A manager who came from the town. | A sign that explained the repair.
+? What did the manager come to believe about a standard? | It is useful only when people have it in common. | A standard, he said later, is only useful if people share it | It is useful only when experts have checked it. | It should be corrected as soon as it is wrong.
+
+## cet6-apology | cet6 | How to Ruin an Apology | 较难 | courtesy, implicit, resentment, exaggerate, humble, sincere
+An apology is one of the shortest speeches we ever have to make, and one of the easiest to ruin. Most of us can say "sorry" to a stranger whose foot we have stepped on. The trouble begins when the foot belongs to someone we love, and when we stepped on it, so to speak, partly on purpose.
+> 道歉是我们一生中不得不说的最短的几番话之一，也是最容易搞砸的几番话之一。踩了陌生人的脚，大多数人都能说声“对不起”。麻烦的是那只脚属于我们所爱的人，而且可以说，我们多少是有点故意踩上去的。
+The commonest way to spoil an apology is to add the word "but". "I'm sorry I shouted, but you were late" is not an apology; it is an accusation wearing a polite coat. Everything before the "but" is there for courtesy, and everything after it is what the speaker really means. The listener hears only the second half.
+> 毁掉道歉最常见的办法，就是加上“但是”两个字。“对不起我吼了你，但是你迟到了”，这不是道歉，而是披着礼貌外衣的指责。“但是”前面的话全是出于客套，后面的才是说话人的真心话。听的人只听得见后半句。
+A close relative of this is the sentence "I'm sorry you feel that way". It sounds warm, yet it contains an implicit judgement: nothing wrong was done, and the only problem in the room is your feelings. Few sentences produce so much resentment at so little cost.
+> 与它十分相近的一句是“你有这种感受，我很抱歉”。这话听起来很温暖，却含着一个没有明说的判断：谁也没做错什么，这屋里唯一的问题就是你的情绪。很少有哪句话能以这么小的代价招来这么多怨恨。
+Strangely, we can also fail by saying too much. Some people exaggerate their guilt until the injured person has to comfort them. "I'm a terrible friend, I ruin everything" may sound humble, but it changes the subject. A minute ago we were talking about your broken vase; now we are discussing my character, and you are fetching me a glass of water.
+> 奇怪的是，话说得太多同样会失败。有些人把自己的愧疚一再夸大，到头来反倒要受委屈的人来安慰他。“我这个朋友太差劲了，什么都被我搞砸”，这话听起来或许很谦卑，却转移了话题。一分钟前我们谈的还是你那只打碎的花瓶，现在却在讨论我的人品，而你正忙着给我倒水。
+What remains when these tricks are removed is surprisingly plain. A sincere apology names the act, admits that it hurt, and says what will happen next. "I read your letter. It was private, and I had no right to. I won't open your post again." There is no excuse in it and no theatre, which is exactly why it is so difficult. For a few seconds the speaker has nothing to hide behind.
+> 去掉这些花招之后，剩下的东西朴素得出人意料。真诚的道歉会说清做了什么，承认这伤了人，再说明以后会怎么做。“我看了你的信。那是你的私事，我没有权利看。以后我不会再拆你的信了。”这里面没有借口，也没有表演，而这恰恰是它难说出口的原因。有那么几秒钟，说话的人没有任何东西可以躲在后面。
+I know all this because I once spent an entire evening composing the perfect apology to my sister. I crossed out every "but", removed every excuse, and polished the thing until it shone. Then I rang her and read it aloud. There was a long silence. "That's beautiful," she said at last. "What did you do?" In the whole of my perfect apology, I had forgotten to mention it. She had not noticed anything, and now, of course, I had to tell her.
+> 这些道理我之所以懂，是因为我曾花了整整一个晚上，给姐姐写一份完美的道歉。我划掉了每一个“但是”，删去了每一条借口，把它打磨得闪闪发亮。然后我给她打电话，念给她听。电话那头沉默了很久。“写得真美，”她终于开口，“你干了什么？”原来我这份完美的道歉，从头到尾都忘了提这件事。她本来什么都没发现，而现在，我当然只好告诉她了。
+? What does the writer say about the word "but" in an apology? | It turns the apology into a complaint. | it is an accusation wearing a polite coat | It makes the apology sound more honest. | It gives the listener time to calm down.
+? What is wrong with "I'm sorry you feel that way"? | It suggests that the listener is the problem. | the only problem in the room is your feelings | It admits more guilt than the speaker feels. | It is too formal to use between close friends.
+? What happens when someone claims too much guilt? | The hurt person ends up giving comfort. | until the injured person has to comfort them | The hurt person forgives them at once. | The two people stop speaking to each other.
+? Why did the sister ask "What did you do?" | She did not know that anything had happened. | She had not noticed anything | She wanted to hear the apology once more. | She was too angry to listen to it properly.
+
+## cet6-museum | cet6 | The Museum of Things That Failed | 较难 | attendant, flaw, curiosity, ingenious, prototype
+At the end of our street there is a small museum devoted entirely to inventions that failed. It has a bicycle for two people who are not speaking to each other, an alarm clock so gentle that it has never woken anybody, and an umbrella with windows. I work there as an attendant on Thursdays, which mostly means asking children not to ride the bicycle.
+> 我们这条街的尽头有一家小博物馆，专门收藏失败的发明。馆里有一辆给两个正在冷战的人骑的自行车，一只温柔得从没叫醒过任何人的闹钟，还有一把带窗户的雨伞。我每周四在那儿当管理员，主要的工作就是请孩子们别去骑那辆自行车。
+Every object has a card that explains, in three or four lines, what the flaw was. The founder insists on this. A failure without an explanation, she says, can only satisfy our curiosity; a failure with an explanation is a lesson, and somebody else has already paid for it.
+> 每件展品都配有一张卡片，用三四行字说明缺陷出在哪里。这是创办人坚持要做的。她说，没有解释的失败，顶多满足一下我们的好奇心；有了解释的失败就是一堂课，而且学费已经有人替你交了。
+For most of last winter the same old woman came in every Thursday at three. She walked past the bicycle and the umbrella and stopped in front of a wooden machine that was built to butter toast on both sides at once. It was an ingenious thing, full of little wheels, and it had never produced anything except butter on the ceiling. She would study it for ten minutes, sigh, and leave. I assumed that a husband or a father had built it, and I began to keep a chair ready for her.
+> 去年冬天的大部分时间里，每周四下午三点，总有同一位老太太走进来。她走过自行车，走过雨伞，在一台木头机器前停下，那台机器是用来同时给吐司两面抹黄油的。它设计得十分精巧，里面装满了小轮子，可除了把黄油甩到天花板上，从来没做成过别的事。她会端详上十分钟，叹口气，然后离开。我猜那是她丈夫或者父亲造的，于是开始提前为她备好一把椅子。
+One afternoon I finally said something kind about the man who must have made it. She looked at me with great surprise. "I made it," she said. "That is the prototype. And your card is wrong."
+> 一天下午，我终于开口，对那位想必造了这台机器的先生说了几句好话。她十分惊讶地看着我。“是我造的，”她说，“这是原型机。还有，你们的卡片写错了。”
+The card said that the machine had failed because its springs were too strong. The springs, she told me, could have been changed in an afternoon. The real trouble was that nobody had ever wanted toast with butter on both sides, because there is no clean way to pick it up. "I was so busy asking how," she said, "that I never asked why. It has taken me about fifty years to find that funny."
+> 卡片上说，机器失败是因为弹簧太硬。她告诉我，弹簧花一个下午就能换好。真正的问题在于，从来没有人想要两面都抹黄油的吐司，因为那样根本没法干干净净地拿起来。“我光顾着问怎么做，”她说，“却从没问过为什么要做。我花了差不多五十年，才觉得这事好笑。”
+We rewrote the card together that evening, and the founder had it framed. The old woman still comes on Thursdays, although she no longer sighs. Last week she arrived with a large drawing of her latest idea rolled up under her arm. I asked her, as carefully as I could, whether anybody wanted one. She gave me a proud little smile. "I have asked eleven people," she said, "and they all said no. So I have brought it straight to you."
+> 那天晚上，我们一起重写了卡片，创办人还给它配了框。老太太现在每周四还是会来，只是不再叹气了。上周她来的时候，胳膊下夹着一张卷起来的大图纸，画的是她最新的点子。我尽量小心地问她，有没有人想要这东西。她得意地微微一笑。“我问了十一个人，”她说，“他们都说不要。所以我就直接给你们送来了。”
+? Why does the founder want a card beside every object? | An explained failure can teach people something. | a failure with an explanation is a lesson | Visitors complained that the objects were strange. | The inventors asked to have their names shown.
+? What did the attendant wrongly believe about the old woman? | That a man in her family had built the machine. | I assumed that a husband or a father had built it | That she wanted to buy the machine for her home. | That she came in only to get out of the cold.
+? According to the inventor, why did the machine fail? | Nobody needed what it was made to do. | nobody had ever wanted toast with butter on both sides | Its springs threw the bread too far. | It was too expensive for most kitchens.
+? Why did she bring her new idea to the museum? | She already knew that nobody wanted it. | they all said no. So I have brought it straight to you | She hoped the founder would pay for it. | She wanted to replace the old machine.
+
+## ielts-road | ielts | The Road That Filled Itself | 较难 | commuter, paradox, alleviate, congestion, curb, peculiar
+Imagine a town with one road to the city. Every morning it is full, and every morning the drivers on it agree, at very low speed, that it should be wider. After years of complaints the council doubles it. For a few months the journey is a pleasure. Then, quietly, the queue comes back, as long as before and now twice as broad.
+> 设想有一个小镇，只有一条路通往城里。每天早上路都堵得满满的，每天早上路上的司机们都以极慢的车速一致认为：这路该拓宽了。抱怨了好些年之后，镇议会把路加宽了一倍。头几个月，开车成了一种享受。然后，队伍悄悄地回来了，和从前一样长，如今还宽了一倍。
+It is tempting to blame bad planning, but the explanation lies in ordinary, sensible behaviour. A crowded road does not only hold the cars that we can see; it also keeps away many that we cannot. One commuter leaves home at six to avoid the rush. Another takes the train, although she dislikes it. A third turned down a job across the city because of the drive. When the wider road opens, each of them thinks again and reaches the same reasonable conclusion: now I can drive in at eight. None of them does anything foolish. Together they fill the road.
+> 人们很容易归咎于规划不当，但原因其实就在平常而合理的行为里。一条拥挤的路，不仅装着我们看得见的车，还挡住了许多我们看不见的车。有位上班族早上六点就出门，好避开高峰。另一位坐火车，尽管她并不喜欢。还有一位因为开车太远，推掉了城那头的一份工作。拓宽后的路一开通，他们每个人都重新考虑，得出了同样合理的结论：现在我可以八点钟开车进城了。没有一个人做了傻事。可他们合在一起，就把路填满了。
+This is the paradox of extra space. A measure that was meant to alleviate congestion makes driving more attractive, and whatever is more attractive is used more. The road has not exactly failed. More people are travelling, and some have better jobs or larger homes as a result. But if the promise was an empty road at eight in the morning, it was a promise that nobody could keep.
+> 这就是增加空间的悖论。一项原本要缓解拥堵的措施，让开车变得更有吸引力，而越有吸引力的东西，用的人就越多。也不能说这条路就失败了。出行的人多了，有些人还因此有了更好的工作或更大的房子。但如果当初许诺的是早上八点路上空空荡荡，那这个诺言谁也兑现不了。
+What, then, can a town do? Some try to curb demand, for example by charging those who drive at the busiest hours. Others improve the alternatives: a bus with its own lane, a safe path for bicycles, offices that do not all open at nine. Such steps are rarely popular at first, since they ask people to change, whereas a new road only asks them to wait. Public transport has one peculiar advantage, however. A road gets worse as more people use it, but a busy bus line often gets better, because more passengers justify more buses.
+> 那么，一个镇子能怎么办呢？有的设法抑制需求，比如向在最繁忙时段开车的人收费。有的则改善其他出行方式：给公交车设专用道，给自行车修安全的小路，让各家单位不要都在九点上班。这类措施起初很少受欢迎，因为它们要求人们改变，而修新路只要求人们等待。不过，公共交通有一个独特的优势。路是用的人越多越糟，而一条繁忙的公交线往往越来越好，因为乘客多了，就有理由多开几班车。
+Perhaps the most useful lesson concerns the way we see ourselves. We sit behind the wheel and say that we are stuck in traffic, as if traffic were a kind of weather that had happened to us. It would be more accurate, if less comforting, to look in the mirror and remember that the driver behind us is saying exactly the same thing about our car.
+> 也许最有用的一课，关乎我们如何看待自己。我们坐在方向盘后面，说自己被堵在车流里，仿佛车流是某种偏偏落到我们头上的天气。更准确、虽然不那么让人宽慰的做法，是看一眼后视镜，记住后面那位司机正对着我们的车说着一模一样的话。
+? Why does the queue come back on the wider road? | People who used to avoid the road begin to use it. | each of them thinks again and reaches the same reasonable conclusion: now I can drive in at eight | People drive more slowly when they have more space. | The council lets in traffic from other towns nearby.
+? What does the writer say about the wider road? | It has made life better for some people. | More people are travelling, and some have better jobs or larger homes as a result. | It was badly planned and has helped nobody. | It has ended the long queues once and for all.
+? How is a busy bus line different from a busy road? | It can improve when more people use it. | a busy bus line often gets better, because more passengers justify more buses | It costs the town nothing to run it. | It becomes popular as soon as it opens.
+? What does the writer want drivers to remember? | That they are part of the traffic themselves. | the driver behind us is saying exactly the same thing about our car | That bad weather is a cause of long queues. | That a mirror is needed for safe driving.
+
+## ielts-dark | ielts | A Week Without Street Lamps | 较难 | uneasy, dim, abundance, migrate, illuminate, glow
+When a storm damaged the cables on our side of the valley, the power company restored electricity to the houses within a day. The street lamps, they warned us, would take another week. People were uneasy. Parents hurried their children home before dusk, and the owner of the corner shop lined the pavement with so many candles that the fire brigade asked him to stop.
+> 一场暴风雨毁坏了山谷我们这一侧的电缆，电力公司一天之内就恢复了各家各户的供电。他们提醒我们，路灯还得再等一个星期。大家都有些不安。家长们赶在天黑前催孩子回家，街角小店的老板沿着人行道点了一长排蜡烛，多得连消防队都来请他别再点了。
+On the second night I took the dog out and discovered that darkness is not one thing. For the first five minutes I could see nothing at all, and I held on to the fence. Then, slowly, the lane came back: the pale line of the wall, the wet shine of the road, the dog's disapproving face. Eyes need time to adapt, and for years I had given mine none.
+> 第二天晚上，我出去遛狗，发现黑暗并不是只有一种。头五分钟我什么也看不见，只好扶着篱笆。接着，小路慢慢地回来了：墙头那道灰白的线，路面湿漉漉的反光，还有狗那张不以为然的脸。眼睛需要时间来适应，而多年来我从没给过它们时间。
+By the fourth night the neighbours were coming outside on purpose. Someone brought blankets, someone else a pot of tea. The sky, which had always been a dim orange ceiling, turned out to contain an almost embarrassing abundance of stars. An old man, who had been on our street longer than the lamps, began to name them one by one. He had not seen them from his own gate for forty years, and as far as any of us could tell, he did not make a single mistake.
+> 到了第四天晚上，邻居们开始特意到屋外来。有人带来毯子，有人端来一壶茶。那片天空从前一直像一块昏暗的橙色天花板，原来竟藏着多得几乎让人难为情的星星。有一位老人，在这条街上待得比路灯还久，他开始一颗一颗地叫出它们的名字。他已经四十年没能从自家门口看见它们了，可就我们所能判断的来说，他一个都没有说错。
+We were not the only ones to notice the change. Moths no longer circled the lamp posts until they dropped. A teacher told us that many birds migrate at night, and that strong lights can confuse them and draw them off their course. We listened, and far above us we heard thin voices calling to one another. They must have passed over our roofs every autumn.
+> 察觉到变化的不只是我们。飞蛾不再绕着灯柱转到力竭坠地。一位老师告诉我们，许多鸟类在夜间迁徙，强光会让它们迷失方向，偏离航线。我们侧耳细听，听见高高的头顶上有细细的声音在彼此呼唤。它们想必每年秋天都从我们的屋顶上飞过。
+None of this means that lamps are a mistake. A light on a dangerous corner saves lives, and nobody who has fallen over a bicycle in the dark, as I did on the Tuesday, feels romantic about it. But we had never asked how much light we needed, or where, or until what hour. We had simply chosen to illuminate everything, including the sky, and called it safety.
+> 这一切并不意味着路灯是个错误。危险的拐角处有一盏灯，能救人性命；而凡是在黑暗里被自行车绊倒过的人，比如星期二的我，都不会觉得这有什么浪漫。但我们从来没有问过自己需要多少光，需要在哪里，需要亮到几点。我们只是选择把一切都照亮，连天空也不放过，然后管这叫安全。
+On the eighth evening the engineers finished their work, and the whole street jumped back into its usual orange glow. There was a short cheer, and then an odd silence. We stood there with our cups, blinking at one another like people whose film has ended too soon. The next morning the power company received fourteen calls from our street, all asking whether the lamps could please be broken again, at least after midnight.
+> 第八天傍晚，工程师们完工了，整条街一下子跳回了往常那片橙色的光亮里。先是一阵短短的欢呼，然后是一阵古怪的沉默。我们端着杯子站在那儿，彼此眨着眼睛，就像电影散场得太早的观众。第二天早上，电力公司接到了我们街上打来的十四通电话，都在问能不能麻烦他们把路灯再弄坏，至少午夜以后别亮。
+? What did the writer learn on the second night? | Eyes can see in the dark after a while. | Eyes need time to adapt | Dogs are afraid of streets without light. | The fence along the lane was broken.
+? What was surprising about the old man? | He still knew the stars after many years. | He had not seen them from his own gate for forty years, and as far as any of us could tell, he did not make a single mistake. | He had helped to put up the first lamps. | He had never wanted to leave his house.
+? What does the teacher say about strong lights? | They can lead birds in the wrong direction. | strong lights can confuse them and draw them off their course | They help birds to find food in the autumn. | They keep birds from building their nests.
+? What is the writer's opinion of street lamps? | They are useful, but we should ask how many we need. | we had never asked how much light we needed, or where, or until what hour | They should all be removed, because the dark is safe. | They should be made brighter on every village street.
+
+## ielts-seeds | ielts | The Library That Lends Seeds | 较难 | vigorous, sturdy, drought, wither, cultivate
+In the back room of a village library, between the atlases and a broken photocopier, stands a cabinet with ninety small drawers. They hold seeds: beans, onions, pumpkins, seven kinds of tomato. The rules are printed on the door. Borrow a packet in spring, grow it, let a few plants stand until they make seed, and bring back as many as you took.
+> 在一家乡村图书馆的里间，地图册和一台坏掉的复印机之间，立着一个有九十个小抽屉的柜子。抽屉里装的是种子：豆子、洋葱、南瓜，还有七种番茄。规则就印在柜门上：春天借一包，种下去，留几株让它们结籽，借了多少粒，就还回来多少粒。
+The librarian, Mrs Okoro, began the scheme when she noticed that every garden in the village was growing the same three vegetables from the same shop. They were good vegetables. Yet she disliked the thought that a single disease or one bad summer could empty every kitchen at once. Variety, in her view, is not decoration. It is a kind of insurance, paid in small envelopes.
+> 图书管理员奥科罗太太发现，村里每家园子种的都是从同一家店买来的同样三种蔬菜，于是办起了这个项目。那些蔬菜都不错。可她不喜欢这样一个念头：只要一种病害，或者一个糟糕的夏天，就能让家家户户的厨房同时空掉。在她看来，多样性不是装饰，而是一种保险，保费就装在一个个小信封里。
+A seed library has a strange advantage over one that lends novels. A novel comes back as it left, with perhaps a little jam on it. A seed comes back changed. The plants that suit the local soil are the most vigorous and leave the most seed, so what is returned is a descendant of what was lent, often slightly better fitted to the place. After ten seasons a drawer contains something that no company sells, because no company has ever had to live with our wind, our stones and our snails.
+> 和出借小说的图书馆相比，种子图书馆有一个奇特的优势。小说借出去什么样，还回来还是什么样，顶多沾上一点果酱。种子还回来时却已经变了。适应本地土壤的植株长得最旺盛，留下的种子也最多，所以还回来的是当初借出去那批的后代，往往比上一代更适合这个地方一点点。十季之后，抽屉里的东西是哪家公司都不卖的，因为没有哪家公司得跟我们这里的风、石头和蜗牛一起过日子。
+Not everything went well. People who always returned their books on time proved to be hopeless with beans. Several ate the whole crop, and confessed. One man, Mr Hale, borrowed the last packet of a small, ugly but sturdy tomato and brought back nothing at all. Mrs Okoro wrote to him every autumn for nine years. The drawer stayed empty, but she never took the label off.
+> 事情也并非样样顺利。那些还书从不逾期的人，碰上豆子却一塌糊涂。有几位把收成全吃了，然后来坦白。有一位黑尔先生，借走了最后一包番茄种子，那种番茄又小又丑，却很皮实，结果什么也没还回来。奥科罗太太连续九年，每年秋天都给他写信。抽屉一直空着，但她始终没有把标签取下来。
+Then came the drought. For two months no rain fell, and the handsome tomatoes from the shop began to wither on their sticks. In September Mr Hale appeared at the desk, very red in the face, with a shoebox. He had been too ashamed to admit that he had dropped the packet behind his shed. The plants had come up there by themselves, year after year, with nobody to water or cultivate them, and this summer they were the only green thing he owned. He had brought four hundred seeds, and he wanted to know about the fine.
+> 后来，旱灾来了。整整两个月滴雨未下，从店里买来的漂亮番茄开始在架子上枯萎。九月，黑尔先生抱着一个鞋盒出现在借阅台前，满脸通红。他一直羞于承认，当年把那包种子掉在了棚屋后面。那些番茄就在那儿自己长了出来，年复一年，没人浇水，也没人耕种照料，而今年夏天，他家里只有它们还绿着。他带来了四百粒种子，想问问罚款要交多少。
+Mrs Okoro looked into the box for some time. Nine years, she said at last, was a very serious matter. As a punishment, he would have to borrow something else.
+> 奥科罗太太朝盒子里看了好一会儿。她终于开口说，逾期九年，性质非常严重。作为惩罚，他必须再借点别的东西。
+? Why did Mrs Okoro start the seed library? | She thought it was risky to grow so few kinds. | a single disease or one bad summer could empty every kitchen at once | She thought that the shop's vegetables tasted bad. | She wanted more people to come in and read books.
+? How is a returned seed different from a returned novel? | It has become better suited to the place. | slightly better fitted to the place | It is worth much more in the shops. | It can only be lent out one more time.
+? Why had Mr Hale not returned any seeds? | He was ashamed because he had dropped them. | He had been too ashamed to admit that he had dropped the packet behind his shed. | He had eaten every tomato that the plants gave. | He had never received the letters from the library.
+? What was special about his tomatoes that summer? | They survived the dry weather without any care. | with nobody to water or cultivate them, and this summer they were the only green thing he owned | They were larger than the ones from the shop. | They were the first that he had ever watered.
+
+## ielts-door | ielts | The Blue Door | 较难 | hospitality, influx, resent, picturesque, fame
+There was nothing remarkable about the blue door at the end of Harbour Lane. Its paint was cracked, its handle was loose, and behind it lived a retired plumber called Anton, who liked to be asleep by nine. Then a traveller photographed it one evening in a low gold light, with a cat on the step, and the picture went around the world while Anton slept.
+> 港口巷尽头的那扇蓝门本来没什么特别。漆面开裂，把手松动，门后住着一位名叫安东的退休水管工，喜欢九点以前就睡着。后来有个旅行者在一天傍晚拍下了它，金色的斜阳低低地照着，台阶上卧着一只猫。安东还在睡梦中，这张照片就已经传遍了全世界。
+The first visitors were a pleasant surprise. Anton carried out a chair for a tired lady and gave the others water. In a village that lived on fish and patience, hospitality was not a business; it was simply what one did. By the second summer, however, there was a queue. People changed their clothes behind his bins. Somebody knocked to ask whether he could move the cat a little to the left.
+> 最早来的游客是个惊喜。安东给一位疲惫的女士搬出椅子，又给其他人倒了水。在一个靠鱼和耐心过活的村子里，好客不是生意，只是人人都会做的事。可到了第二年夏天，门前排起了队。有人躲在他家垃圾桶后面换衣服。还有人敲门，问他能不能把猫往左边挪一点。
+The influx divided the village. The café took on three waiters, and young people who had planned to leave found reasons to stay. It would have been foolish to deny that prosperity had arrived. But it had not arrived evenly. Rents rose for everybody, while the money went mainly to those who had something to sell. Some people began to resent not the visitors, who were mostly polite, but the feeling of living inside somebody else's photograph.
+> 大批游客的涌入让村子分成了两派。咖啡馆新雇了三个服务员，原本打算离开的年轻人也找到了留下的理由。要说繁荣没有到来，那是傻话。但它来得并不均匀。房租人人都涨了，钱却主要进了有东西可卖的人的口袋。有些人开始心生怨气，怨的不是游客，他们大多很有礼貌，而是那种活在别人照片里的感觉。
+Meetings were held. One side wanted a gate and tickets; the other wanted the road closed. Nobody asked Anton, until a schoolgirl pointed out that it was, after all, his door. He stood up, said that he would see to it, and went home. The next morning the door was grey.
+> 村里开了好几次会。一派想设大门、卖门票，另一派想把路封掉。没有人问过安东的意见，直到一个女学生指出，那毕竟是他家的门。他站起来，说这事他来处理，就回家了。第二天早上，门变成了灰色。
+For about a month there was peace. The visitors came, saw a grey door, checked their phones, and went off to look at the rest of the village, which they had never done before. They found the boatyard, the old bakery, and the women who mend nets and tell lies about storms. They stayed longer, and they spread out. The crowd became, once more, a number of people.
+> 大约有一个月，村里很太平。游客们来了，看见一扇灰门，查了查手机，便去逛村子的其他地方，这可是从前没有过的事。他们发现了造船厂，发现了老面包房，还发现了那些一边补渔网一边吹嘘风暴故事的女人。他们待得更久，也散得更开。人群又变回了一个一个的人。
+It could not last, of course. In autumn a new picture appeared, of a plain grey door in the rain. "The picturesque village that painted over its own fame," said the words below it. "Go now, before everyone hears about it." Anton read this twice, sighed, and went out to the shed to see what other colours he had.
+> 当然，好景不长。秋天，又出现了一张新照片，拍的是雨中一扇朴素的灰门。“这个风景如画的村庄，亲手用油漆盖住了自己的名气，”照片下面写道，“趁大家还没听说，赶紧去。”安东读了两遍，叹了口气，走到外面的棚屋里，看看自己还有些什么颜色的漆。
+? How did Anton treat the first visitors? | He was kind to them and wanted nothing back. | hospitality was not a business; it was simply what one did | He asked them to stay away from his cat. | He sold them water and rented out chairs.
+? What was unfair about the new money in the village? | Everyone paid more, but only some people earned more. | Rents rose for everybody, while the money went mainly to those who had something to sell. | The visitors paid much less than the villagers had asked for. | Young people had to leave because there were no jobs.
+? What changed after the door was painted grey? | Visitors began to explore the whole village. | went off to look at the rest of the village, which they had never done before | Visitors stopped coming until the next summer. | Visitors complained and asked for their money back.
+? Why did Anton go to the shed at the end? | The grey door had become famous too. | In autumn a new picture appeared, of a plain grey door in the rain. | The village had asked for a blue door. | The rain had washed off the grey paint.
+
+## paper-knee | paper | My Grandfather's Knee | 较难 | bias, measurement, correlation, mechanism, reliable, outcome
+My grandfather's left knee could predict rain. He would mention it at breakfast, rubbing the joint with one hand and reaching for the butter with the other, and by evening, often enough, the windows were wet. The whole family trusted the knee more than the radio. I was studying statistics at the time, and was therefore unbearable, so I decided to test it.
+> 我爷爷的左膝盖能预报下雨。吃早饭时他会提上一句，一只手揉着关节，另一只手去够黄油，而到了傍晚，窗户多半真的就湿了。全家人信这只膝盖胜过信广播。我当时正在学统计学，因此十分讨人嫌，便决定来检验一下。
+The plan was simple. Every morning at eight I would telephone him and write down a number from zero to ten for the pain. In the evening I would add whether it had rained. The calls had to come every day, because this is where such beliefs usually go wrong. We remember the day when the knee ached and the storm came; we forget the day when it ached and the sun shone. This kind of bias is not dishonest. It is simply how memory looks after its favourite stories.
+> 计划很简单。每天早上八点，我给他打电话，把疼痛程度记成一个从零到十的数字。到了晚上，再补上当天有没有下雨。电话必须天天打，因为这类看法通常就是在这一点上出错的。膝盖疼了、暴雨也来了的那天，我们记得；膝盖疼了、却阳光灿烂的那天，我们就忘了。这种偏差并不是不诚实，只不过是记忆在照看它偏爱的故事。
+He took the measurement very seriously. "Four," he would say, and then, after some thought, "four and a half." Since he had the telephone in his hand anyway, he would go on to tell me about the neighbours' goat, or the winter when the river froze, or how he had met my grandmother by falling off her father's roof.
+> 他对这项测量非常认真。“四，”他会说，想了想又改口，“四点五。”既然电话已经拿在手里了，他就接着跟我讲邻居家的山羊，讲河面结冰的那个冬天，或者讲他当年怎么从我奶奶娘家的屋顶上摔下来，就这么认识了她。
+After a year I drew the graph. There was a correlation between the knee and the rain, but it was so weak that a coin would have served almost as well. Even a strong one would not have told me the mechanism: damp air, perhaps, or his habit of digging hard in the garden whenever clouds were gathering. The knee was not a reliable instrument. I drove out to tell him, feeling slightly cruel.
+> 一年后，我画出了图表。膝盖和下雨之间确实有相关性，但弱得几乎跟抛硬币差不多。就算相关性很强，也说明不了其中的机理：也许是空气潮湿，也许是他每逢乌云聚拢就在园子里使劲挖地的习惯。这只膝盖不是可靠的仪器。我开车去告诉他，觉得自己有点残忍。
+He studied the page for a long while. Then he put his finger not on the rain but on the other line. "Look," he said. "In January it's all sevens and eights. By August, hardly a three." I had seen that too, and had put it down to the warm weather. "It was just as warm the summer before," said my grandfather, "and it hurt like anything. But the summer before, nobody telephoned."
+> 他对着那张纸研究了很久。然后他伸出手指，点的不是下雨那条线，而是另外一条。“你看，”他说，“一月份全是七和八。到了八月，连三都很少见。”这一点我也看到了，当时归因于天气暖和。“前一年夏天也一样暖和，”爷爷说，“可疼得要命。不过前一年夏天，没人给我打电话。”
+It was not proof. There was no second grandfather without a telephone to compare him with, and I explained this to him with care. He listened kindly. The outcome was interesting all the same, he said, and in his opinion a serious scientist would collect another year of data. I have been calling at eight ever since.
+> 这算不上证明。没有另一个接不到电话的爷爷可以拿来跟他比较，这一点我仔细地给他解释了。他和蔼地听着。他说，不管怎样，这个结果还是很有意思，而依他看，一个严肃的科学家应该再收集一年的数据。从那以后，我每天八点都给他打电话。
+? Why did the calls have to come every day? | People tend to forget the days that do not fit. | we forget the day when it ached and the sun shone | The grandfather could not remember the numbers. | The knee hurt only at eight in the morning.
+? What did the graph show about the knee and the rain? | The link between them was very weak. | it was so weak that a coin would have served almost as well | The pain always came a day before rain. | There was more rain than in other years.
+? How did the grandfather explain the lower numbers? | Somebody was now calling him every day. | But the summer before, nobody telephoned. | He was no longer digging in the garden. | The summer had been warmer than usual.
+? Why was his explanation not a proof? | There was no similar case to compare it with. | There was no second grandfather without a telephone to compare him with | He had changed some of the numbers himself. | The writer had lost the notes from January.
+
+## paper-coat | paper | A Coat for the Average Customer | 较难 | average, precise, assumption, distribution, deviation, proportion
+A young tailor once decided to save his village a great deal of trouble. Instead of fitting each customer, he would measure everyone once, work out the average, and sew a single perfect size. The arithmetic was careful and the figures were precise. He made fifty coats, hung one in the window, and waited.
+> 从前有个年轻裁缝，决定替全村人省去一大堆麻烦。他不再给每位顾客单独量身，而是把所有人都量一遍，算出平均值，再缝制一种完美的统一尺码。他算得很仔细，数字也很精确。他做了五十件大衣，在橱窗里挂出一件，等着客人上门。
+The first customer could not close the buttons. The second vanished inside the sleeves. By evening thirty people had tried the coat, and it had fitted exactly one of them, a postman, who already owned a coat and had only come in to deliver a letter.
+> 第一位顾客扣不上扣子。第二位整个人消失在了袖子里。到傍晚，有三十个人试过这件大衣，正好合身的只有一个，是位邮递员，他自己已经有大衣了，进来只是为了送封信。
+The tailor checked his sums and found no mistake, because there was none. The trouble lay in an assumption that he had never said aloud: that the average describes a typical person. It does not have to. An average is a balance point. If half the village is very tall and half is very short, the balance point falls in the middle, where nobody stands. What he needed was not only the centre but the distribution, that is, the way people were spread around it.
+> 裁缝核对了自己的计算，没发现错误，因为本来就没有错误。问题出在一个他从没说出口的假定上：平均值描述的就是一个典型的人。这可不一定。平均值是一个平衡点。如果全村一半人很高，一半人很矮，平衡点就落在中间，而那里一个人也没有。他需要的不只是中心，还有分布，也就是人们在中心周围是怎样散开的。
+This is why careful reports give at least two numbers. One says where the middle is. The other, often the standard deviation, says how far from the middle people usually are. When it is small, most cases look rather like the average. When it is large, the same average may be true and almost useless. Two guests, one an hour early and the other an hour late, are on average perfectly on time, and dinner is still ruined.
+> 因此，严谨的报告至少会给出两个数字。一个说明中间在哪里。另一个通常是标准差，说明人们一般离中间有多远。标准差小的时候，大多数情况都和平均值差不多。标准差大的时候，同样的平均值可能千真万确，却几乎毫无用处。两位客人，一位早到一小时，一位迟到一小时，平均下来完全准时，可晚饭还是毁了。
+There is a second trap. People differ in more than one way at once. Even when a fair proportion of the villagers are of middle height, far fewer have shoulders of middle width as well, and fewer still have arms of middle length too. Add enough details and the average person disappears altogether. Nevertheless, we design desks, timetables and lessons for this missing person, and then wonder why everyone seems to sit a little badly.
+> 还有第二个陷阱。人与人的差别不止在一个方面。就算有相当比例的村民身高居中，肩宽也居中的就少得多了，连臂长也居中的更是寥寥无几。细节加得足够多，那个平均的人就彻底消失了。尽管如此，我们还是照着这个不存在的人来设计课桌、时间表和课程，然后纳闷为什么每个人好像都坐得不大舒服。
+The tailor was not a man to waste good cloth. He took the fifty coats apart and gave them buttons that could be moved, sleeves that could be turned up, and a belt at the back. None of them was perfect for anybody, but each could be made nearly right by the person who wore it. He sold forty-nine and proudly kept the last for himself. He put it on in front of a full shop, turned the sleeves all the way down, and found that they ended just below his elbows. Only then did he realise whom he had forgotten to measure.
+> 裁缝可不是会浪费好布料的人。他把五十件大衣拆开，装上可以移动的扣子、可以卷起的袖子，背后再加一条腰带。没有哪件对谁来说是完美的，但每一件都能由穿的人自己调到差不多合身。他卖掉了四十九件，得意地把最后一件留给了自己。他当着满店客人的面把它穿上，把袖子全放下来，却发现只到手肘下面一点。直到这时，他才意识到自己忘了量谁。
+? What was wrong with the tailor's plan? | He believed that the average was a typical person. | that the average describes a typical person | He made mistakes when he added up the figures. | He used cloth that was too poor for a coat.
+? Why does the writer mention the two guests? | To show that a true average can be useless. | the same average may be true and almost useless | To show that people should arrive on time. | To show that small groups are easy to plan.
+? What does the writer say about designing for the average person? | Such a person hardly exists when many details count. | Add enough details and the average person disappears altogether. | It is the best way to make desks that suit everyone. | It works well for lessons, but not for clothes and desks.
+? Why did people buy the coats in the end? | They could adjust the coats to fit themselves. | each could be made nearly right by the person who wore it | They could order the coats in their exact size. | They could get two of the coats for one price.
+
+## paper-drawer | paper | The Drawer Full of Nothing | 较难 | negligible, previous, literature, conclusion, evidence
+For eleven months Lin grew one kind of small plant under two kinds of light. If her idea was right, the plants under blue light would grow faster. In the twelfth month she measured all four hundred of them, ran the numbers twice, and found a difference so negligible that one badly watered pot could have caused it.
+> 整整十一个月，林在两种光照下种着同一种小植物。如果她的想法是对的，蓝光下的植株应该长得更快。第十二个月，她把四百株全都量了一遍，数据算了两次，得到的差异小到可以忽略不计，只要有一盆水没浇好，就可能造成这点差别。
+She walked into her professor's office with the face of someone reporting a car accident. "It didn't work," she said.
+> 她走进教授的办公室，那副表情像是来报告车祸的。“没成功，”她说。
+"The light didn't work," said Professor Adeyemi. "The experiment worked beautifully. You asked a question and you got an answer. It just isn't the answer you were hoping for."
+> “没起作用的是光，”阿德耶米教授说，“实验做得很漂亮。你提出了一个问题，也得到了一个答案。只不过不是你盼着的那个答案。”
+Then she opened the bottom drawer of her desk. It was full of folders, each with a title and a date, and each held a study that had found nothing. Some were her own; others had been left by previous students. None had been published. Journals prefer surprises, she explained, and tired people prefer to write about success. So the failures go into drawers, and the literature fills up with whatever happened to work, sometimes only by luck.
+> 接着，她拉开了办公桌最下面的抽屉。里面塞满了文件夹，每个都写着标题和日期，每个都装着一项什么也没发现的研究。有些是她自己的，有些是以前的学生留下的。没有一项发表过。她解释说，期刊偏爱出人意料的结果，而疲惫的人更愿意写成功的事。于是失败的研究进了抽屉，文献里则装满了恰好成功的东西，其中有些不过是靠运气。
+Lin saw the trouble at once. Suppose that twenty laboratories test the same false idea. Nineteen find nothing and keep quiet. One, by pure chance, finds an effect and tells the world. Anyone who reads the journals will meet one study in favour and none against, and will draw a perfectly logical conclusion that is perfectly wrong. A result in a drawer is not harmless. It is evidence that has been hidden, although nobody ever meant to hide it.
+> 林立刻看出了问题。假设有二十个实验室检验同一个错误的想法。十九个什么也没发现，便默不作声。有一个纯属碰巧，发现了某种效应，就昭告天下。任何读期刊的人都会看到一项支持的研究，却看不到一项反对的，于是得出一个完全合乎逻辑、又完全错误的结论。抽屉里的结果并非无害。它是被藏起来的证据，尽管从来没有人存心要藏。
+Lin asked whether she could borrow the folders for the night. Near the bottom of the pile she found one with a coffee ring on the cover. A student had grown small plants under two kinds of light for almost a year, and had found no difference. The date on it was seven years old. The next morning she laid it on the professor's desk without a word.
+> 林问能不能把这些文件夹借回去看一晚。在那一摞快到底的地方，她发现了一个封面上印着一圈咖啡渍的文件夹。有个学生曾在两种光照下种了将近一年的小植物，结果没有发现任何差异。上面的日期是七年前。第二天早上，她一言不发地把它放在了教授的桌上。
+The professor turned several colours. "I had forgotten that one," she said at last. They tracked down the former student, who now ran a bakery, and the three of them wrote up both studies, the old and the new, under the plainest title they could think of. Hardly anyone cited the paper. But the following spring a message came from a student whom none of them had ever met. She had been about to begin the same experiment, she wrote, and she wanted to thank them for a year of her life.
+> 教授的脸色变了好几变。“那一份我都忘了，”她终于开口说。她们找到了当年那位学生，她如今开着一家面包房。三个人把一旧一新两项研究合写成了一篇论文，用了她们能想到的最朴素的标题。几乎没有人引用这篇论文。但第二年春天，一个她们谁都没见过的学生发来了消息。她写道，自己正准备开始做同样的实验，她想谢谢她们，替她省下了人生中的一年。
+? How did the professor see Lin's experiment? | As a success, because it gave an answer. | You asked a question and you got an answer. | As a failure, because the plants had died. | As a mistake, because she used blue light.
+? Why were the studies in the drawer never published? | Neither journals nor tired authors want dull results. | Journals prefer surprises, she explained, and tired people prefer to write about success. | The professor believed that they contained serious errors. | The students had asked her to keep all of them secret.
+? What is the danger of hiding results that found nothing? | Readers may come to believe a false idea. | will draw a perfectly logical conclusion that is perfectly wrong | Laboratories may run out of money for work. | Students may copy the work of other people.
+? What did Lin find in the folder with the coffee ring? | A study that was almost the same as her own. | A student had grown small plants under two kinds of light for almost a year, and had found no difference. | A letter from a student whom she had never met. | A paper in which blue light had made plants grow.

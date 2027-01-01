@@ -4,10 +4,8 @@ __pycache__/
 .pytest_cache/
 .pytest-local-temp/
 .venv/
-backend/.venv/
 
-# Runtime data generated locally
-backend/data/runtime/
+# Learning records of the first version, which ran on a computer: never commit, never delete
 data/runtime/
 
 # Node / Next.js
@@ -17,6 +15,7 @@ web/node_modules/
 web/.next/
 web/build/
 web/out/
+web/tsconfig.tsbuildinfo
 npm-debug.log*
 
 # Capacitor generated native projects
@@ -28,9 +27,14 @@ web/ios/
 Thumbs.db
 .vscode/
 .idea/
+.claude/settings.local.json
 
 # Local Android SDK and distributable artifacts
 .android-sdk/
 .build-tools/
 dist/
 .test-artifacts/
+
+# Voice worker and WebAssembly runtime, made by web/scripts/prepare-voice.mjs
+web/public/voice/*.js
+web/public/voice/*.wasm

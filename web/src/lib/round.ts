@@ -18,10 +18,12 @@ const FEEDBACK = 6;
 const ENOUGH = 10, RECENT = 40;
 
 export type CardSeconds = Record<VocabularyTask, number>;
+/** A first meeting that was read, not answered: its time says nothing about how long a question takes. */
+const studied = (a: AttemptRecord) => a.rating === 'again' && !a.response && a.gap_days === undefined;
 /** The learner's own middle time per task type, which one card left open for minutes cannot distort. */
 export function cardSeconds(attempts: AttemptRecord[]): CardSeconds {
   const of = (task: VocabularyTask) => {
-    const times = attempts.filter((a) => a.task_type === task && a.phase !== 'reconstruction' && a.latency_ms !== null).slice(-RECENT).map((a) => a.latency_ms! / 1000).sort((a, b) => a - b);
+    const times = attempts.filter((a) => a.task_type === task && a.phase !== 'reconstruction' && a.latency_ms !== null && !studied(a)).slice(-RECENT).map((a) => a.latency_ms! / 1000).sort((a, b) => a - b);
     return times.length < ENOUGH ? TYPICAL[task] : Math.min(90, Math.max(10, Math.round(times[Math.floor(times.length / 2)] + FEEDBACK)));
   };
   return { meaning_to_form: of('meaning_to_form'), form_to_meaning: of('form_to_meaning'), collocation: of('collocation') };
@@ -31,6 +33,8 @@ export function itemSeconds(seconds: CardSeconds, task: TaskType, isNew: boolean
   return (seconds[task as VocabularyTask] ?? seconds.meaning_to_form) * (isNew ? 2 : 1);
 }
 
+/** How many recalls fit in the time. */
+export const roundSize = (minutes: number, seconds: CardSeconds) => Math.max(MIN_ROUND, Math.min(MAX_ROUND, Math.floor(minutes * 60 / seconds.meaning_to_form)));
 /** Hands out places in a round until its time is used up. */
 export function roundRoom(minutes: number, seconds: CardSeconds) {
   let left = minutes * 60, cards = 0;
@@ -59,10 +63,11 @@ export function arrangeRound(reviews: LearningQueueItem[], fresh: LearningQueueI
 
 /**
  * Puts the planner's words into the new-word places still ahead. It answers while
- * the learner is already practising, so a card reached or answered never changes.
+ * the learner is already practising, so a card reached or answered never changes,
+ * and neither does a word the learner asked for.
  */
 export function placeNewWords(queue: LearningQueue, picks: LearningQueueItem[], settled: (item: LearningQueueItem, at: number) => boolean): LearningQueue {
-  const open = queue.items.flatMap((item, at) => isNewWord(item) && !settled(item, at) ? [at] : []);
+  const open = queue.items.flatMap((item, at) => isNewWord(item) && !item.asked && !settled(item, at) ? [at] : []);
   const taken = new Set(queue.items.filter((_, at) => !open.includes(at)).map((item) => item.card.word));
   const waiting = [...picks, ...open.map((at) => queue.items[at]), ...(queue.new_candidates ?? [])]
     .filter((item) => !taken.has(item.card.word) && Boolean(taken.add(item.card.word)));

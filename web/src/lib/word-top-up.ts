@@ -11,7 +11,7 @@ const askCompiler: AskModel = (input, check) => runAgent('content_compiler', inp
 /** Days of new words kept ready, so that one failed evening never leaves a morning without any. */
 const DAYS_READY = 2;
 
-export function chooseWordsNow(request: VocabularyRequest, onStep?: (step: AgentStep) => void, lookedUpOnly = false, reason?: string) { return chooseWords(request, askCompiler, onStep, lookedUpOnly, reason); }
+export function chooseWordsNow(request: VocabularyRequest, onStep?: (step: AgentStep) => void, lookedUpOnly = false, reason?: string, only?: string[]) { return chooseWords(request, askCompiler, onStep, lookedUpOnly, reason, only); }
 export function autoWordsEnabled(): boolean { try { return localStorage.getItem(ENABLED) !== '0'; } catch { return false; } }
 export function setAutoWords(on: boolean): void { try { localStorage.setItem(ENABLED, on ? '1' : '0'); } catch {} }
 

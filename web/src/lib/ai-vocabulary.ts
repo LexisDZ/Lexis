@@ -4,7 +4,7 @@ import { localTransaction, readLocalState, type LocalState } from './local-store
 import { activateCatalog, firmWords, WORDS } from './local-content';
 import { loadDictionary, type Dictionary, type DictionaryEntry } from './lookup';
 import { wordBuild } from './word-family';
-import { isGrounded, rankBand, screenWords, type Screened } from './word-screening';
+import { isGrounded, rankBand, saidKnown, screenWords, type Screened } from './word-screening';
 
 /** v3: the model proposes, this device screens, meanings must come from the dictionary, and both steps read the learner memory. */
 export const VOCABULARY_PROMPT_VERSION = 'vocabulary-json-v3';
@@ -24,14 +24,16 @@ function readJson(raw: string): { words?: unknown } | null {
 }
 const accepts = (parse: (text: string) => unknown) => (text: string) => { try { parse(text); return true; } catch { return false; } };
 
-export function proposalPrompt(request: VocabularyRequest, exclude: string[], memory?: LearnerMemory): string {
+/** What the device knows about the learner's vocabulary, so that the model does not propose words that are screened out again. */
+export interface Reach { recognised?: number; band?: { floor: number; ceiling: number }; }
+export function proposalPrompt(request: VocabularyRequest, exclude: string[], memory?: LearnerMemory, reach: Reach = {}): string {
   return JSON.stringify({
     task: 'Propose single English words that are genuinely useful for this learner and topic. Words only; another step writes the entries.',
-    learner: { goal: request.goal, topic: request.topic, self_reported_level: request.level },
+    learner: { goal: request.goal, topic: request.topic, self_reported_level: request.level, ...(reach.recognised ? { common_words_recognised: reach.recognised } : {}), ...(reach.band ? { suitable_frequency_ranks: { from: Math.round(reach.band.floor), to: Math.round(reach.band.ceiling), meaning: '1 is the most common English word' } } : {}) },
     ...memoryField(memory),
     propose: request.count * 3 + 2, exclude,
     output_contract: { words: ['lowercase English lemma'] },
-    rules: ['Return only JSON.', 'Base forms only: no phrases, names, abbreviations or inflected forms.', 'Most useful first.', 'Avoid several words with the same meaning.', 'Do not repeat excluded words.', 'If learner_memory is supplied, let about a third of the words give practice on a weakness it names, when they are useful for the topic too.'],
+    rules: ['Return only JSON.', 'Base forms only: no phrases, names, abbreviations or inflected forms.', 'Most useful first.', ...(reach.band ? ['Most words should lie within suitable_frequency_ranks: this learner knows the more common ones, and rarer ones are not worth the time yet.'] : []), 'Avoid several words with the same meaning.', 'Do not repeat excluded words.', 'If learner_memory is supplied, let about a third of the words give practice on a weakness it names, when they are useful for the topic too.'],
   });
 }
 export function parseProposal(raw: string): string[] {
@@ -124,7 +126,8 @@ function isOpenCandidate(card: CatalogEntry): boolean {
 export function lookedUpWords(state: LocalState): string[] {
   return (state.extension?.catalog ?? []).filter((card) => isOpenCandidate(card) && card.frequency_rank === 0).map((card) => card.word);
 }
-function settledWords(state: LocalState): Set<string> {
+/** Words that have an entry of their own, which nothing the agent writes may replace. */
+export function settledWords(state: LocalState): Set<string> {
   return new Set([...WORDS.map((card) => card.word), ...Object.keys(state.extension?.known ?? {}), ...(state.extension?.catalog.filter((card) => !isOpenCandidate(card)).map((card) => card.word) ?? [])]);
 }
 /** What the model is told to skip: words being learned, newest first, then the newest catalog entries. */
@@ -138,17 +141,17 @@ export interface AgentResult { added: string[]; dropped: Screened['dropped']; /*
  * The whole job without a person in the loop: propose, screen on this device,
  * write entries for the few that pass, check the meanings against the dictionary,
  * and put them into learning. At most two proposal rounds and one writing round.
- * With `lookedUpOnly`, nothing is proposed: only words the learner looked up are written.
+ * With `lookedUpOnly`, nothing is proposed: only words the learner looked up are written, or just those in `only`.
  */
-export async function chooseWords(request: VocabularyRequest, ask: AskModel, onStep: (step: AgentStep) => void = () => {}, lookedUpOnly = false, reason?: string): Promise<AgentResult> {
+export async function chooseWords(request: VocabularyRequest, ask: AskModel, onStep: (step: AgentStep) => void = () => {}, lookedUpOnly = false, reason?: string, only?: string[]): Promise<AgentResult> {
   validateVocabularyRequest(request);
   const state = await readLocalState(), dictionary = await loadDictionary();
   const firm = firmWords(state.attempts);
   const active = new Set(state.batches.flatMap((batch) => batch.words));
   const options = {
     // A few spares, because the writing step may find that a word has no sense for this topic.
-    dictionary, count: request.count + Math.ceil(request.count / 3), band: rankBand(request.level, state.attempts, dictionary, state.extension?.placement?.words),
-    library: settledWords(state), wanted: new Set(lookedUpWords(state)), learning: WORDS.filter((card) => active.has(card.word) && !firm.has(card.word)),
+    dictionary, count: request.count + Math.ceil(request.count / 3), band: rankBand(request.level, state.attempts, dictionary, state.extension?.placement?.words, saidKnown(state.extension)),
+    library: settledWords(state), wanted: new Set(lookedUpWords(state).filter((word) => !only || only.includes(word))), learning: WORDS.filter((card) => active.has(card.word) && !firm.has(card.word)),
   };
   onStep('propose');
   const exclude = excludedWords(state);
@@ -158,7 +161,7 @@ export async function chooseWords(request: VocabularyRequest, ask: AskModel, onS
   for (let round = 0; !lookedUpOnly && round < 2 && screened.chosen.length < request.count; round++) {
     // A second list helps when the first was mostly known words. A failure must not waste what already passed.
     try {
-      const more = parseProposal((await ask(proposalPrompt(request, [...proposed, ...exclude].slice(0, 360), state.extension?.memory), accepts(parseProposal))).text);
+      const more = parseProposal((await ask(proposalPrompt(request, [...proposed, ...exclude].slice(0, 360), state.extension?.memory, { recognised: state.extension?.placement?.words, band: options.band }), accepts(parseProposal))).text);
       proposed = [...new Set([...proposed, ...more])];
       screened = screenWords(proposed, options);
     } catch (error) { if (!screened.chosen.length) throw error; break; }

@@ -1,81 +1,81 @@
 # 学术论文|读论文|摘要、方法、结果、讨论里反复出现的词
-hypothesis|假设|Our hypothesis was wrong.|test a hypothesis; propose a hypothesis
-method|方法|We describe the method in section two.|a new method; a method of measuring
-data|数据|The data come from three hospitals.|collect data; analyse the data
-sample|样本|The sample was too small.|a random sample; a blood sample
-variable|变量|Age was the only variable that changed.|an independent variable; control a variable
-correlation|相关|There is a weak correlation between height and income.|a strong correlation; find a correlation
-experiment|实验|The experiment lasted six weeks.|carry out an experiment; a simple experiment
-measurement|度量|Each measurement was repeated three times.|an accurate measurement; take a measurement
-observe|注意到|We observe the same effect in mice.|observe a change; carefully observe
-participant|参与者|Each participant answered ten questions.|a study participant; an active participant
-procedure|程序|The procedure takes ten minutes.|a standard procedure; follow the procedure
-outcome|结果|The outcome was the same in both groups.|a positive outcome; the final outcome
-evidence|证据|There is little evidence for this claim.|strong evidence; provide evidence
-conclusion|结论|Our conclusion is based on two studies.|draw a conclusion; reach a conclusion
-abstract|摘要|Read the abstract first.|write an abstract; an abstract idea
-section|部分|This section explains the design.|the next section; a section of the paper
-literature|著作|The literature on this topic is large.|a literature review; medical literature
-cite|引用|Many papers cite this study.|cite a source; cite an example
-reference|参考|The full reference is on the last page.|a reference list; with reference to
-theory|理论|The theory predicts a different result.|in theory; a theory of learning
-framework|结构|We use a simple framework with three parts.|a legal framework; within this framework
-formula|公式|The formula has only two parts.|a chemical formula; use a formula
-technique|技术|The technique works well on small samples.|a useful technique; develop a technique
-algorithm|算法|The algorithm finds the shortest path.|a search algorithm; run an algorithm
-parameter|参数|We changed one parameter at a time.|a key parameter; set a parameter
-simulate|模拟|We simulate the flow of air in a room.|simulate a system; simulate the effect
-derive|起源|Many English words derive from Latin.|derive from; derive pleasure from
-assumption|假定|This assumption is not always true.|a basic assumption; make an assumption
-constant|常数|The temperature was kept constant.|a constant speed; remain constant
-ratio|比率|The ratio of men to women was two to one.|a high ratio; the ratio of X to Y
-proportion|比例|A large proportion of patients got better.|a small proportion; in proportion to
-average|平均|The average age was thirty.|on average; above average
-distribution|分布|The figure shows the distribution of ages.|a normal distribution; the distribution of wealth
-deviation|偏差|The deviation from the mean was small.|standard deviation; a large deviation
-error|错误|The error is less than one percent.|a margin of error; an error rate
-bias|偏见|Asking only friends leads to bias.|a selection bias; reduce bias
-random|随机的|Patients were placed in random groups.|a random sample; at random
-valid|有效的|The test is not valid for children.|a valid argument; statistically valid
-reliable|可靠的|We need more reliable numbers.|reliable data; a reliable source
-robust|强健的|The result is robust across countries.|a robust method; a robust result
-precise|精确的|We cannot give a precise date.|precise details; to be precise
-approximately|近似地|The trip takes approximately two hours.|approximately equal; approximately half
-subsequent|后来的|Subsequent studies found no effect.|subsequent events; subsequent to
-preliminary|初步的|These are only preliminary results.|preliminary results; a preliminary study
-previous|早先的|Previous work used smaller groups.|previous research; the previous year
-novel|新奇的|We present a novel way to store heat.|a novel approach; a novel idea
-considerable|可观的|The work took considerable time.|considerable progress; a considerable number
-substantial|实质上的|We saw a substantial drop in cost.|a substantial amount; substantial evidence
-moderate|中等的|The drug has a moderate effect.|a moderate increase; moderate exercise
-negligible|可以忽略的|The difference is negligible.|a negligible effect; almost negligible
-illustrate|说明|Two examples illustrate the point.|illustrate a point; illustrate with an example
-demonstrate|证明|The results demonstrate a clear link.|demonstrate an effect; clearly demonstrate
-indicate|指出|The numbers indicate a slow change.|indicate a problem; results indicate that
-reveal|显示|A closer look will reveal the cause.|reveal a pattern; reveal the truth
-imply|暗示|This does not imply a cause.|imply that; seem to imply
-propose|提议|We propose a new model.|propose a method; propose a change
-investigate|调查|We investigate how plants store water.|investigate the cause; investigate a claim
-assess|评定|It is too early to assess the damage.|assess the risk; assess a student
-compare|比较|We compare two ways of teaching.|compare results; compare with
-distinguish|区别|The test cannot distinguish the two types.|distinguish between; distinguish A from B
-classify|分类|We classify the images into five groups.|classify data; classify books
-exclude|排除|We exclude children from the study.|exclude a case; exclude the possibility
-obtain|获得|We obtain similar numbers from both tests.|obtain a result; obtain permission
-conduct|实施|They will conduct a survey in spring.|conduct research; conduct a survey
-yield|出产|The two fields yield the same amount of rice.|a high yield; yield results
-contribute|有助于|Many factors contribute to the disease.|contribute to; contribute an idea
-constrain|限制|Low budgets constrain the research.|constrain growth; constrain the choice
-overcome|克服|The new design can overcome this problem.|overcome a difficulty; overcome a limit
-limitation|限制|One limitation is the small sample.|a serious limitation; the limitation of the study
-implication|含义|The finding has an important implication for schools.|a practical implication; the wider implication
-mechanism|机理|The mechanism behind sleep is not clear.|a control mechanism; the mechanism of action
-phenomenon|现象|This phenomenon is common in cold water.|a natural phenomenon; a strange phenomenon
-criterion|标准|Price was not the only criterion.|a key criterion; meet a criterion
-context|上下文|The meaning depends on the context.|in this context; out of context
-perspective|视角|We look at the problem from a new perspective.|a global perspective; from my perspective
-domain|领域|The model fails outside its own domain.|in the public domain; a new domain
-underlying|基础的|The underlying cause is still unknown.|the underlying cause; an underlying problem
-furthermore|此外|The test is cheap; furthermore, it is fast.|and furthermore; furthermore, we found
-nevertheless|然而|It was a small study; nevertheless, it is useful.|but nevertheless; nevertheless, it helps
-whereas|然而|Group A slept well, whereas group B did not.|whereas others; whereas before
+hypothesis|假设|Our hypothesis was wrong.|test a hypothesis; propose a hypothesis|花总长不大，你猜是缺光，想验证一下
+method|方法|We describe the method in section two.|a new method; a method of measuring|说说你背单词用的办法
+data|数据|The data come from three hospitals.|collect data; analyse the data|说说你报告里的数字是从哪儿来的
+sample|样本|The sample was too small.|a random sample; a blood sample|只问了十个人就下结论，你提意见
+variable|变量|Age was the only variable that changed.|an independent variable; control a variable|做种豆子的实验，提醒同学只改一样条件
+correlation|相关|There is a weak correlation between height and income.|a strong correlation; find a correlation|说说睡觉时间和成绩有没有关系
+experiment|实验|The experiment lasted six weeks.|carry out an experiment; a simple experiment|说说你在学校做过的一次实验
+measurement|度量|Each measurement was repeated three times.|an accurate measurement; take a measurement|做窗帘前，提醒家人把尺寸再量一次
+observe|注意到|We observe the same effect in mice.|observe a change; carefully observe|做生物作业，写下你观察蚂蚁时看到的事
+participant|参与者|Each participant answered ten questions.|a study participant; an active participant|告诉来参加研究的人每人要做什么
+procedure|程序|The procedure takes ten minutes.|a standard procedure; follow the procedure|告诉病人这项检查怎么做、要多久
+outcome|结果|The outcome was the same in both groups.|a positive outcome; the final outcome|谈判谈了三天，说说最后怎样
+evidence|证据|There is little evidence for this claim.|strong evidence; provide evidence|有人说喝冰水会发胖，你问凭什么
+conclusion|结论|Our conclusion is based on two studies.|draw a conclusion; reach a conclusion|看完两份研究，说说你最后的看法
+abstract|摘要|Read the abstract first.|write an abstract; an abstract idea|论文太多看不完，教同学先看哪里
+section|部分|This section explains the design.|the next section; a section of the paper|告诉读者论文哪一部分讲实验设计
+literature|著作|The literature on this topic is large.|a literature review; medical literature|写论文前，说说你读了哪些前人的研究
+cite|引用|Many papers cite this study.|cite a source; cite an example|论文用了别人的话，提醒同学注明出处
+reference|参考|The full reference is on the last page.|a reference list; with reference to|论文最后要列出看过的书，问老师格式
+theory|理论|The theory predicts a different result.|in theory; a theory of learning|恐龙为什么消失，说说一种说法
+framework|结构|We use a simple framework with three parts.|a legal framework; within this framework|说说你的论文用什么框架来分析问题
+formula|公式|The formula has only two parts.|a chemical formula; use a formula|数学考试前，说说你总记不住什么
+technique|技术|The technique works well on small samples.|a useful technique; develop a technique|说说你拍照或画画的一个技巧
+algorithm|算法|The algorithm finds the shortest path.|a search algorithm; run an algorithm|说说视频网站怎么算出你爱看什么
+parameter|参数|We changed one parameter at a time.|a key parameter; set a parameter|程序结果不对，告诉同事你改了哪个数
+simulate|模拟|We simulate the flow of air in a room.|simulate a system; simulate the effect|说说飞行员怎样在地面上练习飞行
+derive|起源|Many English words derive from Latin.|derive from; derive pleasure from|说说某个英语单词是从哪种语言来的
+assumption|假定|This assumption is not always true.|a basic assumption; make an assumption|同事以为客户都会用手机，你提醒他
+constant|常数|The temperature was kept constant.|a constant speed; remain constant|做实验时，说说怎样让水温一直不变
+ratio|比率|The ratio of men to women was two to one.|a high ratio; the ratio of X to Y|教朋友煮饭，说说米和水怎么配
+proportion|比例|A large proportion of patients got better.|a small proportion; in proportion to|说说你把工资的多大一部分存起来
+average|平均|The average age was thirty.|on average; above average|说说你每天大概走多少步
+distribution|分布|The figure shows the distribution of ages.|a normal distribution; the distribution of wealth|看着一张地图，说说人口都住在哪儿
+deviation|偏差|The deviation from the mean was small.|standard deviation; a large deviation|零件比图纸宽了两毫米，向主管报告
+error|错误|The error is less than one percent.|a margin of error; an error rate|账单多算了钱，告诉经理哪里不对
+bias|偏见|Asking only friends leads to bias.|a selection bias; reduce bias|只问自己的朋友，说说调查有什么毛病
+random|随机的|Patients were placed in random groups.|a random sample; at random|说说抽奖时怎么挑出中奖的人
+valid|有效的|The test is not valid for children.|a valid argument; statistically valid|检票时，说说这张票还能不能用
+reliable|可靠的|We need more reliable numbers.|reliable data; a reliable source|推荐一位说到做到的修理工
+robust|强健的|The result is robust across countries.|a robust method; a robust result|给爷爷挑一部怎么摔都不坏的手机
+precise|精确的|We cannot give a precise date.|precise details; to be precise|报警时，警察要你说出准确的时间
+approximately|近似地|The trip takes approximately two hours.|approximately equal; approximately half|告诉游客走到车站大概要几分钟
+subsequent|后来的|Subsequent studies found no effect.|subsequent events; subsequent to|第一次实验失败了，说说后来几次
+preliminary|初步的|These are only preliminary results.|preliminary results; a preliminary study|研究才做了一半，先报告一下结果
+previous|早先的|Previous work used smaller groups.|previous research; the previous year|说说你上一份工作是做什么的
+novel|新奇的|We present a novel way to store heat.|a novel approach; a novel idea|说说一个别人没想到过的省水办法
+considerable|可观的|The work took considerable time.|considerable progress; a considerable number|说说你为学英语花了不少功夫
+substantial|实质上的|We saw a substantial drop in cost.|a substantial amount; substantial evidence|换了新空调，说说电费省了一大笔
+moderate|中等的|The drug has a moderate effect.|a moderate increase; moderate exercise|医生说运动别太少也别太猛，转告爸爸
+negligible|可以忽略的|The difference is negligible.|a negligible effect; almost negligible|两家店只差一毛钱，说说你在哪家买
+illustrate|说明|Two examples illustrate the point.|illustrate a point; illustrate with an example|你给同学讲道理，举个例子来说明
+demonstrate|证明|The results demonstrate a clear link.|demonstrate an effect; clearly demonstrate|说说你的实验结果证明了什么
+indicate|指出|The numbers indicate a slow change.|indicate a problem; results indicate that|看着销售图表，说说数字说明了什么
+reveal|显示|A closer look will reveal the cause.|reveal a pattern; reveal the truth|说说体检结果查出了什么
+imply|暗示|This does not imply a cause.|imply that; seem to imply|他没直说，可话里好像在怪你迟到
+propose|提议|We propose a new model.|propose a method; propose a change|开会时，提出一个新的做法
+investigate|调查|We investigate how plants store water.|investigate the cause; investigate a claim|机器半夜自己停了，说说你们下一步
+assess|评定|It is too early to assess the damage.|assess the risk; assess a student|台风过后，专家来看房子坏得怎样
+compare|比较|We compare two ways of teaching.|compare results; compare with|买电脑前，说说你怎么在两台里挑
+distinguish|区别|The test cannot distinguish the two types.|distinguish between; distinguish A from B|双胞胎长得一样，说说你怎么分清
+classify|分类|We classify the images into five groups.|classify data; classify books|整理一千本书，说说你怎么分类
+exclude|排除|We exclude children from the study.|exclude a case; exclude the possibility|算平均分时，说说没来考试的人怎么办
+obtain|获得|We obtain similar numbers from both tests.|obtain a result; obtain permission|告诉外国朋友怎么拿到图书馆的借书证
+conduct|实施|They will conduct a survey in spring.|conduct research; conduct a survey|想知道食堂好不好，你打算做个调查
+yield|出产|The two fields yield the same amount of rice.|a high yield; yield results|说说你家的果树今年结了多少
+contribute|有助于|Many factors contribute to the disease.|contribute to; contribute an idea|说说哪些原因造成了城市空气差
+constrain|限制|Low budgets constrain the research.|constrain growth; constrain the choice|说说钱不够怎样限制了你们的计划
+overcome|克服|The new design can overcome this problem.|overcome a difficulty; overcome a limit|说说你怎么不再害怕上台讲话
+limitation|限制|One limitation is the small sample.|a serious limitation; the limitation of the study|说说你这次调查的不足之处
+implication|含义|The finding has an important implication for schools.|a practical implication; the wider implication|研究说睡眠影响成绩，说说这对学校意味着什么
+mechanism|机理|The mechanism behind sleep is not clear.|a control mechanism; the mechanism of action|说说做梦背后的原理，科学家还没弄清
+phenomenon|现象|This phenomenon is common in cold water.|a natural phenomenon; a strange phenomenon|说说你见过的一种奇妙的自然现象
+criterion|标准|Price was not the only criterion.|a key criterion; meet a criterion|说说你挑房子时最看重哪一条
+context|上下文|The meaning depends on the context.|in this context; out of context|看到生词先别查，说说怎么猜意思
+perspective|视角|We look at the problem from a new perspective.|a global perspective; from my perspective|和爸妈吵架后，试着站在他们那边想
+domain|领域|The model fails outside its own domain.|in the public domain; a new domain|说说人工智能在哪个领域做得比人好
+underlying|基础的|The underlying cause is still unknown.|the underlying cause; an underlying problem|头疼总是好了又来，医生要找出根源
+furthermore|此外|The test is cheap; furthermore, it is fast.|and furthermore; furthermore, we found|写信申请奖学金，再加一条理由
+nevertheless|然而|It was a small study; nevertheless, it is useful.|but nevertheless; nevertheless, it helps|雨下得很大，你们还是去爬山了
+whereas|然而|Group A slept well, whereas group B did not.|whereas others; whereas before|说说你和兄弟姐妹有什么不同

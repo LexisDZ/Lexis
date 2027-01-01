@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { exportLearningBackup, restoreLearningBackup } from '@/lib/api';
 import { nativeFilePicker, readNativeBackup, saveBackupFile } from '@/lib/backup-files';
 import { previewMerge, mergeBackup, type MergePreview } from '@/lib/backup-merge';
-import { emptyState, replaceLocalState } from '@/lib/local-store';
+import { emptyState, MAX_BACKUP_BYTES, replaceLocalState } from '@/lib/local-store';
+import { backupFolder, backupMade, canAutoBackup, chooseBackupFolder, forgetBackupFolder, lastBackup, saveCopy, storageUse } from '@/lib/auto-backup';
 
 export function DataBackupPanel({ disabled, onRestore }: { disabled: boolean; onRestore: () => void }) {
   const [input, setInput] = useState<string | null>(null);
@@ -15,9 +16,19 @@ export function DataBackupPanel({ disabled, onRestore }: { disabled: boolean; on
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   async function exportBackup() {
     setBusy(true); setMessage('');
-    try { await saveBackupFile(await exportLearningBackup()); setMessage('备份已导出。'); }
+    try { await saveBackupFile(await exportLearningBackup()); backupMade(); setMessage('备份已导出。'); }
     catch (error) { setMessage(error instanceof Error ? error.message : '导出失败，请重试。'); }
     finally { setBusy(false); }
+  }
+  const [folder, setFolder] = useState('');
+  const [use, setUse] = useState<Awaited<ReturnType<typeof storageUse>>>(null);
+  useEffect(() => { backupFolder().then(setFolder).catch(() => {}); storageUse().then(setUse); }, []);
+  async function auto(on: boolean) {
+    setBusy(true); setMessage('');
+    try {
+      if (on) { setFolder(await chooseBackupFolder()); await saveCopy(); setMessage('好了，刚存了第一份。以后每周自动存，保留最近 4 份。'); }
+      else { await forgetBackupFolder(); setFolder(''); setMessage('不再自动备份，已经存的文件还在。'); }
+    } catch (error) { setMessage(error instanceof Error ? error.message : '没有设成，请重试。'); } finally { setBusy(false); }
   }
   async function chooseNative() {
     setBusy(true); setMessage('');
@@ -32,13 +43,15 @@ export function DataBackupPanel({ disabled, onRestore }: { disabled: boolean; on
     catch (error) { setMessage(error instanceof Error ? error.message : '恢复失败，原记录已保留。'); }
     finally { setBusy(false); }
   }
-  return <section className="panel stack">
-    <p>记录只存在这台设备上。换手机或重装前，先导出一份。</p>
+  const last = lastBackup(), low = use && use.free < 100 * 1024 * 1024;
+  return <><section className="panel stack">
+    <p>记录只存在这台设备上。换手机或重装前，先导出一份。{last ? `上次备份：${last}。` : '还没有备份过。'}</p>
+    {low ? <p className="hook-box" role="alert">手机存储快满了，只剩 {Math.max(1, Math.round(use.free / 1048576))} MB 给 Lexis。清出一些空间，不然新的记录会存不进去。</p> : null}
     <button className="primary-button" disabled={busy || disabled} onClick={exportBackup}>导出备份</button>
     {nativeFilePicker() ? <button className="secondary-button" disabled={busy || disabled} onClick={chooseNative}>从备份恢复</button> :
       <label>从备份恢复<input type="file" accept="application/json,.json" disabled={busy || disabled} onChange={async (event) => {
         const file = event.target.files?.[0]; if (!file) return;
-        if (file.size > 20 * 1024 * 1024) { setMessage('备份文件过大。'); return; }
+        if (file.size > MAX_BACKUP_BYTES) { setMessage('备份文件过大。'); return; }
         try { setInput(await file.text()); setPreview(null); setMessage(''); }
         catch { setMessage('文件无法读取。'); }
       }} /></label>}
@@ -50,5 +63,8 @@ export function DataBackupPanel({ disabled, onRestore }: { disabled: boolean; on
     </div> : null}
     {message ? <p role="status">{message}</p> : null}
     <details className="fold"><summary>删除本机学习数据</summary><div className="stack"><p>将删除进度、词书、文章、录音和练习记录。此操作不可撤销，请先导出备份；模型密钥需在 AI 模型页另行清除。</p><button className="secondary-button" disabled={busy||disabled} onClick={()=>setDeleteConfirm(true)}>我要清除学习数据</button>{deleteConfirm?<button className="primary-button" disabled={busy||disabled} onClick={async()=>{setBusy(true);try{await replaceLocalState(emptyState());onRestore();}catch{setMessage('清除失败，原数据保留。');}finally{setBusy(false);}}}>确认永久清除本机学习数据</button>:null}</div></details>
-  </section>;
+    {use ? <small>记录现在占 {(use.used / 1048576).toFixed(1)} MB。</small> : null}
+  </section>
+    {canAutoBackup() ? <section className="panel stack"><label className="switch-row"><input type="checkbox" checked={Boolean(folder)} disabled={busy || disabled} onChange={(event) => auto(event.target.checked)} />每周自动备份</label><p>{folder ? `存在“${folder}”文件夹里，每周一份，保留最近 4 份。` : '选一个文件夹，最好是会同步到网盘的那个，手机丢了也找得回来。'}</p></section> : null}
+  </>;
 }

@@ -18,6 +18,6 @@ export const ACTIVITY_LABELS: Record<PracticeEvent['activity'], string> = {
 
 export const SKILL_ACTIVITIES: ReadonlyArray<{ id: ActivityId; detail: string; icon: IconName }> = [
   { id: 'listening', detail: '听发音，写单词', icon: 'headphones' },
-  { id: 'speaking', detail: '朗读并录音，听听自己', icon: 'mic' },
-  { id: 'writing', detail: '用一个词写三段话', icon: 'note' },
+  { id: 'speaking', detail: '读一句，看手机听清了几个词', icon: 'mic' },
+  { id: 'writing', detail: '给个小情景，用学过的词写几句', icon: 'note' },
 ];

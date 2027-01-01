@@ -1,3 +1,4 @@
+import { readState, source } from './page-state.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -70,7 +71,7 @@ async function click(label) {
 async function fill(selector, value) {
   await evaluate('(() => {const input=document.querySelector(' + JSON.stringify(selector) + '); if(!input)throw Error("Missing input"); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value").set.call(input,' + JSON.stringify(value) + '); input.dispatchEvent(new Event("input",{bubbles:true}));})()');
 }
-const state = () => evaluate('(async()=>new Promise((resolve,reject)=>{const open=indexedDB.open("lexis-offline-v1",2);open.onerror=()=>reject(open.error);open.onsuccess=()=>{const db=open.result,tx=db.transaction("learning","readonly"),get=tx.objectStore("learning").get("state");get.onsuccess=()=>resolve(get.result);tx.oncomplete=()=>db.close();};}))()');
+const state = () => evaluate(source(readState));
 
 const plugin=(method,args={})=>evaluate('Capacitor.nativePromise("LearningAudio",'+JSON.stringify(method)+','+JSON.stringify(args)+')');
 try{
@@ -81,12 +82,13 @@ try{
  await click('返回');await until('!!document.querySelector("[aria-label=更多练习]")');await click('更多练习');await until('!!document.querySelector("[aria-label=跟读]")');await click('跟读');
  // Grant only the dedicated emulator test app. Physical devices are rejected by the shared preamble.
  adb('shell','pm','grant','com.lexis.ai','android.permission.RECORD_AUDIO');
+ // Where the phone can listen, the recorder is an extra in a fold.
+ await until('!!document.querySelector(".learning-hub select")');await evaluate('[...document.querySelectorAll(".learning-hub summary")].find(x=>x.textContent.includes("录下来自己听"))?.click()');
  await until('[...document.querySelectorAll("button")].some(x=>x.textContent==="录音")');await click('录音');await until('document.body.innerText.includes("停止录音")');await wait(2200);await click('停止录音');
  await until('!!document.querySelector(".learning-hub audio")');
  const src=await evaluate('document.querySelector(".learning-hub audio").src');
  assert.ok(src.startsWith('data:audio/mp4;base64,')&&src.length>1000);
- await fill('.learning-hub textarea','Second recording: clearer words and fewer pauses.');
- await click('保存');await until('document.body.innerText.includes("已保存。")');
+ await click('保存这段录音');await until('document.body.innerText.includes("已保存。")');
  const stored=await state();assert.ok(stored.extension.events.at(-1).audio_data.length>1000);
  // Reading an article aloud goes on to the next paragraph only when this one was spoken.
  const spoken=await evaluate('(async()=>{const start=performance.now();await Capacitor.nativePromise("LearningAudio","speak",{text:"One two three four five.",wait:true});return performance.now()-start;})()');assert.ok(spoken>700,'speaking ended after '+Math.round(spoken)+' ms');
@@ -94,8 +96,17 @@ try{
  await connect();await until('document.documentElement?.dataset.theme==="dark" && !!document.querySelector(".today-page")');
  assert.equal(await evaluate('document.documentElement.dataset.theme'),'dark');
  const persisted=await state();assert.equal(persisted.extension.events.at(-1).audio_data,stored.extension.events.at(-1).audio_data);
+ // The Chinese voice of the listening mode must not stay on for the next English word; without the voice pack it says so and changes nothing.
+ const chinese=await plugin('speak',{text:'你好',lang:'zh',wait:true}).then(()=>'spoken',()=>'no voice pack');assert.ok(await evaluate('(async()=>{const start=performance.now();await Capacitor.nativePromise("LearningAudio","speak",{text:"One two three.",wait:true});return performance.now()-start;})()')>400);
+ // The widget, the lit screen and the backup folder answer without a screen of their own.
+ await evaluate('Capacitor.nativePromise("SystemLook","widget",{day:new Date().toLocaleDateString("sv-SE"),minutes:7,title:"测试"})');await evaluate('Capacitor.nativePromise("SystemLook","keepOn",{on:true})');await evaluate('Capacitor.nativePromise("SystemLook","keepOn",{on:false})');
+ assert.equal((await evaluate('Capacitor.nativePromise("LearningFiles","folder",{})')).name,'');const files=(method,args={})=>evaluate('Capacitor.nativePromise("LearningFiles",'+JSON.stringify(method)+','+JSON.stringify(args)+')');
+ await files('begin');await files('append',{data:'{}'});await assert.rejects(files('saveInFolder',{filename:'lexis-auto-2026-01-01.json',keep:4}));await files('begin');await files('append',{data:'{}'});await assert.rejects(files('saveInFolder',{filename:'photo.jpg',keep:4}));
+ // Three megabytes, then the system's file picker over the app: as an option of that call the text would have to fit into the activity's saved state, and the app was closed for it.
+ await evaluate('(async()=>{const send=(method,args)=>Capacitor.nativePromise("LearningFiles",method,args);await send("begin",{});for(let n=0;n<8;n++)await send("append",{data:"学".repeat(200000)+"x".repeat(200000)});send("save",{filename:"lexis-device-test.json"}).then(()=>{window.exported="saved";},(error)=>{window.exported=String(error.message??error);});})()');
+ await wait(5000);const running=adb('shell','pidof','com.lexis.ai').trim();assert.ok(running,'the app is still there behind the picker');adb('shell','input','keyevent','KEYCODE_BACK');await wait(2500);assert.equal(adb('shell','pidof','com.lexis.ai').trim(),running,'and the same process comes back');await until('typeof window.exported==="string"');assert.match(await evaluate('window.exported'),/取消/);
  let tts;try{await plugin('speak',{text:'Practice a little every day.'});tts='accepted';}catch{tts='voice pack unavailable';}
  mkdirSync(join(root,'.test-artifacts'),{recursive:true});
  writeFileSync(join(root,'.test-artifacts/android-audio-theme.json'),JSON.stringify({nativeRecording:true,recordingPersisted:true,darkRestart:true,tts,physicalMicrophoneQualityTested:false,testedAt:new Date().toISOString()},null,2));
- console.log('PASS: Android recording bytes, learning record persistence, dark theme restart; TTS '+tts);
+ console.log('PASS: Android recording bytes, learning record persistence, dark theme restart; TTS '+tts+', Chinese '+chinese);
 }finally{try{await plugin('cancel');}catch{}if(socket)socket.close();try{adb('forward','--remove','tcp:9224');}catch{}}

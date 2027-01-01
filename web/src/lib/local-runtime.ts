@@ -1,11 +1,12 @@
 import { ASKED_FOR } from './ai-vocabulary';
 import { ensureWords, isPackWord } from './word-packs';
 import { cleanAnswer, daysBetween, firmWords, gapDays, getWord, isIndependentRecall, localDate, PASSAGES, scoreResponse, selectedQuote, targetId, VOCABULARY_TASKS, WORDS, type VocabularyTask } from './local-content';
-import { localTransaction, LocalStateConflictError, MAX_STATE_BYTES, readLocalState, validateState, type LocalState } from './local-store';
+import { exportState, localTransaction, LocalStateConflictError, MAX_BACKUP_BYTES, validateState, type LocalState } from './local-store';
 import { emptyExtension, type CatalogEntry } from './learning-extension';
+import { quietNow } from './habits';
 import { focusOf, focusWords, mixUpsOf } from './learner-memory';
 import { contrast } from './word-screening';
-import { arrangeRound, cardSeconds, roundRoom } from './round';
+import { arrangeRound, cardSeconds, roundRoom, roundSize } from './round';
 import { checkSpelling, type Spelling } from './spelling';
 import { schedule, SCHEDULER_VERSION, type ReviewEvidence } from './local-scheduler';
 import { replaceLocalState } from './local-store';
@@ -142,6 +143,10 @@ const NEW_ALTERNATIVES = 12;
 /** Sentences to write in a day. Each takes three times as long as a recall; more than this turned practice into homework. */
 export const SENTENCES_A_DAY = 3;
 /** `extra` new words on top of today's limit, when the learner asks for more. */
+/** Days without practice after which the first round back is a light one. */
+const AWAY = 10;
+/** Batches made because the learner asked for these words, in a talk or from a text of their own. */
+export const OWN_WORDS = '从自己的文章里挑的';
 export async function getLearningQueue(minutes: number, extra = 0): Promise<LearningQueue> {
   if (!Number.isInteger(minutes) || minutes < 5 || minutes > 120) throw new Error('学习时间应为 5–120 分钟。');
   if (!Number.isInteger(extra) || extra < 0 || extra > 50) throw new Error('加学的词数无效。');
@@ -149,7 +154,7 @@ export async function getLearningQueue(minutes: number, extra = 0): Promise<Lear
   await ensureWords().catch(() => {});
   return localTransaction(true, (state) => {
     supply(state);
-    const seconds = cardSeconds(state.attempts), fits = roundRoom(minutes, seconds);
+    const seconds = cardSeconds(state.attempts);
     const known = state.extension?.known ?? {}, asked = (word: string) => !Object.hasOwn(known, word);
     const generated = state.batches.flatMap((batch) => batch.words).filter(asked);
     const introduced = new Set(Object.values(state.progress).map((progress) => progress.word));
@@ -181,9 +186,15 @@ export async function getLearningQueue(minutes: number, extra = 0): Promise<Lear
       const form = state.progress[targetId(progress.word, 'meaning_to_form')], recalled = (p: WordProgress) => p.last_rating !== 'again' && !p.hints_used;
       return progress.last_task_type === 'form_to_meaning' && Boolean(form) && recalled(progress) && recalled(form) && form.stability >= progress.stability && risk(progress) < MEANING_STRETCH;
     };
+    // Back after days away: a short round without new words, and the rest over the following days.
+    let lastDay = '';
+    for (let at = state.attempts.length - 1; at >= 0 && !lastDay; at--) { const day = localDate(new Date(state.attempts[at].created_at)); if (day < today) lastDay = day; }
+    const away = lastDay ? daysBetween(lastDay, today) : 0;
     const oncePerWord = (list: WordProgress[]) => list.filter((progress) => !inRound.has(progress.word) && Boolean(inRound.add(progress.word)));
     const sentence = (progress: WordProgress) => progress.last_task_type === 'collocation';
     const others = oncePerWord(due.filter((progress) => !sentence(progress) && !carried(progress)));
+    const full = roundSize(minutes, seconds), waitingReviews = others.length + missed.length, light = away >= AWAY && waitingReviews > full;
+    const fits = roundRoom(light ? Math.max(5, minutes * 0.6) : minutes, seconds);
     const met = [...introduced].map(getWord), firm = new Set([...firmWords(state.attempts), ...Object.keys(known)]);
     const held = missed.filter((progress) => fits(progress.last_task_type)), roundCards = held.map((progress) => getWord(progress.word)), picked: WordProgress[] = [];
     for (const progress of others) {
@@ -213,9 +224,11 @@ export async function getLearningQueue(minutes: number, extra = 0): Promise<Lear
     followUp('form_to_meaning');
     // The limit is about words to learn. One that was already known took a few seconds and leaves room for another.
     const metToday = [...firstDay].filter(([word, day]) => day === today && !knownBefore.has(word) && asked(word)).length;
-    const newLimit = Math.max(0, (state.extension ?? emptyExtension()).profile.newLimit + extra - metToday), size = state.extension?.placement?.words ?? 0;
-    // What the learner asked for in a talk: the latest wish first.
-    const wished = new Map(state.batches.filter((batch) => batch.trigger_reason === ASKED_FOR).flatMap((batch, at) => batch.words.map((word) => [word, 600 + at] as const))), wish = (card: WordCard) => wished.get(card.word) ?? 0;
+    const newLimit = (light || quietNow(state.extension?.profile.deadline, today)) && !extra ? 0 : Math.max(0, (state.extension ?? emptyExtension()).profile.newLimit + extra - metToday), size = state.extension?.placement?.words ?? 0;
+    // What the learner asked for comes first, the latest wish before older ones, and before what was picked for today unless that is newer.
+    const lesson = state.extension?.lesson?.day === today ? state.extension.lesson : undefined, chosen = new Map((lesson?.words ?? []).map((word, at) => [word, 1e6 - at * 1000]));
+    const wished = new Map(state.batches.filter((batch) => batch.trigger_reason === ASKED_FOR || batch.trigger_reason === OWN_WORDS).flatMap((batch, at) => batch.words.map((word) => [word, (lesson?.planned_at && batch.created_at < lesson.planned_at ? 1e5 : 1e7) + at * 1e4] as const)));
+    const wish = (card: WordCard) => Math.max(wished.get(card.word) ?? 0, chosen.get(card.word) ?? 0);
     const demonstrated = demonstratedWords(state), waiting = new Set(generated.filter((word) => !introduced.has(word)));
     // Any choice from this list is safe: a word that could be mistaken for another waits until that one is firm.
     const taken = [...roundCards, ...reviews.map((item) => item.card), ...met.filter((card) => !firm.has(card.word))], shortlist: WordCard[] = [];
@@ -234,12 +247,13 @@ export async function getLearningQueue(minutes: number, extra = 0): Promise<Lear
     reviews.push(...sentences.map((progress) => review(progress, false)));
     followUp('collocation', apart);
     reviews.push(...held.map((progress) => review(progress, true)));
-    const fresh = shortlist.map((card) => queueItem(card, 'meaning_to_form', state, met));
+    const fresh = shortlist.map((card) => ({ ...queueItem(card, 'meaning_to_form', state, met), ...(wished.has(card.word) ? { asked: true } : {}) }));
     const items = arrangeRound(reviews, fresh.slice(0, newSlots));
     const selected = new Set(items.map((item) => item.card.word));
     const available = generated.filter((word) => !introduced.has(word) && !selected.has(word)).length;
     return { generated_at: new Date().toISOString(), duration_minutes: minutes, theme: 'academic', items, new_candidates: fresh.slice(newSlots, newSlots + NEW_ALTERNATIVES), card_seconds: seconds,
       session_id: crypto.randomUUID(), due_total: others.length + missed.length + sentences.length, learning_objective: '回忆 → 对照反馈 → 间隔复习',
+      ...(light ? { comeback: { away, due: waitingReviews, today: Math.min(waitingReviews, picked.length + held.length), days: Math.max(1, Math.ceil((waitingReviews - picked.length - held.length) / full)) } } : {}),
       next_trigger: items.length ? '完成本次任务后可刷新队列，练习其它技能。' : '今天的任务已完成，可阅读或等待下一次复习。',
       generation_state: { batches: structuredClone(state.batches), generated_words: generated,
         available_new_words: available, should_generate_next: available <= 3 && generated.length < WORDS.length,
@@ -374,10 +388,10 @@ export function getWeeklyReview(): Promise<{ total: number; error_type_counts: R
   });
 }
 export async function exportLearningBackup(): Promise<string> {
-  return JSON.stringify({ format: 'lexis.offline-backup.v1', created_at: new Date().toISOString(), state: await readLocalState() });
+  return JSON.stringify({ format: 'lexis.offline-backup.v1', created_at: new Date().toISOString(), state: await exportState() });
 }
 export function restoreLearningBackup(input: string): Promise<void> {
-  if (new TextEncoder().encode(input).length > MAX_STATE_BYTES) return Promise.reject(new Error('备份文件过大。'));
+  if (new TextEncoder().encode(input).length > MAX_BACKUP_BYTES) return Promise.reject(new Error('备份文件过大。'));
   const envelope = JSON.parse(input) as { format?: string; state?: unknown };
   if (envelope.format !== 'lexis.offline-backup.v1') return Promise.reject(new Error('请选择本 App 导出的学习备份。'));
   const replacement = structuredClone(validateState(envelope.state));

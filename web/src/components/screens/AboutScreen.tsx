@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { addFact, changeFacts } from '@/lib/coach';
 import { firmness, FIRMNESS, type Firmness } from '@/lib/habits';
-import { activeNotes, PLANS } from '@/lib/learner-memory';
+import { activeNotes, isCurrent, PLANS } from '@/lib/learner-memory';
 import { getLearningHub } from '@/lib/learning-hub';
 import type { Router } from '../app/router';
 import { MenuRow } from './TodayScreen';
@@ -34,7 +34,7 @@ export function AboutScreen({ router }: { router: Router }) {
     </div>
     <div className="panel stack">
       <h2>它记得的事</h2>
-      {facts.length ? <ul className="fact-list">{facts.map((fact) => <li key={fact.id}><span>{fact.text}<small>{fact.source === 'agent' ? '聊天时记下的' : '你写的'}</small></span><button className="text-button" aria-label={`删掉：${fact.text}`} onClick={() => act(() => changeFacts((all) => all.filter((item) => item.id !== fact.id)))}>删掉</button></li>)}</ul> : <p>还没有。可以自己写，或者在聊天里告诉它。</p>}
+      {facts.length ? <ul className="fact-list">{facts.map((fact) => <li key={fact.id}><span>{fact.text}<small>{fact.source === 'agent' ? '聊天时记下的' : '你写的'}，{new Date(fact.created_at).toLocaleDateString('zh-CN')}{fact.until ? isCurrent(fact) ? `，到 ${fact.until}` : '，已经过了，不再发给 AI' : ''}</small></span><button className="text-button" aria-label={`删掉：${fact.text}`} onClick={() => act(() => changeFacts((all) => all.filter((item) => item.id !== fact.id)))}>删掉</button></li>)}</ul> : <p>还没有。可以自己写，或者在聊天里告诉它。</p>}
       <form className="inline-form" onSubmit={(event) => { event.preventDefault(); if (text.trim()) act(async () => { await addFact(text, 'you'); setText(''); }); }}><input maxLength={200} aria-label="告诉它一件事" placeholder="例如：我是护士，常和外国病人说话" value={text} onChange={(event) => setText(event.target.value)} /><button className="secondary-button" disabled={!text.trim()}>记下</button></form>
       <small>这些会随选词、写文章和对话一起发给你连接的 AI。别写不想让它知道的事。</small>
     </div>

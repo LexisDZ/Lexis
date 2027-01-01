@@ -1,3 +1,4 @@
+import { readState, source } from './page-state.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -71,7 +72,7 @@ async function fill(selector, value) {
   await evaluate('(() => {const input=document.querySelector(' + JSON.stringify(selector) + '); if(!input)throw Error("Missing input"); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value").set.call(input,' + JSON.stringify(value) + '); input.dispatchEvent(new Event("input",{bubbles:true}));})()');
 }
 const tapText = (selector, word, times) => evaluate('(() => { for (const element of document.querySelectorAll(' + JSON.stringify(selector) + ')) { const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT); for (let node = walker.nextNode(); node; node = walker.nextNode()) { const index = node.data.indexOf(' + JSON.stringify(word) + '); if (index < 0) continue; element.scrollIntoView({ block: "center", behavior: "instant" }); const range = document.createRange(); range.setStart(node, index); range.setEnd(node, index + ' + word.length + '); const box = range.getBoundingClientRect(); for (let count = 0; count < ' + times + '; count++) node.parentElement.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 })); return true; } } throw Error("Missing text: " + ' + JSON.stringify(word) + '); })()');
-const state = () => evaluate('(async()=>new Promise((resolve,reject)=>{const open=indexedDB.open("lexis-offline-v1",2);open.onerror=()=>reject(open.error);open.onsuccess=()=>{const db=open.result,tx=db.transaction("learning","readonly"),get=tx.objectStore("learning").get("state");get.onsuccess=()=>resolve(get.result);tx.oncomplete=()=>db.close();};}))()');
+const state = () => evaluate(source(readState));
 
 try {
   adb('shell', 'svc', 'wifi', 'disable'); adb('shell', 'svc', 'data', 'disable');
@@ -84,6 +85,8 @@ try {
   await evaluate('document.querySelector(".start-button").click()');
   await until('!!document.querySelector(".queue-item")');
   const before = await state();
+  // A new word is shown first; this test wants the question.
+  if (await evaluate('!!document.querySelector(".answer-reveal.study")')) { await click('先考考我'); await until('!!document.querySelector(".word-card textarea")'); }
   const word = before.batches[0].words[0];
   await fill('.word-card textarea', word);
   await click('看答案');
@@ -125,12 +128,33 @@ try {
   const restarted = await state();
   assert.deepEqual(restarted.progress, recorded.progress);
   assert.deepEqual(restarted.attempts, recorded.attempts);
+  // The figure of a chosen character, by real touches: a drag moves it, holding it is a pat, a tap calls the agent, and the back key returns.
+  await click('设置'); await until('!!document.querySelector("[aria-label=形象]")'); await click('形象'); await until('!!document.querySelector(".companion-pick")'); await click('DeepSeek 娘'); await until('!!document.querySelector(".companion-stage")');
+  adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await until('!!document.querySelector("[aria-label=形象]")'); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
+  await until('(() => { const image = document.querySelector(".pet .figure"); return !!image && image.complete && image.naturalWidth > 0; })()');
+  const figure = () => evaluate('(() => { const box = document.querySelector(".pet-body").getBoundingClientRect(), r = devicePixelRatio; return [box.x + box.width / 2, box.y + box.height / 2, innerWidth, innerHeight].map((n) => Math.round(n * r)); })()'), touch = (...args) => adb('shell', 'input', 'touchscreen', ...args.map(String));
+  // The icon on the home screen changes once the app is left, and the app is still the same one afterwards.
+  const entry = () => adb('shell', 'cmd', 'package', 'resolve-activity', '--brief', '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER', 'com.lexis.ai').trim().split(/\r?\n/).at(-1), worn = async (name) => { for (let at = 0; at < 30; at++) { if (entry() === 'com.lexis.ai/.Icon' + name) return; await wait(300); } throw new Error('launcher entry is ' + entry()); };
+  const running = adb('shell', 'pidof', 'com.lexis.ai').trim(); await evaluate('window.stillHere = 1'); adb('shell', 'input', 'keyevent', 'KEYCODE_HOME'); await worn('_deepseek'); await wait(1200);
+  adb('shell', 'am', 'start', '-n', 'com.lexis.ai/.Icon_deepseek'); await wait(800); assert.equal(adb('shell', 'pidof', 'com.lexis.ai').trim(), running, 'changing the icon does not end the app'); assert.equal(await evaluate('window.stillHere'), 1, 'the page was not loaded again');
+  // A picture of the learner's own: the launcher asks whether to add it.
+  assert.equal(await evaluate('(async () => { const canvas = document.createElement("canvas"); canvas.width = canvas.height = 432; const c = canvas.getContext("2d"); c.fillStyle = "#ff8800"; c.fillRect(0, 0, 432, 432); c.fillStyle = "#ffffff"; c.fillRect(150, 150, 132, 132); return (await Capacitor.Plugins.SystemLook.pin({ picture: canvas.toDataURL("image/png").split(",")[1] })).asked; })()'), true);
+  await wait(1500); const front = adb('shell', 'dumpsys', 'window').match(/mCurrentFocus=.*/)?.[0] ?? ''; assert.match(front, /AddItemActivity|Pin|launcher/i, front); writeFileSync(join(folder, 'android-pin.png'), execFileSync(adbPath, ['-s', serial, 'exec-out', 'screencap', '-p'], { timeout: 20000 })); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await wait(700);
+  assert.equal(await evaluate('Capacitor.Plugins.SystemLook.icon({ name: "nobody" }).then(() => "taken", () => "refused")'), 'refused');
+  await evaluate('localStorage.removeItem("lexis-companion-place")'); const [fromX, fromY, wide, high] = await figure();
+  touch('swipe', fromX, fromY, Math.round(wide * .3), Math.round(high * .6), 600); await wait(900); const [toX, toY] = await figure();
+  assert.ok(toX < wide * .3 && toY > high * .5, 'dragged to the other side: ' + [fromX, fromY, toX, toY]); assert.equal(await evaluate('!!document.querySelector(".today-page")'), true, 'a drag opens nothing');
+  // Written down by the page itself: on a busy computer the pat may be over before anybody asks.
+  await evaluate('window.sawActs = []; new MutationObserver(() => window.sawActs.push(document.querySelector(".pet-body")?.dataset.act)).observe(document.querySelector(".pet-body"), { attributes: true, attributeFilter: ["data-act"] })');
+  touch('swipe', toX, toY, toX, toY, 900); await until('window.sawActs.includes("pat")'); assert.equal(await evaluate('!!document.querySelector(".today-page")'), true, 'a pat opens nothing'); writeFileSync(join(folder, 'android-companion.png'), execFileSync(adbPath, ['-s', serial, 'exec-out', 'screencap', '-p'], { timeout: 20000 }));
+  await wait(400); touch('tap', toX, toY); await until('!!document.querySelector(".agent-figure, .agent-hello")'); assert.equal(await evaluate('document.querySelector(".top-bar h1").innerText'), 'DeepSeek 娘');
+  adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await until('!!document.querySelector(".today-page")'); await click('设置'); await until('!!document.querySelector("[aria-label=形象]")'); await click('形象'); await until('!!document.querySelector(".companion-pick")'); await click('不用'); await until('!document.querySelector(".companion-stage")'); adb('shell', 'input', 'keyevent', 'KEYCODE_HOME'); await worn('');
   writeFileSync(join(folder, 'android-verification.json'), JSON.stringify({
     device: serial, api: adb('shell', 'getprop', 'ro.build.version.sdk').trim(),
     network: 'Wi-Fi and mobile data disabled', appOrigin: 'https://localhost',
     attemptsSaved: reconstructs ? 3 : 2, wordLookup: 'offline dictionary sheet shown', sentenceLookup: 'double tap offered retelling', restartPreserved: true, testedAt: new Date().toISOString(),
   }, null, 2));
-  console.log('PASS: Android APK starts without network, saves review/reconstruction/retelling and preserves records after force-stop/relaunch.');
+  console.log('PASS: Android APK starts without network, saves review/reconstruction/retelling and preserves records after force-stop/relaunch; the figure can be dragged, patted and tapped, and the home screen icon follows it.');
 } finally {
   if (socket) socket.close();
   try { adb('forward', '--remove', 'tcp:9224'); } catch {}

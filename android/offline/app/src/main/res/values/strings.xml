@@ -2,4 +2,7 @@
 <resources>
     <!-- In the share sheet and in the menu on selected text. -->
     <string name="learn_from_text">用 Lexis 学</string>
+    <!-- The home screen widget. -->
+    <string name="widget_name">今天的课</string>
+    <string name="widget_detail">还剩几分钟，点一下就开始</string>
 </resources>

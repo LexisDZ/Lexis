@@ -29,7 +29,7 @@ export function parseQueuePlan(raw:string,queue:LearningQueue):QueuePlan {
 }
 export function cleanJson(raw:string){return raw.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');}
 export interface GeneratedReading {
- title:string;paragraphs:string[];target_words:string[];questions:Array<{question:string;answer:string;evidence_quote:string}>;
+ title:string;paragraphs:string[];target_words:string[];questions:Array<{question:string;answer:string;evidence_quote:string;wrong?:string[]}>;
  retell_task:string;transfer_task:string;difficulty_note:string;
 }
 /** With `draft`, a target word may be missing: the article check reports it and the author gets another go. */
@@ -41,6 +41,8 @@ export function parseGeneratedReading(raw:string,targets:string[],maxWords:numbe
  if(count<60||count>maxWords+80)throw Error('文章长度超出范围。');
  if(!draft&&(!Array.isArray(r.target_words)||r.target_words.length!==targets.length||new Set(r.target_words).size!==targets.length||r.target_words.some((w:string)=>!targets.includes(w)||!new RegExp('(^|[^a-z])'+w+'([^a-z]|$)','i').test(text))))throw Error('文章未自然包含指定目标词。');
  if(!Array.isArray(r.questions)||r.questions.length<2||r.questions.length>4||r.questions.some((q:Record<string,unknown>)=>!q||!textField(q.question,500)||!textField(q.answer,800)||!textField(q.evidence_quote,800)||!text.includes(q.evidence_quote)))throw Error('理解题缺少原文依据。');
+ // Choices are a convenience: a question whose wrong answers are unusable is asked without them.
+ for(const q of r.questions){const wrong=Array.isArray(q.wrong)?[...new Set(q.wrong.filter((x:unknown)=>textField(x,300)&&x!==q.answer))].slice(0,3):[];if(wrong.length>=2)q.wrong=wrong;else delete q.wrong;}
  if(!textField(r.retell_task,600)||!textField(r.transfer_task,600)||!textField(r.difficulty_note,600))throw Error('文章缺少产出任务或难度说明。');
  return r;
 }

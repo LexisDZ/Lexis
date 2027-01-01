@@ -31,7 +31,7 @@ export async function resetModelConfig(): Promise<void> {
 const transport: ModelTransport = async (profile, request, signal, timeoutMs) => {
   if (Capacitor.isNativePlatform()) return JSON.parse((await native.post({ profileId: profile.id, body: JSON.stringify(request.body), timeoutMs })).data);
   const response = await fetch(request.url, { method: 'POST', headers: request.headers, body: JSON.stringify(request.body), signal, redirect: 'error', credentials: 'omit', cache: 'no-store' });
-  if (!response.ok) throw Error('模型 HTTP 请求失败。');
+  if (!response.ok) throw Error('HTTP ' + response.status);
   const text = await response.text();
   if (text.length > 2 * 1024 * 1024) throw Error('模型响应过大。');
   return JSON.parse(text);

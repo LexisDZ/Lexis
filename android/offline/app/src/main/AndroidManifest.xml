@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- So that the page knows when the phone is offline and leaves out what needs the network. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -8,12 +10,8 @@
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
     </queries>
-    <application android:label="Lexis" android:icon="@drawable/ic_launcher" android:allowBackup="false" android:usesCleartextTraffic="true" android:theme="@style/AppTheme">
+    <application android:label="Lexis" android:icon="@mipmap/lexis" android:allowBackup="false" android:usesCleartextTraffic="true" android:theme="@style/AppTheme">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:theme="@style/AppTheme.Launch" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <intent-filter android:label="@string/learn_from_text">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -25,6 +23,20 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <!-- One entry for the home screen for each icon; exactly one is on. LauncherIcon.java changes which. -->
+        <activity-alias android:name=".Icon" android:targetActivity=".MainActivity" android:exported="true" android:enabled="true" android:icon="@mipmap/lexis"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity-alias>
+        <activity-alias android:name=".Icon_deepseek" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_deepseek"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity-alias>
+        <activity-alias android:name=".Icon_claude" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_claude"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity-alias>
+        <activity-alias android:name=".Icon_gpt" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_gpt"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity-alias>
+        <activity-alias android:name=".Icon_grok" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_grok"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity-alias>
+        <activity-alias android:name=".Icon_qwen" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_qwen"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity-alias>
+        <activity-alias android:name=".Icon_kimi" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_kimi"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity-alias>
+        <activity-alias android:name=".Icon_glm" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_glm"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity-alias>
+        <activity-alias android:name=".Icon_gemini" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_gemini"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity-alias>
         <receiver android:name=".LearningReminderReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter></receiver>
+        <receiver android:name=".LearningWidget" android:exported="false" android:label="@string/widget_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/learning_widget" />
+        </receiver>
     </application>
 </manifest>

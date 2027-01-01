@@ -1,5 +1,10 @@
 apply plugin: 'com.android.application'
 
+// LEXIS_SIGNING names a properties file outside the repository: storeFile, storePassword, keyAlias, keyPassword.
+// Every release must carry the same key, or phones refuse it as an update. Without the file only debug builds can be made.
+def signing = System.getenv('LEXIS_SIGNING') ? new Properties() : null
+if (signing != null) file(System.getenv('LEXIS_SIGNING')).withInputStream { signing.load(it) }
+
 android {
     namespace 'com.lexis.ai'
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +12,8 @@ android {
         applicationId 'com.lexis.ai'
         minSdk rootProject.ext.minSdkVersion
         targetSdk rootProject.ext.targetSdkVersion
-        versionCode 8
-        versionName '0.7.0-daily-agent'
+        versionCode 10
+        versionName '0.8.0'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_21
@@ -19,8 +24,11 @@ android {
         // its JS and CSS in _next, which must be included in the APK.
         ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
     }
+    // The characters' icons may not be used commercially: LEXIS_COMPANIONS=off puts the app's own in their place.
+    sourceSets { main { res.srcDirs += System.getenv('LEXIS_COMPANIONS') == 'off' ? 'src/plain/res' : 'src/companions/res' } }
+    if (signing != null) signingConfigs { release { storeFile file(signing.storeFile); storePassword signing.storePassword; keyAlias signing.keyAlias; keyPassword signing.keyPassword } }
     buildTypes {
-        release { minifyEnabled false }
+        release { minifyEnabled false; if (signing != null) signingConfig signingConfigs.release }
     }
 }
 dependencies {

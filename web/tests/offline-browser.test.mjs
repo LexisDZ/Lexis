@@ -1,3 +1,4 @@
+import { readState, picture } from './page-state.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import http from 'node:http';
@@ -40,6 +41,8 @@ try {
   await page.goto(origin, { waitUntil: 'networkidle' });
   mkdirSync(resolve(web, '../.test-artifacts'), {recursive:true});
   const start = page.locator('.start-button');
+  /** A new word is shown before it is asked; the questions below ask first. */
+  const askFirst = async () => { await page.locator('.answer-reveal.study').waitFor(); await page.getByRole('button', { name: '先考考我', exact: true }).click(); await page.locator('.word-card textarea').first().waitFor(); };
   /** Subpages have a back button and no tab bar. */
   const home = async () => { while (await page.locator('.bottom-nav').count() === 0) { await page.getByRole('button', { name: '返回', exact: true }).click(); await page.waitForTimeout(80); } };
   // First run: three taps, a page on how a card works, one on the agent, then the first round. Back leads to Today, not to the questions.
@@ -50,32 +53,21 @@ try {
   await page.getByRole('button', { name: '20 分钟', exact: true }).click();
   await page.getByRole('button', { name: '知道了', exact: true }).click();
   await page.getByRole('button', { name: '开始背词', exact: true }).click();
-  await page.locator('.word-card textarea').first().waitFor();
+  await page.locator('.answer-reveal.study').waitFor();
   await page.goBack();
   await start.waitFor();
-  await page.screenshot({path:resolve(web, '../.test-artifacts/mobile-home.png')});
+  await picture(page, {path:resolve(web, '../.test-artifacts/mobile-home.png')});
   const startBox = await start.boundingBox();
   assert.ok(startBox.y + startBox.height < 600, 'Primary task must be on the first screen');
   assert.equal(await page.locator('.bottom-nav button').count(), 3);
   await start.click();
-  await page.locator('.word-card textarea').first().waitFor();
+  await askFirst();
   const initialCount = await page.locator('.queue-item').count();
   assert.ok(initialCount > 0);
-  await page.screenshot({path:resolve(web, '../.test-artifacts/mobile-practice.png')});
+  await picture(page, {path:resolve(web, '../.test-artifacts/mobile-practice.png')});
   const inputBox=await page.locator('.word-card textarea').first().boundingBox();
   assert.ok(inputBox.y + inputBox.height < 600, 'Current question and answer must precede queue');
-  const rawState = () => page.evaluate(async () => {
-    return new Promise((resolve, reject) => {
-      const request = indexedDB.open('lexis-offline-v1', 2);
-      request.onerror = () => reject(request.error);
-      request.onsuccess = () => {
-        const db = request.result, tx = db.transaction('learning', 'readonly');
-        const get = tx.objectStore('learning').get('state');
-        get.onsuccess = () => resolve(get.result);
-        tx.oncomplete = () => db.close();
-      };
-    });
-  });
+  const rawState = () => page.evaluate(readState);
   let state = await rawState();
   assert.deepEqual([state.extension.profile.goal, state.extension.profile.level, state.extension.profile.dailyMinutes], ['四级', '能读短文', 20]);
   assert.deepEqual(state.extension.packs, ['cet4']);
@@ -98,7 +90,7 @@ try {
   // One tap on a rating saves and moves on; an optional sentence is saved with it.
   await page.locator('summary').filter({ hasText: '用法和造句' }).click();
   await page.locator('.word-card .reconstruction textarea').fill('Today I use ' + firstWord + ' in my work.');
-  await page.screenshot({path:resolve(web, '../.test-artifacts/compare-card.png')});
+  await picture(page, {path:resolve(web, '../.test-artifacts/compare-card.png')});
   await page.getByRole('button', { name: '记得', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('.queue-item.active')?.textContent?.startsWith('2'));
   await page.locator('.saved-note').getByText('上一个：3 天后', { exact: false }).waitFor();
@@ -123,6 +115,7 @@ try {
   // "Don't know" shows the answer, records the lapse and stays for study; moving on writes nothing more.
   const beforeSkip = (await rawState()).attempts.length;
   const roundSize = await page.locator('.queue-item').count();
+  await askFirst();
   await page.getByRole('button', { name: '不认识', exact: true }).click();
   await page.locator('.word-card').getByText('隔几个词再问你。', { exact: false }).waitFor();
   await page.getByRole('button', { name: '下一个', exact: true }).click();
@@ -132,6 +125,7 @@ try {
   assert.equal(state.attempts.at(-1).phase, 'study');
   assert.equal(state.attempts.at(-1).confidence, null, 'An untouched confidence scale is not a self-report');
   // A wrong typed answer cannot be rated as fine: the only way on is to record the lapse.
+  await askFirst();
   await page.locator('.word-card textarea').first().fill('zzzz');
   await page.getByRole('button', { name: '看答案', exact: true }).click();
   await page.getByRole('button', { name: '知道了，等会儿再问我', exact: true }).waitFor();
@@ -142,21 +136,22 @@ try {
   await page.locator('summary').filter({hasText: '更多'}).click();
   // One wrong letter is named as such, and there is no fine-grained rating for it.
   await page.locator('.queue-item').nth(3).click();
+  await askFirst();
   const fourth = await wordOnCard();
   await page.locator('.word-card textarea').first().fill(fourth.slice(0, -3) + fourth.slice(-2));
   await page.keyboard.press('Enter');
   await page.locator('.answer-check').getByText('只差一个字母', { exact: true }).waitFor();
   assert.equal(await page.locator('.rating-button').count(), 2);
   await page.locator('.queue-item').last().click();
-  await page.locator('.word-card').getByText('再问一次', { exact: true }).waitFor();
+  await page.locator('.word-card').getByText('再想一次', { exact: true }).waitFor();
   await page.locator('.word-card textarea').first().fill(missedWord);
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: '想起来了', exact: true }).waitFor();
   assert.equal(await page.locator('.rating-button').count(), 2);
-  await page.screenshot({path:resolve(web, '../.test-artifacts/relearn-card.png')});
+  await picture(page, {path:resolve(web, '../.test-artifacts/relearn-card.png')});
   await page.getByRole('button', { name: '想起来了', exact: true }).click();
   await page.getByRole('heading', { name: '背完了' }).waitFor();
-  await page.screenshot({path:resolve(web, '../.test-artifacts/session-summary.png')});
+  await picture(page, {path:resolve(web, '../.test-artifacts/session-summary.png')});
   assert.equal((await rawState()).attempts.at(-1).gap_days, 0);
   await page.getByRole('button', { name: '今天先到这', exact: true }).click();
   // Back returns to where the learner came from, not a fixed parent.
@@ -173,7 +168,7 @@ try {
   await page.getByRole('heading', { name: '今天', exact: true }).waitFor();
   await page.getByRole('button', { name: '阅读', exact: true }).click();
   await page.getByRole('button', { name: 'A New Paradigm for Language Learning', exact: true }).click();
-  await page.screenshot({path:resolve(web, '../.test-artifacts/mobile-reading.png')});
+  await picture(page, {path:resolve(web, '../.test-artifacts/mobile-reading.png')});
   await tapWord(page, '.reading-paragraph', 'learners');
   await page.getByRole('button', { name: '加入词库', exact: true }).click();
   await page.getByText('等你确认', { exact: true }).waitFor();
@@ -218,7 +213,7 @@ try {
   const envelope = JSON.parse(readFileSync(backup, 'utf8'));
   assert.equal(envelope.state.attempts.length, 5);
   assert.equal(envelope.state.mistakes.length, 1);
-  await page.screenshot({ path: join(output, 'offline-mobile.png'), fullPage: true });
+  await picture(page, { path: join(output, 'offline-mobile.png'), fullPage: true });
   // Reopen the static bundle with no backend process. Only the static host is
   // allowed for loading files; application fetch/XHR/WebSocket stay forbidden.
   await context.setOffline(false);

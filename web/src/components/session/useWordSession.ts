@@ -5,16 +5,13 @@ import { getLearningHub } from '@/lib/learning-hub';
 import { isNewWord } from '@/lib/agent-learning-contracts';
 import { planVocabulary } from '@/lib/learning-agents';
 import { loadModelConfig } from '@/lib/model-connection';
-import { wordMinutes } from '@/lib/daily-lesson';
+import { clampMinutes, saveLesson, todayMinutes, wordMinutes } from '@/lib/daily-lesson';
 import { localDate } from '@/lib/local-content';
 import { relearnPosition } from '@/lib/relearning';
 import { itemSeconds, placeNewWords } from '@/lib/round';
 import { useActiveClock } from '../useActiveClock';
 import type { LearningQueue, LearningQueueItem, Rating, ReviewResult } from '@/lib/types';
 
-function clampMinutes(minutes: number) {
-  return Math.max(5, Math.min(120, minutes));
-}
 /** Names a card by what it asks, not by its place: a missed card is inserted again further down the queue. */
 function cardKey(sessionId: string, entry: LearningQueueItem) {
   return `${sessionId}:${entry.card.word}:${entry.task_type}:${entry.relearn ?? 0}`;
@@ -26,7 +23,7 @@ function loadExtra(): number {
 }
 function saveExtra(count: number) { try { localStorage.setItem(EXTRA, JSON.stringify({ day: localDate(), count })); } catch { /* Lost on reload only. */ } }
 /** What can be taken back: the last rating, or the last word marked as known. */
-type Undoable = { kind: 'rating'; key: string; index: number; word: string; result: ReviewResult; recall: string; hints: number } | { kind: 'known'; index: number; word: string; item: LearningQueueItem; /** The new word that took its place. */ spare?: LearningQueueItem };
+type Undoable = { kind: 'rating'; key: string; index: number; word: string; result: ReviewResult; recall: string; hints: number; /** It was a study card: it comes back as one. */ studied?: boolean } | { kind: 'known'; index: number; word: string; item: LearningQueueItem; /** The new word that took its place. */ spare?: LearningQueueItem };
 type Checked = Awaited<ReturnType<typeof previewReview>>;
 /** `intervals` is null only when the read-only preview itself failed; rating must still be possible then. */
 type Preview = { correctness: Checked['correctness']; intervals: Checked['intervals'] | null };
@@ -43,13 +40,13 @@ export function useWordSession(active: boolean) {
   const [error, setError] = useState<string | null>(null);
   const [planning, setPlanning] = useState(false);
   const [planningMessage, setPlanningMessage] = useState('');
-  const plannedSessions = useRef(new Set<string>());
+  /** The planner's work per round, so that whoever asks second waits for the same answer. */
+  const plans = useRef(new Map<string, Promise<void>>());
   const [planRequest, setPlanRequest] = useState(0);
   const [settledSession, setSettledSession] = useState('');
   const [planned, setPlanned] = useState(20);
+  /** Minutes for today: the plan's, or what was chosen for this day alone. */
   const minutes = useRef(20);
-  /** The daily minutes in the profile, as last read. */
-  const stored = useRef(20);
   const [undoable, setUndoable] = useState<Undoable | null>(null);
   const [fresh, setFresh] = useState(0);
   const restore = useRef<{ key: string; recall: string; hints: number } | null>(null);
@@ -72,6 +69,8 @@ export function useWordSession(active: boolean) {
   /** When the card just rated comes back. Shown on the next card, because rating moves straight on. */
   const [lastSaved, setLastSaved] = useState<number | null>(null);
   const typedLast = useRef(false);
+  /** New words the learner wants to be asked before they are shown. */
+  const [tested, setTested] = useState<Set<string>>(new Set());
 
   const activeTask = useRef('');
   const reviewLock = useRef(false);
@@ -82,17 +81,17 @@ export function useWordSession(active: boolean) {
   const taskKey = queue && item ? cardKey(queue.session_id, item) : '';
   activeTask.current = taskKey;
   const sessionId = queue?.session_id ?? '';
-  const live = useRef({ sessionId, index, savedReviews });
-  live.current = { sessionId, index, savedReviews };
+  const live = useRef({ sessionId, index, savedReviews, queue, active });
+  live.current = { sessionId, index, savedReviews, queue, active };
   /** A card on screen, passed or answered: background planning must leave it alone. */
-  const reached = (entry: LearningQueueItem, at: number) => at <= live.current.index || Boolean(live.current.savedReviews[cardKey(live.current.sessionId, entry)]);
+  const reached = (entry: LearningQueueItem, at: number) => at < live.current.index || (at === live.current.index && live.current.active) || Boolean(live.current.savedReviews[cardKey(live.current.sessionId, entry)]);
   const clock = useActiveClock(taskKey, active && !revealed);
 
   useEffect(() => {
     const request = ++queueRequest.current;
     getLearningHub()
       .then((hub) => {
-        stored.current = minutes.current = clampMinutes(hub.extension.profile.dailyMinutes);
+        minutes.current = clampMinutes(todayMinutes(hub.extension));
         setPlanned(minutes.current);
         return getLearningQueue(wordMinutes(minutes.current), loadExtra());
       })
@@ -106,26 +105,31 @@ export function useWordSession(active: boolean) {
     return () => { queueRequest.current += 1; };
   }, []);
 
-  // The planner picks the new words behind the round, once the learner enters it. Practice never waits for it.
-  useEffect(() => {
-    if (!queue || plannedSessions.current.has(sessionId)) return;
-    setPlanning(false);
-    setPlanningMessage('');
-    if (!active || !queue.items.length) return;
-    plannedSessions.current.add(sessionId);
-    const current = () => live.current.sessionId === sessionId;
-    const round = { ...queue, items: queue.items.filter((entry, at) => !isNewWord(entry) || !reached(entry, at)) };
-    (async () => {
+  /**
+   * The planner picks today's new words, once per round and behind whatever the learner is doing: practice never waits
+   * for it. What it picked is kept for the day, so another round or a restart goes on with the same words.
+   */
+  const planRound = useCallback((): Promise<void> => {
+    const { sessionId: owner, queue: now } = live.current;
+    if (!now?.items.length) { setSettledSession(owner); return Promise.resolve(); }
+    const running = plans.current.get(owner);
+    if (running) return running;
+    const current = () => live.current.sessionId === owner;
+    const round = { ...now, items: now.items.filter((entry, at) => !isNewWord(entry) || !reached(entry, at)) };
+    const work = (async () => {
       let message = '';
       try {
-        if (!round.items.some(isNewWord) || !round.new_candidates?.length) return;
+        if (!round.items.some((entry) => isNewWord(entry) && !entry.asked) || !round.new_candidates?.length) return;
         if (!(await loadModelConfig()).enabled) { message = '手机按规则选的：先学你加入的词，再学更常用的词。连接 AI 后由 AI 来选。'; return; }
         if (!current()) return;
         setPlanning(true);
         setPlanningMessage('AI 正在选，先背着，不用等。');
-        const plan = await planVocabulary(round);
+        const { lesson } = (await getLearningHub()).extension, theme = lesson?.day === localDate() && lesson.theme && !lesson.named_for ? lesson.theme : '';
+        const plan = await planVocabulary(round, theme);
         if (!plan || !current()) return;
-        setQueue((now) => now && now.session_id === sessionId ? placeNewWords(now, plan.picks, reached) : now);
+        const placed = placeNewWords(live.current.queue!, plan.picks, reached);
+        await saveLesson({ day: localDate(), words: placed.items.filter(isNewWord).map((entry) => entry.card.word), planned_at: new Date().toISOString() });
+        setQueue((latest) => latest && latest.session_id === owner ? placeNewWords(latest, plan.picks, reached) : latest);
         message = `AI 选的（${plan.model}${plan.fallback ? '，换主模型后成功' : ''}）：${plan.summary}`;
       } catch (e) {
         message = 'AI 这次没选成，改由手机按规则选。' + (e instanceof Error ? e.message : '');
@@ -133,10 +137,19 @@ export function useWordSession(active: boolean) {
         if (current()) {
           setPlanning(false);
           setPlanningMessage(message);
-          setSettledSession(sessionId);
+          setSettledSession(owner);
         }
       }
     })();
+    plans.current.set(owner, work);
+    return work;
+  }, []);
+  // The day's own work usually did this already; a round opened before that, or one more round, asks for it here.
+  useEffect(() => {
+    if (!queue || plans.current.has(sessionId)) return;
+    setPlanning(false);
+    setPlanningMessage('');
+    if (active && queue.items.length) planRound();
   }, [active, sessionId, planRequest]);
 
   // Moving to a card restores what was already saved for it, or starts it clean. Before the paint: a frame later,
@@ -173,14 +186,16 @@ export function useWordSession(active: boolean) {
     return () => { live = false; };
   }, [taskKey, revealed, rated, fresh]);
 
-  const refreshQueue = useCallback((duration?: number) => {
-    if (reviewLock.current || sentenceLock.current) return;
+  /** Settles once the new round is the one everybody works on. */
+  const refreshQueue = useCallback((duration?: number): Promise<void> => {
+    if (reviewLock.current || sentenceLock.current) return Promise.resolve();
     if (duration) { minutes.current = clampMinutes(duration); setPlanned(minutes.current); }
     const request = ++queueRequest.current;
     setLoading(true);
-    getLearningQueue(wordMinutes(minutes.current), loadExtra())
+    return getLearningQueue(wordMinutes(minutes.current), loadExtra())
       .then((next) => {
         if (request !== queueRequest.current) return;
+        live.current = { ...live.current, queue: next, sessionId: next.session_id, index: 0, savedReviews: {} };
         setQueue(next);
         setIndex(0);
         setError(null);
@@ -196,17 +211,25 @@ export function useWordSession(active: boolean) {
   const learnMore = useCallback((count = 5) => { saveExtra(loadExtra() + count); refreshQueue(); }, [refreshQueue]);
   /** Words that arrived while a round is open: they join it as long as today still has room for new ones. */
   const takeNew = useCallback(async () => {
-    const { sessionId: owner, index: at } = live.current, plan = clampMinutes((await getLearningHub()).extension.profile.dailyMinutes);
-    // A plan changed in a talk applies today; a choice made for today only is left alone.
-    if (plan !== stored.current) { stored.current = plan; minutes.current = plan; setPlanned(plan); }
-    if (!queue || !queue.items.length || (at === 0 && !Object.keys(live.current.savedReviews).length)) { refreshQueue(); return; }
-    const next = await getLearningQueue(wordMinutes(minutes.current), loadExtra());
+    const { sessionId: owner, index: at } = live.current;
+    const { extension } = await getLearningHub();
+    minutes.current = clampMinutes(todayMinutes(extension));
+    setPlanned(minutes.current);
+    // A round nobody has touched is simply made again; one with a card on screen keeps that card.
+    if (!queue || !queue.items.length || (!live.current.active && at === 0 && !Object.keys(live.current.savedReviews).length)) return refreshQueue();
+    const next = await getLearningQueue(wordMinutes(minutes.current), loadExtra()), learning = new Set(next.generation_state.generated_words);
     setQueue((now) => {
       if (!now || now.session_id !== owner) return now;
-      const have = new Set(now.items.map((entry) => entry.card.word)), waiting = now.items.filter((entry, position) => isNewWord(entry) && !reached(entry, position)).length;
-      const arrived = [...next.items.filter(isNewWord), ...(next.new_candidates ?? [])].filter((entry) => !have.has(entry.card.word)).slice(0, Math.max(0, next.items.filter(isNewWord).length - waiting));
-      const place = Math.min(now.items.length, live.current.index + 2);
-      return arrived.length ? { ...now, items: [...now.items.slice(0, place), ...arrived, ...now.items.slice(place)] } : now;
+      // Marked as known or taken back in a talk: gone from what is still ahead.
+      const kept = now.items.filter((entry, position) => reached(entry, position) || learning.has(entry.card.word));
+      const have = new Set(kept.map((entry) => entry.card.word)), open = (entry: LearningQueueItem, position: number) => isNewWord(entry) && !reached(entry, position), places = next.items.filter(isNewWord).length;
+      const wished = next.items.filter((entry) => isNewWord(entry) && entry.asked && !have.has(entry.card.word));
+      // What the learner asked for takes the place of a new word nobody asked for.
+      let room = wished.length;
+      const items = [...kept].reverse().filter((entry, back) => { const free = room > 0 && open(entry, kept.length - 1 - back) && !entry.asked; if (free) room--; return !free; }).reverse();
+      const waiting = items.filter(open).length, others = [...next.items.filter(isNewWord), ...(next.new_candidates ?? [])].filter((entry) => !entry.asked && !have.has(entry.card.word));
+      const arrived = [...wished, ...others].slice(0, Math.max(wished.length ? Math.min(wished.length, places || wished.length) : 0, places - waiting)), place = Math.min(items.length, live.current.index + (live.current.active ? 2 : 0));
+      return arrived.length || items.length !== now.items.length ? { ...now, items: [...items.slice(0, place), ...arrived, ...items.slice(place)] } : now;
     });
   }, [queue, refreshQueue]);
 
@@ -227,17 +250,20 @@ export function useWordSession(active: boolean) {
   useEffect(() => {
     if (!queue || !idle) return;
     const onVisible = () => {
-      if (document.visibilityState === 'visible' && localDate(new Date(queue.generated_at)) !== localDate()) refreshQueue();
+      if (document.visibilityState !== 'visible' || localDate(new Date(queue.generated_at)) === localDate()) return;
+      // What was chosen for yesterday alone is over.
+      getLearningHub().then((hub) => refreshQueue(todayMinutes(hub.extension))).catch(() => refreshQueue());
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [queue, idle, refreshQueue]);
 
   /** Puts a missed card back into this round. It joins after planning, so the planner only ever sees unique targets. */
-  function askAgain(owner: string, missed: LearningQueueItem, result: ReviewResult) {
+  function askAgain(owner: string, missed: LearningQueueItem, result: ReviewResult, studied = false) {
     setQueue((current) => {
       const at = current ? current.items.findIndex((entry) => cardKey(current.session_id, entry) === owner) : -1;
-      const position = current && at >= 0 ? relearnPosition(at, current.items.length) : null;
+      // A word only shown so far always gets its question in this round, at the end if need be.
+      const position = current && at >= 0 ? relearnPosition(at, current.items.length) ?? (studied ? current.items.length : null) : null;
       if (!current || position === null) return current;
       const again: LearningQueueItem = {
         ...missed, status: 'review', relearn: (missed.relearn ?? 0) + 1, expected_reviews: result.progress.reviews,
@@ -246,6 +272,9 @@ export function useWordSession(active: boolean) {
       return { ...current, items: [...current.items.slice(0, position), again, ...current.items.slice(position)] };
     });
   }
+
+  /** A word never met is shown before it is asked. */
+  const teaching = Boolean(item && isNewWord(item) && !revealed && !reviewResult && !tested.has(taskKey));
 
   function freeze() {
     const snapshot = recall.trim();
@@ -268,7 +297,7 @@ export function useWordSession(active: boolean) {
   }
 
   /** `advance` moves on once saved: the learner has already compared, and the buttons showed when it comes back. */
-  async function submitReview(rating: Rating, answer: string, advance: boolean) {
+  async function submitReview(rating: Rating, answer: string, advance: boolean, studied = false) {
     if (!item || reviewResult || reviewLock.current || sentenceLock.current) return;
     reviewLock.current = true;
     setReviewPending(true);
@@ -284,8 +313,8 @@ export function useWordSession(active: boolean) {
         latency_ms: clock.elapsed(),
       });
       setSavedReviews((saved) => ({ ...saved, [owner]: result }));
-      setUndoable({ kind: 'rating', key: owner, index, word: item.card.word, result, recall: answer, hints: hintsUsed });
-      if (result.next_interval_days <= 0) askAgain(owner, item, result);
+      setUndoable({ kind: 'rating', key: owner, index, word: item.card.word, result, recall: answer, hints: hintsUsed, ...(studied ? { studied } : {}) });
+      if (result.next_interval_days <= 0) askAgain(owner, item, result, studied);
       const kept = !advance || !written || await saveSentence(owner, item.card.word, written);
       if (activeTask.current !== owner) return;
       if (advance && kept) {
@@ -309,6 +338,15 @@ export function useWordSession(active: boolean) {
     if (revealed || reviewLock.current || sentenceLock.current) return;
     submitReview('again', freeze(), false);
   }
+
+  /** A new word was read and heard: noted as met, and asked for the first time a few cards later. */
+  function learn() {
+    if (!teaching || reviewLock.current || sentenceLock.current) return;
+    clock.pause();
+    submitReview('again', '', true, true);
+  }
+  /** For whoever thinks they may know it: the question first. */
+  function askFirst() { setTested((all) => new Set(all).add(taskKey)); }
 
   /** "I have known this one for years": gone from every round, and another new word takes its place. */
   async function alreadyKnown() {
@@ -342,7 +380,7 @@ export function useWordSession(active: boolean) {
         const rated = queue.items[last.index];
         // The retry this rating put into the round goes with it.
         setQueue({ ...queue, items: queue.items.filter((entry, at) => at <= last.index || !(entry.card.word === rated.card.word && entry.task_type === rated.task_type && (entry.relearn ?? 0) === (rated.relearn ?? 0) + 1)) });
-        restore.current = { key: last.key, recall: last.recall, hints: last.hints };
+        if (!last.studied) restore.current = { key: last.key, recall: last.recall, hints: last.hints };
       }
       setUndoable(null);
       setLastSaved(null);
@@ -390,7 +428,7 @@ export function useWordSession(active: boolean) {
   const canReplan = !planning && Boolean(queue?.new_candidates?.length) && Boolean(queue?.items.some((entry, at) => isNewWord(entry) && !reached(entry, at)));
   function replan() {
     if (!canReplan) return;
-    plannedSessions.current.delete(sessionId);
+    plans.current.delete(sessionId);
     setPlanRequest((value) => value + 1);
   }
 
@@ -410,17 +448,17 @@ export function useWordSession(active: boolean) {
   const comesBack = Boolean(item && queue?.items.slice(index + 1).some((entry) => entry.relearn && entry.card.word === item.card.word && entry.task_type === item.task_type));
   return {
     queue, item, index, total, loading, error, setError,
-    planning, planningMessage, canReplan, replan,
+    planning, planningMessage, canReplan, replan, planRound,
     /** Choosing words for the current round has ended or was never needed. */
     settled: Boolean(queue) && (!queue!.items.length || settledSession === sessionId),
-    recall, setRecall, revealed, reveal, dontKnow,
+    recall, setRecall, revealed, reveal, dontKnow, teaching, learn, askFirst,
     answer: frozen ?? recall.trim(),
     hintVisible: showHint, hintUsed: hintsUsed > 0, takeHint,
     preview, reviewResult, reviewPending, rate,
     lastSaved, typedLast: typedLast.current,
     sentence, setSentence, sentencePending, sentenceDone: completedSentence === taskKey, next,
     jumpTo, refreshQueue, results, comesBack,
-    dueTotal: queue?.due_total ?? 0,
+    dueTotal: queue?.due_total ?? 0, comeback: queue?.comeback ?? null,
     minutes: planned,
     alreadyKnown, undo, learnMore, takeNew, more,
     /** The word whose last answer can be taken back. */

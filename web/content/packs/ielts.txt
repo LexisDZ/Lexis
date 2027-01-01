@@ -1,77 +1,77 @@
-# 雅思核心|考试|ECDICT 标为雅思的词，适合写作和阅读
-aggregate|合计|The aggregate score decides who wins.|the aggregate demand; in aggregate
-allocate|分配|The council will allocate money for new roads.|allocate resources; allocate time
-awareness|意识|The campaign raised awareness of clean water.|raise awareness; public awareness
-breach|违反|This is a clear breach of the contract.|a breach of contract; in breach of
-congestion|拥挤|Bicycles can reduce traffic congestion.|traffic congestion; reduce congestion
-contaminate|污染|The oil could contaminate the river.|contaminate the water; contaminate food
-credible|可信的|Is there any credible evidence?|a credible source; a credible threat
-cultivation|耕作|Rice cultivation needs a lot of water.|rice cultivation; under cultivation
-curriculum|课程|Music should stay in the school curriculum.|the national curriculum; a school curriculum
-detriment|损害|He works too much, to the detriment of his health.|to the detriment of; without detriment to
-dwindle|减少|Fish numbers continue to dwindle.|dwindle to nothing; dwindle away
-endorse|支持|Most teachers endorse the new plan.|endorse a plan; endorse a product
-equity|公平|The law aims at equity between regions.|social equity; a sense of equity
-excavate|挖出|They began to excavate the old temple.|excavate a site; excavate a tunnel
-excerpt|摘录|She read an excerpt from her novel.|a short excerpt; an excerpt from a letter
-fluctuate|波动|Prices fluctuate from day to day.|fluctuate widely; fluctuate between
-generic|一般的|Rice is a generic word for many plants.|a generic name; a generic term
-salvage|抢救|They tried to salvage the books after the fire.|salvage the furniture; salvage what is left
-hygiene|卫生|Good hygiene keeps the kitchen safe.|food hygiene; personal hygiene
-hypothesis|假设|The results support our hypothesis.|test a hypothesis; support a hypothesis
-improvise|即席创作|We had to improvise a meal from eggs and rice.|improvise a speech; improvise a solution
-inevitable|不可避免的|Some mistakes are inevitable.|an inevitable result; almost inevitable
-infringe|侵犯|The new rule may infringe our rights.|infringe a right; infringe the law
-isolation|隔离|The old man lived in isolation.|in isolation; social isolation
-juvenile|少年的|Juvenile crime is falling in the city.|juvenile crime; a juvenile court
-legislate|立法|Parliament will legislate against plastic bags.|legislate against; legislate for change
-lethal|致命的|Even a small amount can be lethal.|a lethal weapon; a lethal dose
-informative|提供消息的|The museum tour was short but informative.|an informative talk; highly informative
-lucrative|获利的|He left a lucrative job to teach.|a lucrative business; highly lucrative
-mandatory|命令的（强制的）|Seat belts are mandatory here.|a mandatory test; mandatory for all
-mitigate|减轻|Trees mitigate the heat in cities.|mitigate the effects; mitigate a risk
-migration|迁移|The birds begin their migration in autumn.|bird migration; mass migration
-multilateral|多边的|Ten countries signed a multilateral agreement.|a multilateral agreement; multilateral trade
-negligence|疏忽|The accident was caused by negligence.|medical negligence; through negligence
-ongoing|进行的|The discussion is still ongoing.|an ongoing process; ongoing support
-outweigh|比…重要|The benefits outweigh the risks.|outweigh the cost; far outweigh
-paramount|最重要的|Safety is paramount.|of paramount importance; a paramount concern
-perennial|长期的|Money is a perennial problem for the theatre.|a perennial problem; perennial plants
-pertain|关于|These rules pertain to all visitors.|pertain to; questions that pertain to health
-plight|困境|The film shows the plight of poor farmers.|the plight of refugees; a sad plight
-potent|有力的|Music is a potent tool for learning.|a potent drug; a potent symbol
-precarious|不稳定的|They live a precarious life on the river.|a precarious position; a precarious balance
-precedence|优先|Safety takes precedence over speed.|take precedence over; order of precedence
-prolific|多产的|He was a prolific writer of short stories.|a prolific writer; a prolific player
-prosecute|起诉|The city will prosecute anyone who dumps oil.|prosecute a thief; decide to prosecute
-psychiatry|精神病学|She studied psychiatry in Vienna.|child psychiatry; a professor of psychiatry
-recede|后退|The flood water began to recede.|recede into the distance; begin to recede
-relaxation|放松|Reading is my form of relaxation.|a relaxation technique; rest and relaxation
-resilience|弹性|Children often show great resilience.|show resilience; economic resilience
-sanitary|卫生的|The camp has poor sanitary conditions.|sanitary conditions; a sanitary system
-insomnia|失眠|Coffee in the evening can cause insomnia.|suffer from insomnia; chronic insomnia
-secretion|分泌|The secretion protects the skin.|the secretion of hormones; a natural secretion
-solitary|孤独的|The tiger is a solitary animal.|a solitary life; a solitary tree
-stagnant|停滞的|Mosquitoes breed in stagnant water.|stagnant water; a stagnant economy
-staple|主要的|Bread is a staple food in Europe.|a staple food; a staple diet
-coerce|强制|Nobody can coerce you into signing.|coerce a witness; coerce him into it
-subsidy|补助金|Farmers receive a subsidy from the state.|a government subsidy; pay a subsidy
-substantiate|证实|He could not substantiate his claim.|substantiate a claim; evidence to substantiate it
-superfluous|多余的|Take out every superfluous word.|a superfluous detail; superfluous words
-supervisor|监督者|My supervisor checks the work each week.|a shift supervisor; ask your supervisor
-susceptible|易受影响的|Old people are more susceptible to colds.|susceptible to disease; highly susceptible
-syllabus|教学大纲|The syllabus lists ten books.|an exam syllabus; on the syllabus
-terrestrial|陆地的|Frogs are partly terrestrial animals.|terrestrial animals; a terrestrial plant
-tertiary|第三的|More women now enter tertiary education.|tertiary education; the tertiary sector
-therapist|治疗学家（治疗师）|A therapist helped him walk again.|a speech therapist; see a therapist
-toxic|有毒的|The factory produces toxic waste.|toxic waste; highly toxic
-transcript|抄本|Read the transcript while you listen.|a transcript of the interview; a full transcript
-trauma|外伤|The accident left her with deep trauma.|a childhood trauma; emotional trauma
-relinquish|放弃|The king had to relinquish his power.|relinquish control; relinquish a claim
-thaw|融化|The snow began to thaw in March.|begin to thaw; thaw the meat
-misuse|误用|The report warns about the misuse of medicine.|the misuse of power; misuse public money
-feasible|可行的|Is it feasible to finish by May?|a feasible plan; economically feasible
-volatile|不稳定的|The price of oil is volatile.|a volatile market; a volatile situation
-vulnerable|易受伤害的|Small islands are vulnerable to storms.|vulnerable to attack; vulnerable people
-wholesale|批发|They buy vegetables at wholesale prices.|wholesale prices; a wholesale market
-withstand|顶住|The bridge can withstand strong winds.|withstand pressure; withstand an attack
+# 雅思词汇|考试|雅思大纲里的词，常用的排前面
+aggregate|合计|The aggregate score decides who wins.|the aggregate demand; in aggregate|两场比赛的进球加起来，说说谁赢
+allocate|分配|The council will allocate money for new roads.|allocate resources; allocate time|班费有一千元，说说你打算怎么分
+awareness|意识|The campaign raised awareness of clean water.|raise awareness; public awareness|说说怎样让更多人关心垃圾分类
+breach|违反|This is a clear breach of the contract.|a breach of contract; in breach of|房东提前赶你走，你说他违反合同
+congestion|拥挤|Bicycles can reduce traffic congestion.|traffic congestion; reduce congestion|说说怎样让市中心不那么堵
+contaminate|污染|The oil could contaminate the river.|contaminate the water; contaminate food|提醒厨师生肉别和蔬菜放在一起
+credible|可信的|Is there any credible evidence?|a credible source; a credible threat|朋友转来一条奇怪的消息，说说你信不信
+cultivation|耕作|Rice cultivation needs a lot of water.|rice cultivation; under cultivation|介绍你家乡种茶或种水稻的情况
+curriculum|课程|Music should stay in the school curriculum.|the national curriculum; a school curriculum|说说学校该不该加一门做饭课
+detriment|损害|He works too much, to the detriment of his health.|to the detriment of; without detriment to|他整天玩手机，说说害了什么
+dwindle|减少|Fish numbers continue to dwindle.|dwindle to nothing; dwindle away|冬天到了，说说来公园的人越来越少
+endorse|支持|Most teachers endorse the new plan.|endorse a plan; endorse a product|说说你支持谁的方案，为什么
+equity|公平|The law aims at equity between regions.|social equity; a sense of equity|说说怎样让山里孩子也有同样的机会
+excavate|挖出|They began to excavate the old temple.|excavate a site; excavate a tunnel|说说考古队正在挖的一座古城
+excerpt|摘录|She read an excerpt from her novel.|a short excerpt; an excerpt from a letter|读书会上，你读了小说里的一小段
+fluctuate|波动|Prices fluctuate from day to day.|fluctuate widely; fluctuate between|说说你的体重怎么忽高忽低
+generic|一般的|Rice is a generic word for many plants.|a generic name; a generic term|朋友的求职信发给谁都行，提点意见
+salvage|抢救|They tried to salvage the books after the fire.|salvage the furniture; salvage what is left|厨房着火以后，说说你们抢出了什么
+hygiene|卫生|Good hygiene keeps the kitchen safe.|food hygiene; personal hygiene|提醒厨房新员工先洗手、戴帽子
+hypothesis|假设|The results support our hypothesis.|test a hypothesis; support a hypothesis|花总长不大，你猜是缺光，想验证一下
+improvise|即席创作|We had to improvise a meal from eggs and rice.|improvise a speech; improvise a solution|客人突然来了，家里只有鸡蛋和米饭
+inevitable|不可避免的|Some mistakes are inevitable.|an inevitable result; almost inevitable|朋友刚学开车，告诉他出错免不了
+infringe|侵犯|The new rule may infringe our rights.|infringe a right; infringe the law|有人没问过你就用了你拍的照片
+isolation|隔离|The old man lived in isolation.|in isolation; social isolation|说说一个独自住在深山里的老人
+juvenile|少年的|Juvenile crime is falling in the city.|juvenile crime; a juvenile court|说说怎样减少青少年犯罪
+legislate|立法|Parliament will legislate against plastic bags.|legislate against; legislate for change|说说该不该立法禁止塑料袋
+lethal|致命的|Even a small amount can be lethal.|a lethal weapon; a lethal dose|提醒孩子，有些蘑菇吃一口就没命
+informative|提供消息的|The museum tour was short but informative.|an informative talk; highly informative|听完一场讲座，说说你学到了很多
+lucrative|获利的|He left a lucrative job to teach.|a lucrative business; highly lucrative|说说哪种生意特别赚钱
+mandatory|命令的（强制的）|Seat belts are mandatory here.|a mandatory test; mandatory for all|告诉骑车的人，头盔不戴不行
+mitigate|减轻|Trees mitigate the heat in cities.|mitigate the effects; mitigate a risk|说说种树怎样让城市夏天没那么热
+migration|迁移|The birds begin their migration in autumn.|bird migration; mass migration|秋天，你看到大雁往南飞
+multilateral|多边的|Ten countries signed a multilateral agreement.|a multilateral agreement; multilateral trade|十个国家一起签了环保协议，写句新闻
+negligence|疏忽|The accident was caused by negligence.|medical negligence; through negligence|护士给错了药，家属写信给医院
+ongoing|进行的|The discussion is still ongoing.|an ongoing process; ongoing support|记者问调查完了没有，你说还没有
+outweigh|比…重要|The benefits outweigh the risks.|outweigh the cost; far outweigh|说说住在市中心好处多还是坏处多
+paramount|最重要的|Safety is paramount.|of paramount importance; a paramount concern|带孩子们去爬山，说说什么最要紧
+perennial|长期的|Money is a perennial problem for the theatre.|a perennial problem; perennial plants|说说你们小区年年解决不了的事
+pertain|关于|These rules pertain to all visitors.|pertain to; questions that pertain to health|告诉游客，这几条规定跟谁有关
+plight|困境|The film shows the plight of poor farmers.|the plight of refugees; a sad plight|说说流浪猫在冬天有多难
+potent|有力的|Music is a potent tool for learning.|a potent drug; a potent symbol|药劲很大，提醒爷爷一次只吃半片
+precarious|不稳定的|They live a precarious life on the river.|a precarious position; a precarious balance|梯子放得不稳，上面还站着人
+precedence|优先|Safety takes precedence over speed.|take precedence over; order of precedence|路上来了救护车，说说谁该先走
+prolific|多产的|He was a prolific writer of short stories.|a prolific writer; a prolific player|说说一位写了上百本书的作家
+prosecute|起诉|The city will prosecute anyone who dumps oil.|prosecute a thief; decide to prosecute|替超市写告示：偷东西的人会怎样
+psychiatry|精神病学|She studied psychiatry in Vienna.|child psychiatry; a professor of psychiatry|表姐学医，说说她为什么选精神科
+recede|后退|The flood water began to recede.|recede into the distance; begin to recede|大水过后第三天，写写河边的样子
+relaxation|放松|Reading is my form of relaxation.|a relaxation technique; rest and relaxation|说说忙了一天后你靠什么放松
+resilience|恢复力；弹性|Children often show great resilience.|show resilience; economic resilience|说说一个受了打击又站起来的人
+sanitary|卫生的|The camp has poor sanitary conditions.|sanitary conditions; a sanitary system|说说营地的厕所和厨房干不干净
+insomnia|失眠|Coffee in the evening can cause insomnia.|suffer from insomnia; chronic insomnia|夜里两点还睡不着，向医生求助
+secretion|分泌|The secretion protects the skin.|the secretion of hormones; a natural secretion|说说蜗牛爬过留下的黏液有什么用
+solitary|孤独的|The tiger is a solitary animal.|a solitary life; a solitary tree|说说老虎平时是成群还是独自活动
+stagnant|停滞的|Mosquitoes breed in stagnant water.|stagnant water; a stagnant economy|院子的桶里积了水，生了很多蚊子
+staple|主要的|Bread is a staple food in Europe.|a staple food; a staple diet|说说你家乡每顿都少不了的主食
+coerce|强制|Nobody can coerce you into signing.|coerce a witness; coerce him into it|有人逼你签字，你告诉律师
+subsidy|补助金|Farmers receive a subsidy from the state.|a government subsidy; pay a subsidy|说说国家怎样出钱帮农民买机器
+substantiate|证实|He could not substantiate his claim.|substantiate a claim; evidence to substantiate it|他说店家骗人，却拿不出证据
+superfluous|多余的|Take out every superfluous word.|a superfluous detail; superfluous words|帮同学改作文，有一句完全多余
+supervisor|监督者|My supervisor checks the work each week.|a shift supervisor; ask your supervisor|工作上出了差错，说说你先告诉谁
+susceptible|易受影响的|Old people are more susceptible to colds.|susceptible to disease; highly susceptible|说说换季时你家谁最容易感冒
+syllabus|教学大纲|The syllabus lists ten books.|an exam syllabus; on the syllabus|开学第一天，学生问这门课考哪些内容
+terrestrial|陆地的|Frogs are partly terrestrial animals.|terrestrial animals; a terrestrial plant|生物课上，说说青蛙算不算陆地动物
+tertiary|第三的|More women now enter tertiary education.|tertiary education; the tertiary sector|写份报告，说说当地多少人受过高等教育
+therapist|治疗学家（治疗师）|A therapist helped him walk again.|a speech therapist; see a therapist|膝盖受伤后，说说谁教你重新走路
+toxic|有毒的|The factory produces toxic waste.|toxic waste; highly toxic|工厂往河里倒废水，你打电话举报
+transcript|抄本|Read the transcript while you listen.|a transcript of the interview; a full transcript|听不清录音，问老师有没有文字稿
+trauma|创伤；外伤|The accident left her with deep trauma.|a childhood trauma; emotional trauma|地震过后，说说孩子心里留下的伤
+relinquish|放弃|The king had to relinquish his power.|relinquish control; relinquish a claim|老板年纪大了，把公司交给女儿管
+thaw|融化|The snow began to thaw in March.|begin to thaw; thaw the meat|晚上想吃鱼，可鱼还冻得硬邦邦
+misuse|误用|The report warns about the misuse of medicine.|the misuse of power; misuse public money|说说乱吃抗生素的坏处
+feasible|可行的|Is it feasible to finish by May?|a feasible plan; economically feasible|同事想一周做完，说说你觉得行不行
+volatile|不稳定的|The price of oil is volatile.|a volatile market; a volatile situation|说说最近油价为什么让人看不准
+vulnerable|易受伤害的|Small islands are vulnerable to storms.|vulnerable to attack; vulnerable people|台风要来了，说说哪些人最需要照顾
+wholesale|批发|They buy vegetables at wholesale prices.|wholesale prices; a wholesale market|你开了家小店，说说去哪儿进货便宜
+withstand|顶住|The bridge can withstand strong winds.|withstand pressure; withstand an attack|向游客介绍这座桥能经得起多大的风

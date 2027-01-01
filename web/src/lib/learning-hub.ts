@@ -2,23 +2,31 @@ import { localTransaction, readLocalState } from './local-store';
 import { emptyExtension, validateExtension, type LearnerProfile, type CatalogEntry, type PracticeEvent, type ReadingMaterial, type TutorRecord } from './learning-extension';
 import { WORDS, activateCatalog, cleanAnswer, getWord, localDate, scoreResponse } from './local-content';
 import { checkSpelling } from './spelling';
+import { learntWords } from './habits';
 import { waitingWords } from './word-packs';
 
 export async function getLearningHub() {
- const state=await readLocalState(); return { extension: structuredClone(state.extension ?? emptyExtension()), attempts:state.attempts, words:structuredClone(WORDS), progress:state.progress, waiting:waitingWords(state) };
+ // Frozen records straight from the store: nothing is copied, however long the history is. Lists may be filtered and sorted into new ones.
+ const state=await readLocalState(); return { extension: state.extension ?? emptyExtension(), attempts:state.attempts, words:[...WORDS], progress:state.progress, waiting:waitingWords(state) };
 }
-export function saveProfile(profile: LearnerProfile) { return localTransaction(true,state=>{ const extension=state.extension??emptyExtension(); extension.profile=structuredClone(profile);validateExtension(extension);state.extension=extension; }); }
+export function saveProfile(profile: LearnerProfile) { return localTransaction(true,state=>{
+ const extension=state.extension??emptyExtension(),before=extension.profile.deadline,next=structuredClone(profile);
+ // A goal starts counting on the day it is set: words from before it are not progress towards it. The same goal with another date goes on counting.
+ if(next.deadline&&next.deadline.from===undefined){const same=before&&before.label===next.deadline.label&&before.date>=localDate();next.deadline=same?{...next.deadline,from:before.from??0}:{...next.deadline,from:learntWords(state.progress)};}
+ if(next.deadline)next.deadline.since??=before?.label===next.deadline.label?before.since??localDate():localDate();
+ extension.profile=next;validateExtension(extension);state.extension=extension;
+}); }
 export function savePersonalHook(word:string,text:string) { return localTransaction(true,state=>{const e=state.extension??emptyExtension();e.hooks[word]=text.trim();validateExtension(e);state.extension=e;}); }
 export function saveReading(draft:Omit<ReadingMaterial,'id'|'created_at'>){return localTransaction(true,state=>{const e=state.extension??emptyExtension();const material={...draft,id:crypto.randomUUID(),created_at:new Date().toISOString()};e.readings??=[];e.readings.push(material);validateExtension(e);state.extension=e;return material;});}
 export function saveTutor(draft:Omit<TutorRecord,'id'|'created_at'|'quality'>){return localTransaction(true,state=>{const e=state.extension??emptyExtension();const item={...draft,id:crypto.randomUUID(),created_at:new Date().toISOString(),quality:'candidate' as const};e.tutor??=[];e.tutor.push(item);validateExtension(e);state.extension=e;return item;});}
-export function flagTutor(id:string){return localTransaction(true,state=>{const record=state.extension?.tutor?.find(x=>x.id===id);if(!record)throw Error('反馈不存在。');record.flagged=true;});}
+export function flagTutor(id:string){return localTransaction(true,state=>{const list=state.extension?.tutor??[],at=list.findIndex(x=>x.id===id);if(at<0)throw Error('反馈不存在。');list[at]={...list[at],flagged:true};});}
 export function reviseCatalog(word:string,expectedVersion:string,draft:{meaning_zh:string;example:string;collocations:string;memory_hooks:string;reference:string;note:string}){
  return localTransaction(true,state=>{
-  const e=state.extension??emptyExtension(),card=e.catalog.find(x=>x.word===word);
+  const e=state.extension??emptyExtension(),at=e.catalog.findIndex(x=>x.word===word),card=at<0?undefined:structuredClone(e.catalog[at]);
   if(!card||card.content_version!==expectedVersion)throw Error('词条已变化，请重新打开后编辑。');
   if(!draft.note.trim()||draft.note.length>500||draft.reference.length>2000)throw Error('请填写有效修订理由。');
   if(draft.reference){const url=new URL(draft.reference);if(!['https:','http:'].includes(url.protocol)||url.username||url.password)throw Error('参考链接无效。');}
-  const before=JSON.stringify(card);card.meaning_zh=draft.meaning_zh.trim();card.example=draft.example.trim();card.collocations=draft.collocations.split('\n').map(x=>x.trim()).filter(Boolean);card.memory_hooks=draft.memory_hooks.split('\n').map(x=>x.trim()).filter(Boolean);card.content_version='revision:'+crypto.randomUUID();delete card.reviewed_by;
+  const before=JSON.stringify(card);card.meaning_zh=draft.meaning_zh.trim();card.example=draft.example.trim();card.collocations=draft.collocations.split('\n').map(x=>x.trim()).filter(Boolean);card.memory_hooks=draft.memory_hooks.split('\n').map(x=>x.trim()).filter(Boolean);card.content_version='revision:'+crypto.randomUUID();delete card.reviewed_by;e.catalog[at]=card;
   validateExtension(e);e.tutor??=[];e.tutor.push({id:crypto.randomUUID(),agent:'content_review',input:before,output:JSON.stringify({after:card,reference:draft.reference,note:draft.note}),model_id:'human',created_at:new Date().toISOString(),prompt_version:'content-review-v1',quality:'candidate'});
   state.extension=e;state.restoreEpoch=(state.restoreEpoch??'').split('#')[0]+'#'+crypto.randomUUID();activateCatalog(e.catalog);
  });
@@ -38,7 +46,14 @@ export function importCatalog(input:string):Promise<number> {
   const fresh=incoming.filter(x=>!existing.has(x.word)); e.catalog.push(...fresh);validateExtension(e);state.extension=e;return fresh.length;
  });
 }
-export function approveWord(word:string) { return localTransaction(true,state=>{ const e=state.extension??emptyExtension(); const card=e.catalog.find(x=>x.word===word);if(!card)throw Error('词条不存在。');card.reviewed=true;card.quality_status='reviewed';state.extension=e;activateCatalog(e.catalog);if(!state.batches.some(batch=>batch.words.includes(word)))state.batches.push({id:crypto.randomUUID(),created_at:new Date().toISOString(),theme:card.topics[0]??'personal',target_size:1,trigger_reason:'用户核对后加入学习',words:[word],exhausted:false});}); }
+/** Words whose meaning the learner just read go into learning, together. `reason` says where they came from. */
+export function approveWords(words:string[],reason='用户核对后加入学习') { return localTransaction(true,state=>{
+ const e=state.extension??emptyExtension(),waiting=new Set(state.batches.flatMap(batch=>batch.words)),fresh:string[]=[];let theme='personal';
+ for(const word of words){const at=e.catalog.findIndex(x=>x.word===word),card=at<0?undefined:{...e.catalog[at],reviewed:true,quality_status:'reviewed' as const};if(!card)throw Error('词条不存在。');e.catalog[at]=card;theme=card.topics[0]??theme;if(!waiting.has(word)&&!fresh.includes(word))fresh.push(word);}
+ state.extension=e;activateCatalog(e.catalog);
+ if(fresh.length)state.batches.push({id:crypto.randomUUID(),created_at:new Date().toISOString(),theme,target_size:fresh.length,trigger_reason:reason,words:fresh,exhausted:false});
+}); }
+export function approveWord(word:string) { return approveWords([word]); }
 export async function savePractice(event:Omit<PracticeEvent,'id'|'created_at'|'scoring_version'>):Promise<PracticeEvent> {
  // Same rule as in practice for what counts as the word; one wrong letter stays wrong, because this is a measurement.
  const respelled=event.activity==='delayed'&&await checkSpelling(event.target,cleanAnswer(event.response))==='same';

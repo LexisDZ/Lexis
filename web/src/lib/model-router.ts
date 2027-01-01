@@ -155,6 +155,22 @@ export function usageOf(format: ApiFormat, raw: unknown): Usage | null {
     : { input: count(data?.usage?.input_tokens), output: count(data?.usage?.output_tokens) };
   return usage.input || usage.output ? usage : null;
 }
+/** What went wrong, as far as the service or the phone said so. Never the service's own words, which may hold the key. */
+export function whyFailed(error: unknown): string {
+  const text = error instanceof Error ? error.message : String((error as { message?: unknown } | null)?.message ?? ''), status = Number(text.match(/HTTP\D{0,6}(\d{3})/)?.[1]);
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return '手机没有联网。连上网再试，本机的练习不受影响。';
+  if (status === 401 || status === 403) return 'AI 服务不认这个密钥。去“设置 → AI 设置”检查一下。';
+  if (status === 402) return 'AI 服务的余额不够了，充值后再试。';
+  if (status === 429) return 'AI 服务说请求太多或额度用完了。等一会儿再试，还不行就看看余额。';
+  if (status === 404) return 'AI 服务不认这个模型名或地址。去“设置 → AI 设置”重新选一个模型。';
+  // Gemini answers a wrong key this way too.
+  if (status === 400) return 'AI 服务没有接受这次请求，多半是密钥、模型名或地址有一个不对。去“设置 → AI 设置”检查一下。';
+  if (status >= 500) return 'AI 服务那边出了问题，过一会儿再试。';
+  if (text.includes('超时')) return 'AI 太久没有回应，再试一次。常常这样就换一个快一点的模型。';
+  if (text.includes('格式检查')) return 'AI 答了，但格式不对，这次没用上。再试一次；总这样就换一个模型。';
+  if (/连接失败|Failed to fetch|NetworkError|Load failed/i.test(text)) return '没有连上 AI 服务。检查一下网络和服务地址。';
+  return '';
+}
 export interface RoutedResult { text: string; modelId: string; modelName: string; /** The model set for this task failed and the main one answered. An unfilled profile is not a failure. */ usedFallback: boolean; model?:string; apiFormat?:string; }
 export interface RouteOptions { picture?: Picture; onUsage?: (usage: Usage | null) => void; }
 export async function routeTask(config: RoutingConfig, agentId: AgentId, input: string, transport: ModelTransport, timeoutMs = 40000, check: (text: string) => boolean = () => true, options: RouteOptions = {}): Promise<RoutedResult> {
@@ -166,7 +182,7 @@ export async function routeTask(config: RoutingConfig, agentId: AgentId, input: 
   const filled = (id: string) => { const model = config.models.find((item) => item.id === id); return Boolean(model?.baseUrl && model.model.trim()); };
   const ids = [...new Set([primary, config.mainModelId])].filter((id) => id === config.mainModelId || filled(id));
   // Two requests at most: another model when the first one fails, or the same model again when only the form of its answer was wrong.
-  let malformed = false;
+  let malformed = false, reason = '';
   for (let index = 0; index < 2; index++) {
     const id = ids[index] ?? (malformed ? ids[0] : ''), last = index === 1 || ids.length === 1;
     const profile = config.models.find((model) => model.id === id)!;
@@ -180,8 +196,9 @@ export async function routeTask(config: RoutingConfig, agentId: AgentId, input: 
       const text = responseText(profile.format, raw);
       if (!check(text)) { malformed = true; throw Error('回答未通过任务格式检查。'); }
       return { text, modelId: profile.id, modelName: profile.name, usedFallback: id !== ids[0], model:profile.model, apiFormat:profile.format };
-    } catch {
-      if (last && !(index === 0 && malformed)) throw Error(options.picture ? '这次没有读出照片里的字。请确认你连接的模型能看图片，或者把文字复制进来。' : 'AI 暂不可用，请检查网络、额度或模型设置。本机学习记录不受影响。');
+    } catch (error) {
+      reason = whyFailed(error);
+      if (last && !(index === 0 && malformed)) throw Error(options.picture && (!reason || /HTTP\D{0,6}(400|404|413|415|422)/.test(String((error as Error)?.message))) ? '这次没有读出照片里的字。请确认你连接的模型能看图片，或者把文字复制进来。' : reason || 'AI 暂不可用，请检查网络、额度或模型设置。本机学习记录不受影响。');
     } finally { if (timer) clearTimeout(timer); }
   }
   throw Error('AI 暂不可用。');

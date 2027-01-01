@@ -1,81 +1,81 @@
 # 职场工作|工作|开会、邮件、谈项目、面试、和同事合作
-schedule|时间表|We are two days behind schedule.|on schedule; a tight schedule
-colleague|同事|A colleague of mine speaks Japanese.|a former colleague; a colleague at work
-deadline|截止期限|The deadline is Friday at noon.|meet a deadline; miss the deadline
-agenda|议程|What is on the agenda today?|on the agenda; a meeting agenda
-attend|出席|Everyone must attend the meeting.|attend a meeting; attend a conference
-client|客户|The client asked for a lower price.|a new client; meet a client
-contract|合约|Read the contract before you sign it.|sign a contract; a one-year contract
-proposal|提议|The boss liked our proposal.|a written proposal; accept a proposal
-budget|预算|The project is already over budget.|on a budget; an annual budget
-invoice|发票|Please send the invoice by email.|send an invoice; pay an invoice
-salary|薪水|Her salary went up this year.|a monthly salary; a salary increase
-bonus|奖金|Everyone gets a bonus in December.|an annual bonus; a cash bonus
-profit|利润|The shop made a small profit.|make a profit; net profit
-revenue|收入|Most of our revenue comes from China.|annual revenue; tax revenue
-expense|费用|Travel is our biggest expense.|at my own expense; an extra expense
-launch|发动|They will launch the new product in May.|launch a product; launch a campaign
-strategy|战略|We need a new sales strategy.|a clear strategy; a business strategy
-target|目标|We reached our target two weeks early.|set a target; meet the target
-priority|优先|Safety is our first priority.|a top priority; give priority to
-negotiate|谈判|It took months to negotiate the deal.|negotiate a price; negotiate with them
-persuade|说服|It was hard to persuade the manager.|persuade him to stay; easy to persuade
-approve|核准|The board has to approve the plan.|approve a plan; approve of it
-reject|拒绝|Why did they reject our offer?|reject an offer; reject the idea
-confirm|确认|Please confirm the date by email.|confirm a booking; confirm the news
-inform|通知|I will inform the team tomorrow.|inform the police; inform the team
-submit|提交|Please submit your report by Monday.|submit a form; submit a report
-attach|附上|Do not forget to attach the file.|attach a file; attach a label
-draft|草稿|This is only the first draft.|a first draft; a rough draft
-revise|修正|We had to revise the plan twice.|revise a plan; revise the text
-summary|摘要|Send me a one-page summary.|a short summary; in summary
-detail|细节|He explained every detail.|in detail; a small detail
-issue|问题|We talked about a serious issue.|raise an issue; a key issue
-solution|解决办法|There is no easy solution.|find a solution; a simple solution
-feedback|反馈|Thank you for your honest feedback.|give feedback; customer feedback
-suggest|建议|I suggest a short break.|suggest a time; suggest that we wait
-delegate|代表|A good manager learns to delegate.|delegate work; delegate a task
-responsible|负责的|She is responsible for sales.|responsible for safety; a responsible person
-cooperate|合作|The two teams need to cooperate.|cooperate with others; refuse to cooperate
-department|部门|He works in the sales department.|the sales department; head of department
-headquarters|总部|The headquarters is in Shanghai.|company headquarters; at headquarters
-branch|分支|Our branch opened last year.|a local branch; a branch office
-staff|全体人员|The staff are very friendly.|a member of staff; hotel staff
-recruit|征募|We need to recruit two engineers.|recruit staff; a new recruit
-interview|面试|My interview is on Tuesday.|a job interview; an interview question
-candidate|候选人|She is the best candidate for the job.|a strong candidate; a job candidate
-qualification|资格|What qualification do you need for this work?|a teaching qualification; the right qualification
-experience|经验|Do you have any experience with children?|work experience; gain experience
-resign|辞职|He decided to resign after ten years.|resign from a job; forced to resign
-promote|促进|They want to promote her to manager.|promote a product; promote trade
-career|生涯|She started her career as a nurse.|a career change; a successful career
-ambition|志向|His ambition is to run his own company.|a lifelong ambition; achieve your ambition
-efficient|有效率的|The new system is more efficient.|an efficient method; an efficient worker
-productive|生产的|I am most productive in the morning.|a productive meeting; highly productive
-flexible|灵活的|Our working hours are flexible.|flexible hours; a flexible plan
-overtime|加班|He worked overtime all week.|work overtime; overtime pay
-pressure|压力|She works well under pressure.|under pressure; high pressure
-workload|工作量|My workload doubled in December.|a heavy workload; share the workload
-conflict|冲突|There is a conflict between the two plans.|a conflict of interest; avoid conflict
-compromise|妥协|In the end we reached a compromise.|reach a compromise; a fair compromise
-assist|帮助|Two people will assist you.|assist a customer; assist with the work
-supervise|监督|Who will supervise the new workers?|supervise a team; supervise the work
-evaluate|评价|We evaluate every project at the end.|evaluate the results; evaluate a plan
-estimate|估计|I estimate that it will take a week.|a rough estimate; estimate the cost
-analyse|分析|We need time to analyse the numbers.|analyse the data; analyse a problem
-survey|调查|The survey shows that people like it.|a customer survey; carry out a survey
-trend|趋势|There is a trend towards working from home.|a new trend; follow a trend
-competitor|竞争者|Our main competitor has cut its prices.|a main competitor; beat a competitor
-supplier|供应商|We changed our paper supplier.|a food supplier; the main supplier
-warehouse|仓库|The goods are still in the warehouse.|a large warehouse; warehouse staff
-shipment|出货|The shipment will arrive on Thursday.|a large shipment; delay a shipment
-delivery|交付|Delivery is free for large orders.|free delivery; delivery date
-guarantee|保证|I cannot guarantee that it will work.|a money-back guarantee; guarantee success
-complaint|抱怨|We answer every complaint within a day.|make a complaint; a customer complaint
-replace|代替|We will replace the broken part.|replace a battery; replace the old system
-equipment|设备|All the equipment is new.|office equipment; a piece of equipment
-device|装置|This device measures heat.|a mobile device; a safety device
-access|使用权|Only managers have access to this file.|have access to; internet access
-password|密码|Change your password every few months.|a strong password; enter a password
-permission|许可|You need permission to use this room.|ask permission; without permission
-regulation|规章|A new regulation starts in July.|a safety regulation; follow the regulation
+schedule|时间表|We are two days behind schedule.|on schedule; a tight schedule|告诉同事你下周每天的安排
+colleague|同事|A colleague of mine speaks Japanese.|a former colleague; a colleague at work|向家人介绍和你一起上班的一个人
+deadline|截止期限|The deadline is Friday at noon.|meet a deadline; miss the deadline|报告周五中午必须交，催一下组员
+agenda|议程|What is on the agenda today?|on the agenda; a meeting agenda|开会前，问主持人今天要谈哪些事
+attend|出席|Everyone must attend the meeting.|attend a meeting; attend a conference|你明天没法去开会，发消息说明
+client|客户|The client asked for a lower price.|a new client; meet a client|说说一位客户对你提了什么要求
+contract|合约|Read the contract before you sign it.|sign a contract; a one-year contract|朋友要签字租房，提醒他先看仔细
+proposal|提议|The boss liked our proposal.|a written proposal; accept a proposal|你给老板交了一份方案，问他看了没有
+budget|预算|The project is already over budget.|on a budget; an annual budget|年会只有两万块，提醒同事别花超
+invoice|发票|Please send the invoice by email.|send an invoice; pay an invoice|请供应商把发票发到你邮箱
+salary|薪水|Her salary went up this year.|a monthly salary; a salary increase|面试最后，问一下每月能拿多少钱
+bonus|奖金|Everyone gets a bonus in December.|an annual bonus; a cash bonus|年底公司多发了一笔钱，说说你怎么花
+profit|利润|The shop made a small profit.|make a profit; net profit|说说你的小店这个月赚了多少
+revenue|收入|Most of our revenue comes from China.|annual revenue; tax revenue|向老板汇报公司今年的收入从哪儿来
+expense|费用|Travel is our biggest expense.|at my own expense; an extra expense|出差回来，说说哪项花费最大
+launch|发动|They will launch the new product in May.|launch a product; launch a campaign|告诉记者你们的新产品哪天上市
+strategy|战略|We need a new sales strategy.|a clear strategy; a business strategy|产品卖不动，提议换一套卖法
+target|目标|We reached our target two weeks early.|set a target; meet the target|告诉团队这个月要卖出多少
+priority|优先|Safety is our first priority.|a top priority; give priority to|事情太多，告诉组员先做哪一件
+negotiate|谈判|It took months to negotiate the deal.|negotiate a price; negotiate with them|房租太高，说说你打算怎么跟房东谈
+persuade|说服|It was hard to persuade the manager.|persuade him to stay; easy to persuade|说说你怎么让爸妈同意养狗
+approve|核准|The board has to approve the plan.|approve a plan; approve of it|问经理你的休假申请批了没有
+reject|拒绝|Why did they reject our offer?|reject an offer; reject the idea|对方开价太低，说说你们怎么答复
+confirm|确认|Please confirm the date by email.|confirm a booking; confirm the news|出发前一天，打电话给酒店再核实一下
+inform|通知|I will inform the team tomorrow.|inform the police; inform the team|会议改到周五，写邮件通知大家
+submit|提交|Please submit your report by Monday.|submit a form; submit a report|提醒同学报名表最晚哪天交
+attach|附上|Do not forget to attach the file.|attach a file; attach a label|写邮件把简历一起发过去
+draft|草稿|This is only the first draft.|a first draft; a rough draft|把文章初稿发给朋友，请他提意见
+revise|修正|We had to revise the plan twice.|revise a plan; revise the text|老师说论文有问题，说说你改了哪里
+summary|摘要|Send me a one-page summary.|a short summary; in summary|老板没空看长报告，你写了一页给他
+detail|细节|He explained every detail.|in detail; a small detail|请朋友把昨晚的事仔仔细细讲一遍
+issue|问题|We talked about a serious issue.|raise an issue; a key issue|开会时，提出一个大家都没说的问题
+solution|解决办法|There is no easy solution.|find a solution; a simple solution|打印机总卡纸，你想到了一个办法
+feedback|反馈|Thank you for your honest feedback.|give feedback; customer feedback|活动结束，请参加的人说说意见
+suggest|建议|I suggest a short break.|suggest a time; suggest that we wait|大家不知道去哪儿吃饭，你出个主意
+delegate|委派；代表|A good manager learns to delegate.|delegate work; delegate a task|经理什么都自己做，累坏了，劝劝他
+responsible|负责的|She is responsible for sales.|responsible for safety; a responsible person|向新同事介绍你在公司管哪一块
+cooperate|合作|The two teams need to cooperate.|cooperate with others; refuse to cooperate|两个组各干各的，劝他们一起做
+department|部门|He works in the sales department.|the sales department; head of department|新同事问你在公司哪个部门
+headquarters|总部|The headquarters is in Shanghai.|company headquarters; at headquarters|告诉客户你们公司总部在哪儿
+branch|分支|Our branch opened last year.|a local branch; a branch office|问银行，离你家最近的网点在哪儿
+staff|全体人员|The staff are very friendly.|a member of staff; hotel staff|给酒店写好评，夸夸那里的员工
+recruit|征募|We need to recruit two engineers.|recruit staff; a new recruit|店里忙不过来，跟老板说要招人
+interview|面试|My interview is on Tuesday.|a job interview; an interview question|明天去应聘，说说你怎么准备
+candidate|候选人|She is the best candidate for the job.|a strong candidate; a job candidate|三个人来应聘，说说你看好谁
+qualification|资格|What qualification do you need for this work?|a teaching qualification; the right qualification|想当老师，问问需要什么证书
+experience|经验|Do you have any experience with children?|work experience; gain experience|应聘保姆，说说你以前带孩子的经历
+resign|辞职|He decided to resign after ten years.|resign from a job; forced to resign|告诉老板你下个月不干了
+promote|晋升；促进|They want to promote her to manager.|promote a product; promote trade|同事干得出色，建议老板给他升职
+career|生涯|She started her career as a nurse.|a career change; a successful career|说说你的职业是怎么起步的
+ambition|志向|His ambition is to run his own company.|a lifelong ambition; achieve your ambition|说说你这辈子最想做成的事
+efficient|有效率的|The new system is more efficient.|an efficient method; an efficient worker|比较手洗和洗碗机，说说哪个省时省水
+productive|多产的；生产的|I am most productive in the morning.|a productive meeting; highly productive|说说你一天里什么时候干活最出成果
+flexible|灵活的|Our working hours are flexible.|flexible hours; a flexible plan|公司不要求准点上班，向朋友夸夸它
+overtime|加班|He worked overtime all week.|work overtime; overtime pay|告诉家人今晚为什么不回来吃饭
+pressure|压力|She works well under pressure.|under pressure; high pressure|考试前一周，说说你心里的感觉
+workload|工作量|My workload doubled in December.|a heavy workload; share the workload|同事走了一半，你的活多了一倍
+conflict|冲突|There is a conflict between the two plans.|a conflict of interest; avoid conflict|两个会排在同一时间，告诉同事
+compromise|妥协|In the end we reached a compromise.|reach a compromise; a fair compromise|你想看海，他想爬山，说说最后怎么办
+assist|帮助|Two people will assist you.|assist a customer; assist with the work|你是店员，客气地问顾客要不要帮忙
+supervise|监督|Who will supervise the new workers?|supervise a team; supervise the work|孩子们在泳池里玩，说说谁来看着
+evaluate|评价|We evaluate every project at the end.|evaluate the results; evaluate a plan|培训结束了，说说怎么看效果好不好
+estimate|估计|I estimate that it will take a week.|a rough estimate; estimate the cost|客户问装修要多久，你大概说个数
+analyse|分析|We need time to analyse the numbers.|analyse the data; analyse a problem|问卷收回来了，说说你下一步做什么
+survey|调查|The survey shows that people like it.|a customer survey; carry out a survey|你发问卷问了一百个同学，说说结果
+trend|趋势|There is a trend towards working from home.|a new trend; follow a trend|说说最近年轻人流行怎么穿
+competitor|竞争者|Our main competitor has cut its prices.|a main competitor; beat a competitor|对面新开了一家店，抢你的生意
+supplier|供应商|We changed our paper supplier.|a food supplier; the main supplier|送来的纸总是太差，建议换一家进货
+warehouse|仓库|The goods are still in the warehouse.|a large warehouse; warehouse staff|客户问货在哪儿，你说还在库房里
+shipment|出货|The shipment will arrive on Thursday.|a large shipment; delay a shipment|告诉客户那批货哪天能到
+delivery|交付|Delivery is free for large orders.|free delivery; delivery date|网上买沙发，问店家怎么送、多少钱
+guarantee|保证|I cannot guarantee that it will work.|a money-back guarantee; guarantee success|客户问能不能按时完成，你不敢打包票
+complaint|抱怨|We answer every complaint within a day.|make a complaint; a customer complaint|酒店房间很脏，你写信给经理
+replace|代替|We will replace the broken part.|replace a battery; replace the old system|遥控器没反应，告诉家人换电池
+equipment|设备|All the equipment is new.|office equipment; a piece of equipment|你想开健身房，说说要买些什么
+device|装置|This device measures heat.|a mobile device; a safety device|介绍一个能测心跳的小东西
+access|使用权|Only managers have access to this file.|have access to; internet access|新同事打不开公司的文件，帮他问问
+password|密码|Change your password every few months.|a strong password; enter a password|朋友的账号被盗了，给他一个建议
+permission|许可|You need permission to use this room.|ask permission; without permission|想在店里拍照，先问一声老板
+regulation|规章|A new regulation starts in July.|a safety regulation; follow the regulation|说说工地上关于安全帽的新规定

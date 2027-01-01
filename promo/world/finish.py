@@ -7,8 +7,8 @@ from functools import lru_cache
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
-SCENES = [('intro', 330), ('open', 225), ('roll', 255), ('use_words', 210), ('funnel', 225), ('use_pick', 210), ('plan', 345), ('use_why', 180), ('use_api', 225), ('city', 255), ('use_read', 225), ('knot', 405), ('magnet', 360), ('use_review', 180), ('forms', 210), ('fork', 360), ('scale', 360), ('home', 480)]
-MELT = {'open': 5, 'roll': 5, 'use_words': 5, 'funnel': 3, 'use_pick': 4, 'plan': 5, 'use_why': 4, 'city': 4, 'use_review': 8, 'magnet': 12, 'forms': 4, 'fork': 5, 'home': 9}                  # frames in which the end of the scene before melts away
+SCENES = [('motto', 120), ('intro', 330), ('dare', 60), ('cast', 690), ('open', 225), ('roll', 255), ('use_words', 210), ('funnel', 225), ('use_pick', 210), ('teach', 120), ('plan', 345), ('use_why', 180), ('use_api', 225), ('city', 255), ('use_read', 225), ('knot', 405), ('magnet', 360), ('use_review', 180), ('forms', 210), ('fork', 360), ('scale', 360), ('home', 195), ('tongues', 300), ('name', 285)]
+MELT = {'intro': 4, 'dare': 3, 'open': 5, 'roll': 5, 'use_words': 5, 'funnel': 3, 'use_pick': 4, 'teach': 4, 'plan': 5, 'use_why': 4, 'city': 4, 'use_review': 8, 'magnet': 12, 'forms': 4, 'fork': 5, 'home': 9, 'tongues': 4, 'name': 6}                  # frames in which the end of the scene before melts away
 LABELS = {
     'roll': [(64, 232, '错词重问', '没想起来的词，隔 10 张卡自动再问')],
     'funnel': [(36, 204, 'AI 选新词', 'AI 提一批，手机按词典和易混词筛一遍')],
@@ -20,11 +20,14 @@ LABELS = {
     'scale': [(34, 322, '有据可查', '先查论文，再跑模拟，没用的不做')],
     'plan': [(66, 232, '科学规划', '大模型排新词，记忆规律排复习'), (254, 322, '间隔复习', '记得越牢，隔得越久')],
     'use_why': [(24, 92, '真实界面', '答完一个词 → 更多')], 'use_api': [(18, 152, '真实界面', '设置 → AI 设置')],
+    'teach': [(20, 112, '新词怎么学', '短语、例句、构词、联想，都在卡片里')],
+    'cast': [(248, 322, '换主题', '配色、图标、手机桌面，一起变'), (334, 472, '同一个问题，三种脾气', '人设只管语气'), (484, 594, '人设自己写', '设置 → 形象 → 人设')],
     'use_words': [(24, 188, '真实界面', '首页 → 开始背词')], 'use_pick': [(26, 148, '真实界面', '词库 → 添加新词')], 'use_read': [(18, 144, '真实界面', '阅读 → 用我在背的词写一篇')], 'use_review': [(24, 160, '真实界面', '首页 → 学习复盘')],
     'home': [(118, 178, '你说了算', 'AI 不碰评分，也不碰复习日期')],
+    'tongues': [(64, 292, '预告', '现在只支持英语，其他语言还在计划中')],
 }
 FLOOD = {'roll': (252, '#FFBC1E')}                                                                              # the last frames run into one clean colour: from which frame, which colour
-TOP, BESIDE, RIGHT = {'funnel', 'scale'}, {'knot'}, {'use_pick', 'use_review', 'use_api'}                                                    # labels that sit at the top; the row next to the label, not at the right
+TOP, BESIDE, RIGHT = {'funnel', 'scale', 'tongues', 'cast'}, {'knot'}, {'use_pick', 'use_review', 'use_api'}                                                    # labels that sit at the top; the row next to the label, not at the right
 LETTERS = [('e', '#FFB400'), ('v', '#FF5A36'), ('a', '#F3EDE1'), ('l', '#FF9EC4'), ('u', '#C9D2DC'), ('a', '#FFD25A'), ('t', '#D9A24C'), ('e', '#6C80FF')]
 ORDER = [name for name, _ in SCENES]
 FACE = {'bold': 'C:/Windows/Fonts/HarmonyOS_Sans_SC_Bold.ttf', 'plain': 'C:/Windows/Fonts/HarmonyOS_Sans_SC_Medium.ttf'}
@@ -52,7 +55,7 @@ def row(index, pop, k=1):
     return image.resize((w * k, H * k), Image.LANCZOS)
 def paste(frame, piece, x, y): frame.paste(piece, (int(round(x)), int(round(y))), piece)
 
-BACK = {'plan': 1, 'use_words': 0, 'use_pick': 1, 'use_read': 2, 'use_review': 4, 'roll': 0, 'funnel': 1, 'city': 2, 'knot': 3, 'magnet': 4, 'forms': 5, 'fork': 5, 'scale': 6, 'home': 7}      # which letter each scene brings back
+BACK = {'cast': 6, 'plan': 1, 'use_words': 0, 'use_pick': 1, 'teach': 1, 'use_read': 2, 'use_review': 4, 'roll': 0, 'funnel': 1, 'city': 2, 'knot': 3, 'magnet': 4, 'forms': 5, 'fork': 5, 'scale': 6, 'home': 7, 'tongues': 7}      # which letter each scene brings back
 def dress(frame, scene, f):
     k = frame.width // 1920; wide, tall, h = frame.width, frame.height, H * k
     for a, b, name, how in LABELS.get(scene, []):
@@ -64,8 +67,8 @@ def dress(frame, scene, f):
             paste(frame, piece, x, y)
         size = int(30 * k * max(0, show))
         if size > 1: paste(frame, ball(size), x + 41 * k - size / 2, y + h / 2 - size / 2 - 46 * k * (1 - out((f - a) / 7)))
-        if scene.startswith('use_'): continue                       # the phone needs the room
-        first = LABELS[scene][0][0] == a and scene not in ('fork', 'plan'); strip = row(BACK[scene], clamp((f - a - 12) / 9) if first else 1.0, k); slide = out((f - a - 2) / 12) * (1 - out((f - b + 9) / 9))
+        if scene.startswith('use_') or scene in ('teach', 'cast'): continue   # the phone, or the steps, need the room
+        first = LABELS[scene][0][0] == a and scene not in ('fork', 'plan', 'tongues'); strip = row(BACK[scene], clamp((f - a - 12) / 9) if first else 1.0, k); slide = out((f - a - 2) / 12) * (1 - out((f - b + 9) / 9))
         if slide > .01: paste(frame, strip, x + whole.width + 18 * k if scene in BESIDE else wide - 64 * k - strip.width + (strip.width + 80 * k) * (1 - slide), y + (150 * k * (1 - slide) if scene in BESIDE else 0))
     return frame
 
@@ -74,7 +77,7 @@ def work(job):
     if before and f < melt: x = (f + 1) / (melt + 1); earlier = Path(before).parent.name; frame = Image.blend(Image.new('RGB', frame.size, FLOOD[earlier][1]) if earlier in FLOOD else Image.open(before).convert('RGB'), frame, x * x * (3 - 2 * x))
     if scene in FLOOD and f >= FLOOD[scene][0]: frame = Image.blend(frame, Image.new('RGB', frame.size, FLOOD[scene][1]), min(1, ((f - FLOOD[scene][0] + 1) / 2) ** 2))
     frame = dress(frame, scene, f)
-    if scene == 'home' and f > 465: frame = Image.blend(frame, Image.new('RGB', frame.size, '#0A0A0B'), min(1, (f - 465) / 12))
+    if scene == 'name' and f > 270: frame = Image.blend(frame, Image.new('RGB', frame.size, '#0A0A0B'), min(1, (f - 270) / 12))
     if frame.width > 1920: frame.save(Path(target) / f'{number:05d}.jpg', quality=97, subsampling=0)      # 4K frames as PNG would fill the disk
     else: frame.save(Path(target) / f'{number:05d}.png', compress_level=1)
     return number

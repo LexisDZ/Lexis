@@ -3,6 +3,7 @@
  * a short list that every agent reads first, and each note checked against newer records instead of trusted for good.
  * The device counts the evidence and decides when a note is over; a model only words it and picks how to practise.
  */
+import { localDate } from './local-content';
 export interface Count { tries: number; missed: number; }
 
 /** Everything a note can change in later practice. A closed list, so a model cannot promise what the app does not do. */
@@ -52,7 +53,8 @@ export interface LearningReview {
   checks: NoteCheck[];
 }
 /** One thing worth remembering about the learner, told by them or noticed in a talk. */
-export interface Fact { id: string; text: string; source: 'you' | 'agent'; created_at: string; }
+export interface Fact { id: string; text: string; source: 'you' | 'agent'; created_at: string; /** For plans with an end: after this day it is no longer true. */ until?: string; }
+export const isCurrent = (fact: Fact, today = localDate()) => !fact.until || fact.until >= today;
 export interface LearnerMemory { /** Goals, likes and circumstances; optional, older installs ignore it. */ facts?: Fact[]; notes: LearnerNote[]; reviews: LearningReview[]; /** When each article was first read to the end, by id. */ read: Record<string, string>; }
 
 /** A list that every agent reads has to stay short, and nobody can work on everything at once. */
@@ -70,7 +72,7 @@ export function validateMemory(value: unknown): asserts value is LearnerMemory {
   const plan = (item: unknown) => typeof item === 'string' && Object.hasOwn(PLANS, item);
   const memory = value as LearnerMemory;
   if (!memory || !Array.isArray(memory.notes) || memory.notes.length > 100 || !Array.isArray(memory.reviews) || memory.reviews.length > 200 || !map(memory.read, 5000, date)) fail();
-  if (memory.facts !== undefined && (!Array.isArray(memory.facts) || memory.facts.length > MAX_FACTS || memory.facts.some((fact) => !fact || !text(fact.id, 100) || !text(fact.text, 200) || !['you', 'agent'].includes(fact.source) || !date(fact.created_at)))) fail();
+  if (memory.facts !== undefined && (!Array.isArray(memory.facts) || memory.facts.length > MAX_FACTS || memory.facts.some((fact) => !fact || !text(fact.id, 100) || !text(fact.text, 200) || !['you', 'agent'].includes(fact.source) || !date(fact.created_at) || (fact.until !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(fact.until))))) fail();
   const notes = new Set<string>(), reviews = new Set<string>();
   for (const note of memory.notes) {
     if (!note || !text(note.id, 60) || notes.has(note.id) || !text(note.title, 80) || !text(note.detail, 600, true) || !plan(note.plan) || !list(note.words, 20, 200) || !map(note.tips, 20, (tip) => text(tip, 200))
@@ -101,8 +103,9 @@ export function focusWords(memory: LearnerMemory | undefined, first: PlanId[] = 
   return [...new Set([...notes.filter((note) => first.includes(note.plan)), ...notes].flatMap((note) => note.words))];
 }
 /** As a field for a prompt; left out while there is nothing to say, so the input stays the same as before. */
-export function memoryField(memory: LearnerMemory | undefined): { learner_memory?: MemoryIndex; about_learner?: string[] } {
-  const index = memoryIndex(memory), facts = (memory?.facts ?? []).map((fact) => fact.text);
+export function memoryField(memory: LearnerMemory | undefined): { learner_memory?: MemoryIndex; about_learner?: Array<{ fact: string; noted: string; until?: string }> } {
+  // With its day: "next week" means something else half a year later. What is over is not sent.
+  const index = memoryIndex(memory), facts = (memory?.facts ?? []).filter((fact) => isCurrent(fact)).map((fact) => ({ fact: fact.text, noted: localDate(new Date(fact.created_at)), ...(fact.until ? { until: fact.until } : {}) }));
   return { ...(index.length ? { learner_memory: index } : {}), ...(facts.length ? { about_learner: facts } : {}) };
 }
 export interface WordFocus { title: string; plan: PlanId; tip?: string; }

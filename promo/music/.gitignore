@@ -1,0 +1,6 @@
+# Fetched or made by the scripts here; see docs/PROMO_VIDEO_SCRIPT.md
+samples/
+cache/
+motion/
+film/
+film_motion.npz

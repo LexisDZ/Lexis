@@ -31,6 +31,34 @@ export function parseDictionary(pack: LookupPack): Dictionary {
   return { source_url: pack.source_url, license: pack.license, version: pack.version, entries, forms, ranks };
 }
 
+const PLAIN: Record<string, string> = { 'ә': 'ə', '@': 'ə', 'є': 'e', 'ε': 'e', 'ɛ': 'e', '^': 'ɡ', g: 'ɡ', ':': 'ː', "'": 'ˈ', 'ˊ': 'ˈ', ',': 'ˌ', '.': 'ˌ' };
+/** Upstream writes these with the sound of "think". */
+const VOICED = new Set('the this that these those they them their theirs there then than though thus therefore with within without'.split(' '));
+const PAIRS: Array<[RegExp, string]> = [[/əː/g, 'ɜː'], [/[ɒɔ]ː/g, 'ɔː'], [/ei/g, 'eɪ'], [/ai/g, 'aɪ'], [/[ɒɔ]i/g, 'ɔɪ'], [/au/g, 'aʊ'], [/[əo]u/g, 'əʊ'], [/iə/g, 'ɪə'], [/uə/g, 'ʊə'], [/ɔ(?![ɪː])/g, 'ɒ']];
+/**
+ * The dictionary's pronunciation in the symbols of today's textbooks: 'sә:vis becomes ˈsɜːvɪs. Half of its entries use
+ * an older set and typewriter signs. Only the first variant is kept; an entry that holds just an ending gives nothing.
+ */
+export function modernPhonetic(raw: string, word = ''): string {
+  // The words that came with the app bring today's symbols and their own slashes.
+  if (/^\s*\/.*\/\s*$/.test(raw)) return raw.replace(/\//g, '').trim();
+  let text = raw.replace(/(?!^)[,.](?=\s*['ˈ-]).*$/, '').replace(/[\\?]/g, '').replace(/[（(\[][^)）\]]*[)）\]]/g, '').split(/[;；=]|[,.]\s/)[0].replace(/,[^,'ˈ]*-\s*$/, '').trim();
+  if (!text || /[-㐀-鿿]/.test(text[0]) || /[㐀-鿿]/.test(text)) return '';
+  text = [...text].map((char) => PLAIN[char] ?? char).join('');
+  if (VOICED.has(word.toLowerCase())) text = text.replace('θ', 'ð');
+  for (const [pattern, sound] of PAIRS) text = text.replace(pattern, sound);
+  // The short vowels last: a long or double one was taken care of above. A final one keeps its sign, as in ˈsɪti.
+  return text.replace(/i(?!ː|$|[ -])/g, 'ɪ').replace(/u(?!ː)/g, 'ʊ').replace(/ˌ+$/, '');
+}
+/** A dictionary line cut down to what can be asked: up to three senses, without labels. Short entries stay as they are. */
+export function briefMeaning(text: string): string {
+  if (text.length <= 20 && !/[a-z]+\.|\[|[,，]/.test(text)) return text;
+  const parts = [...new Set(text.replace(/\\n/g, '\n').split(/[\n,，;；、/]/).filter((part) => !/^\s*\[/.test(part)).map((part) => part.replace(/\[[^\]]*\]|[(（][^)）]*[)）]|\b[a-z]+\./g, '').trim()).filter((part) => /[㐀-鿿]/.test(part)))];
+  let brief = '';
+  for (const part of parts.slice(0, 3)) { if (brief && brief.length + part.length > 18) break; brief += (brief ? '；' : '') + part; }
+  return brief || text;
+}
+
 let loading: Promise<Dictionary> | null = null;
 /** Loaded on first use as its own bundle chunk; never fetched over the network. */
 export function loadDictionary(): Promise<Dictionary> {

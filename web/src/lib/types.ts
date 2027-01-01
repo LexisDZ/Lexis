@@ -38,6 +38,8 @@ export interface LearningQueueItem {
   contrasts?: Array<{ word: string; meaning_zh: string; kind: 'meaning' | 'spelling' | 'mixed' }>;
   /** Set when a learning review named this word: how to practise it, and the tip written for this learner. */
   focus?: WordFocus;
+  /** The learner asked for this word, from a talk or an own text: the planner may not trade it for another. */
+  asked?: boolean;
   /** Already asked today, so the answer was seen recently. */
   seen_today?: boolean;
 }
@@ -74,6 +76,8 @@ export interface LearningQueue {
   card_seconds: Record<Exclude<TaskType, 'reading_retelling'>, number>;
   /** Every target due today or earlier, including those that did not fit in this round. */
   due_total: number;
+  /** After days away: how long, how much has piled up, and in how many days it is worked off at this pace. */
+  comeback?: { away: number; due: number; today: number; days: number };
   learning_objective: string;
 }
 

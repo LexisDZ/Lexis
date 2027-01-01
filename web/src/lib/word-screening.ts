@@ -4,6 +4,7 @@
  */
 import { isIndependentRecall } from './local-content';
 import { FUNCTION_WORDS, lookupWord, type Dictionary, type DictionaryEntry } from './lookup';
+import type { LearningExtension } from './learning-extension';
 import type { AttemptRecord } from './types';
 
 /** Frequency ranks worth proposing. A product choice per self-rated start, not a CEFR or vocabulary-size measurement. */
@@ -20,23 +21,31 @@ export const START_LEVELS = ['未诊断', ...Object.keys(BANDS)];
 /**
  * Words the learner already knew when first asked show where new ones should
  * start, so the floor rises to the middle of those ranks. It never falls: a miss
- * on a new word is expected and says nothing about the level.
+ * on a new word is expected and says nothing about the level. New words are shown
+ * before they are asked, so most of this comes from words marked as known.
  */
-export function rankBand(level: string, attempts: AttemptRecord[], dictionary: Dictionary, checked?: number): RankBand & { evidence: number } {
+export function rankBand(level: string, attempts: AttemptRecord[], dictionary: Dictionary, checked?: number, marked: Array<{ word: string; at: string }> = []): RankBand & { evidence: number } {
   // The two-minute check says more than a self-rating: start a little below the last word it found known.
   const start = checked ? { floor: Math.max(1, Math.round(checked * 0.8)), ceiling: Math.max(2500, checked * 3) } : BANDS[level] ?? UNKNOWN_START;
-  const met = new Set<string>(), known: number[] = [];
+  const met = new Set<string>(), known: Array<{ rank: number }> = [];
   for (const attempt of attempts) {
     if (attempt.task_type !== 'meaning_to_form' || attempt.phase === 'reconstruction' || met.has(attempt.word)) continue;
     met.add(attempt.word);
     const rank = dictionary.ranks.get(attempt.word);
-    if (rank && isIndependentRecall(attempt)) known.push(rank);
+    if (rank && isIndependentRecall(attempt)) known.push({ rank });
   }
-  const recent = known.slice(-20).sort((a, b) => a - b);
-  const floor = recent.length >= 3 ? Math.max(start.floor, recent[Math.floor(recent.length / 2)]) : start.floor;
-  return { floor, ceiling: Math.max(start.ceiling, floor * 4), evidence: recent.length };
+  const middle = (ranks: number[]) => ranks.length ? ranks.sort((a, b) => a - b)[Math.floor(ranks.length / 2)] : 0, recent = known.slice(-20).map(({ rank }) => rank);
+  // One rare word everybody in the trade knows says little; ten marked words within reach say something.
+  const said = marked.map(({ word }) => dictionary.ranks.get(word) ?? 0).filter((rank) => rank > 0 && rank <= start.ceiling * 1.5).slice(-20);
+  const floor = Math.max(start.floor, recent.length >= 3 ? middle([...recent]) : 0, said.length >= 10 ? middle(said) : 0);
+  return { floor, ceiling: Math.max(start.ceiling, floor * 4), evidence: recent.length + (said.length >= 10 ? said.length : 0) };
 }
 
+/** Words the learner marked as known while learning. Those from the two-minute check are left out: its result already counts them. */
+export function saidKnown(extension: Pick<LearningExtension, 'known' | 'placement'> | undefined): Array<{ word: string; at: string }> {
+  const tested = extension?.placement ? Date.parse(extension.placement.at) : NaN;
+  return Object.entries(extension?.known ?? {}).filter(([, at]) => !(Math.abs(Date.parse(at) - tested) < 60000)).map(([word, at]) => ({ word, at })).sort((a, b) => a.at.localeCompare(b.at));
+}
 /** Chinese senses without part-of-speech and domain labels, for comparing meanings. */
 export function senseParts(text: string): string[] {
   return text.replace(/\\n/g, '\n').split(/[\n,，;；、/]/)

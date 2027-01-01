@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Looking } from '@/lib/coach';
 import type { ActivityId } from '../practice/activities';
 import { onBack } from './back';
 
@@ -10,14 +11,15 @@ export type Route =
   | { name: 'practice' }
   | { name: 'activity'; activity: ActivityId }
   | { name: 'conversation'; scene?: string; about?: string }
-  | { name: 'assistant'; ask?: string }
+  | { name: 'listen' } | { name: 'letter' }
+  | { name: 'assistant'; ask?: string; looking?: Looking }
   | { name: 'about' }
   | { name: 'material'; text?: string }
   | { name: 'placement' }
   | { name: 'mistakes' }
   | { name: 'reader'; source: 'builtin' | 'personal'; id: string }
   | { name: 'add-words' } | { name: 'review-words' }
-  | { name: 'settings' } | { name: 'plan' } | { name: 'records' } | { name: 'review' } | { name: 'models' } | { name: 'data' } | { name: 'help' };
+  | { name: 'settings' } | { name: 'companion' } | { name: 'icons' } | { name: 'voice' } | { name: 'plan' } | { name: 'records' } | { name: 'review' } | { name: 'models' } | { name: 'data' } | { name: 'help' };
 
 export const TAB_ROOTS: ReadonlyArray<Route['name']> = ['today', 'reading', 'library'];
 

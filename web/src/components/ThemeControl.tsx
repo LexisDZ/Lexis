@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Capacitor, registerPlugin } from '@capacitor/core';
-const systemLook = registerPlugin<{ apply(options: { dark: boolean }): Promise<void> }>('SystemLook');
+import { Capacitor } from '@capacitor/core';
+import { systemLook } from '@/lib/system-look';
 type Theme = 'system' | 'light' | 'dark';
 export function ThemeControl({ hidden = false }: { hidden?: boolean }) {
   const [theme, setTheme] = useState<Theme>('system');

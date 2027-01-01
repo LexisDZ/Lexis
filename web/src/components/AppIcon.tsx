@@ -5,6 +5,7 @@ const paths = {
   book: 'M12 5v16m0-16C9 3 5 3 2 4v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-3-1-7-1-10 1Z',
   note: 'M14 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9M8 16l1-4L19 2l3 3-10 10-4 1Z',
   user: 'M20 21v-2a6 6 0 0 0-6-6h-4a6 6 0 0 0-6 6v2M16 5a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+  face: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM8 14c1 1.8 2.4 2.7 4 2.7s3-.9 4-2.7M9 9v.6M15 9v.6',
   arrow: 'M5 12h14m-5-5 5 5-5 5',
   back: 'M19 12H5m5-5-5 5 5 5',
   chevron: 'm9 5 7 7-7 7',
@@ -25,6 +26,9 @@ const paths = {
   volume: 'M4 9.5v5h3.5L12 18V6L7.5 9.5H4Zm11.5-1a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12',
   target: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 12v.01',
   mute: 'M4 9.5v5h3.5L12 18V6L7.5 9.5H4Zm12 0 5 5m0-5-5 5',
+  mail: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm-1 2 9 6 9-6',
+  play: 'M7 4.5v15l12-7.5L7 4.5Z',
+  pause: 'M8 5v14M16 5v14',
 } as const;
 export type IconName = keyof typeof paths;
 export function AppIcon({ name, size = 22, style }: { name: IconName; size?: number; style?: CSSProperties }) {
